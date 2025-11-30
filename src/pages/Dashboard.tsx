@@ -14,6 +14,7 @@ import { ModuleKey } from "@/types/auth";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -101,6 +102,7 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
+              <ThemeToggle />
               {user.canViewSystemLogs && <NotificationBell pendingCount={totalPendingCount} />}
               <Button
                 variant="outline"
