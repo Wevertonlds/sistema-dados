@@ -58,6 +58,7 @@ export interface User {
   needsApproval: boolean;
   approvedModules: ApprovedModules;
   createdAt: string;
+  canApproveUpToLevel?: number;
 }
 
 export interface AccessRequest {

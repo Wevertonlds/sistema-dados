@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, PermissionLevel, ApprovedModules } from "@/types/auth";
-import { POSITIONS, MODULES } from "@/lib/hierarchy";
+import { POSITIONS, MODULES, HIERARCHY_LEVELS, getHierarchyByPosition } from "@/lib/hierarchy";
 
 interface EditUserModalProps {
   user: User;
@@ -30,11 +30,13 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [position, setPosition] = useState<Position>(user.position);
   const [isActive, setIsActive] = useState(user.isActive);
   const [approvedModules, setApprovedModules] = useState<ApprovedModules>(user.approvedModules || {});
+  const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
 
   useEffect(() => {
     setPosition(user.position);
     setIsActive(user.isActive);
     setApprovedModules(user.approvedModules || {});
+    setApprovalLevel(user.canApproveUpToLevel);
   }, [user]);
 
   const handlePermissionToggle = (moduleKey: ModuleKey, permission: PermissionLevel) => {
@@ -58,12 +60,15 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         position,
         isActive,
         approvedModules,
+        canApproveUpToLevel: approvalLevel,
       });
       onClose();
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const defaultApprovalLevel = getHierarchyByPosition(position).canApproveUpToLevel;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -97,6 +102,37 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               </div>
             </div>
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="approval-level">Nível Máximo de Aprovação (Delegação)</Label>
+            <Select
+              value={approvalLevel !== undefined ? String(approvalLevel) : "default"}
+              onValueChange={(v) => {
+                setApprovalLevel(v === "default" ? undefined : Number(v));
+              }}
+            >
+              <SelectTrigger id="approval-level">
+                <SelectValue placeholder="Definir nível de aprovação" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">
+                  Padrão do Cargo (Até Nível {defaultApprovalLevel})
+                </SelectItem>
+                {Object.values(HIERARCHY_LEVELS)
+                  .sort((a, b) => a.level - b.level)
+                  .map(levelInfo => (
+                    <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
+                      Até Nível {levelInfo.level} ({levelInfo.position})
+                    </SelectItem>
+                  ))}
+                <SelectItem value="0">Nenhum (Não pode aprovar)</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Define o nível hierárquico mais alto que este usuário pode aprovar solicitações.
+            </p>
+          </div>
+
           <div>
             <Label className="text-base font-semibold mb-3 block">
               Permissões de Módulos (Revogação Granular)

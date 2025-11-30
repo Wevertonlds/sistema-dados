@@ -12,8 +12,7 @@ export function ApprovalPanel() {
   const requestsToApprove = useMemo(() => {
     if (!user) return [];
 
-    const userHierarchy = getHierarchyByPosition(user.position);
-    const approvalLevel = userHierarchy.canApproveUpToLevel;
+    const approvalLevel = user.canApproveUpToLevel ?? getHierarchyByPosition(user.position).canApproveUpToLevel;
 
     return pendingRequests
       .map(request => {
@@ -30,7 +29,9 @@ export function ApprovalPanel() {
   if (!user) return null;
 
   const userHierarchy = getHierarchyByPosition(user.position);
-  if (userHierarchy.canApproveUpToLevel === 0) {
+  const effectiveApprovalLevel = user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel;
+
+  if (effectiveApprovalLevel === 0) {
     return null;
   }
 
