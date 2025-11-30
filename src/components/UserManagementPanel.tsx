@@ -38,7 +38,7 @@ export function UserManagementPanel() {
 
   return (
     <>
-      <div className="rounded-md border">
+      <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -56,11 +56,11 @@ export function UserManagementPanel() {
               const userStores = user.storeIds?.map(id => stores.find(s => s.id === id)?.name).filter(Boolean) || [];
               return (
                 <TableRow key={user.id}>
-                  <TableCell>{user.fullName}</TableCell>
+                  <TableCell className="whitespace-nowrap">{user.fullName}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.position}</TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1 min-w-[120px]">
                       {userStores.map(storeName => <Badge key={storeName} variant="outline">{storeName}</Badge>)}
                     </div>
                   </TableCell>

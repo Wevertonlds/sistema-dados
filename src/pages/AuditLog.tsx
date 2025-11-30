@@ -41,11 +41,11 @@ export default function AuditLog() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="rounded-md border">
+            <div className="rounded-md border overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Data</TableHead>
+                    <TableHead className="whitespace-nowrap">Data</TableHead>
                     <TableHead>Usuário</TableHead>
                     <TableHead>Ação</TableHead>
                     <TableHead>Detalhes</TableHead>
@@ -55,7 +55,7 @@ export default function AuditLog() {
                   {logs.length > 0 ? (
                     logs.map((log) => (
                       <TableRow key={log.id}>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap">
                           {format(new Date(log.timestamp), "dd/MM/yyyy HH:mm:ss")}
                         </TableCell>
                         <TableCell>{log.actorName}</TableCell>
@@ -63,7 +63,7 @@ export default function AuditLog() {
                           <Badge variant="secondary">{log.action}</Badge>
                         </TableCell>
                         <TableCell>
-                          <pre className="text-xs bg-muted p-2 rounded-md overflow-x-auto">
+                          <pre className="text-xs bg-muted p-2 rounded-md overflow-x-auto max-w-xs md:max-w-md lg:max-w-lg">
                             {JSON.stringify(log.details, null, 2)}
                           </pre>
                         </TableCell>

@@ -86,9 +86,9 @@ export default function Dashboard() {
       {/* Header */}
       <header className="bg-card border-b">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center shrink-0">
                 <Shield className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
@@ -100,7 +100,7 @@ export default function Dashboard() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
               {user.canViewSystemLogs && <NotificationBell pendingCount={totalPendingCount} />}
               <Button
                 variant="outline"
@@ -109,7 +109,7 @@ export default function Dashboard() {
                 className="gap-2"
               >
                 <Edit className="w-4 h-4" />
-                Editar Perfil
+                <span className="hidden md:inline">Editar Perfil</span>
               </Button>
               <Button
                 variant="outline"
@@ -118,7 +118,7 @@ export default function Dashboard() {
                 className="gap-2"
               >
                 <Plus className="w-4 h-4" />
-                Solicitar Acesso
+                <span className="hidden md:inline">Solicitar Acesso</span>
               </Button>
               <Button
                 variant="ghost"

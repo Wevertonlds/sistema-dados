@@ -28,7 +28,7 @@ export default function Management() {
         </div>
 
         <Tabs defaultValue="history">
-          <TabsList className="grid w-full grid-cols-2 md:w-auto md:grid-cols-3">
+          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:w-auto md:grid-cols-3 h-auto">
             <TabsTrigger value="history">
               <History className="w-4 h-4 mr-2" />
               Histórico de Solicitações
