@@ -14,7 +14,7 @@ interface AuthContextType {
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
-  approveRequest: (requestId: string) => void;
+  approveRequest: (requestId: string, approvedModules: RequestedModule[]) => void;
   rejectRequest: (requestId: string) => void;
   getAllUsers: () => User[];
 }
@@ -167,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const approveRequest = (requestId: string) => {
+  const approveRequest = (requestId: string, approvedModules: RequestedModule[]) => {
     if (!user) return;
     const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
     const requestIndex = requests.findIndex((r: AccessRequest) => r.id === requestId);
@@ -198,23 +198,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         currentModules = userToUpdate.approvedModules;
       }
       
-      request.requestedModules.forEach((reqModule: any) => {
-        const isNewFormat = typeof reqModule === 'object' && reqModule !== null && 'key' in reqModule;
-        
-        if (isNewFormat) {
-          const { key, permissions } = reqModule as RequestedModule;
-          const existingPermissions = new Set(currentModules[key] || []);
-          permissions.forEach(p => existingPermissions.add(p));
-          currentModules[key] = Array.from(existingPermissions);
-        } else {
-          const key = reqModule as ModuleKey;
-          currentModules[key] = ["read", "insert", "edit", "delete"];
-        }
+      approvedModules.forEach((mod) => {
+        const existingPermissions = new Set(currentModules[mod.key] || []);
+        mod.permissions.forEach(p => existingPermissions.add(p));
+        currentModules[mod.key] = Array.from(existingPermissions);
       });
 
       userToUpdate.approvedModules = currentModules;
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-      logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: request.requestedModules });
+      logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: approvedModules });
     }
 
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
