@@ -165,7 +165,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             <p className="text-sm text-muted-foreground mb-3">
               Aqui você pode conceder ou revogar permissões para cada módulo individualmente.
             </p>
-            <ScrollArea className="h-[300px] rounded-md border p-4">
+            <ScrollArea className="h-[240px] rounded-md border p-4">
               <div className="space-y-4">
                 {Object.values(MODULES).map((module) => (
                   <div key={module.key} className="p-4 rounded-lg border bg-card">
