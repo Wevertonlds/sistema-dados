@@ -8,6 +8,7 @@ import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ScrollArea } from "./ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 
 interface NotificationBellProps {
   pendingCount: number;
