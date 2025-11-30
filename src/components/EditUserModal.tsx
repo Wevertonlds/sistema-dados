@@ -9,6 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, PermissionLevel, ApprovedModules } from "@/types/auth";
 import { POSITIONS, MODULES, HIERARCHY_LEVELS, getHierarchyByPosition } from "@/lib/hierarchy";
+import { X } from "lucide-react";
 
 interface EditUserModalProps {
   user: User;
@@ -51,6 +52,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         permissions.add(permission);
       }
       newModules[moduleKey] = Array.from(permissions);
+      return newModules;
+    });
+  };
+
+  const handleRevokeModule = (moduleKey: ModuleKey) => {
+    setApprovedModules(prev => {
+      const newModules = { ...prev };
+      newModules[moduleKey] = [];
       return newModules;
     });
   };
@@ -160,8 +169,19 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <div className="space-y-4">
                 {Object.values(MODULES).map((module) => (
                   <div key={module.key} className="p-4 rounded-lg border bg-card">
-                    <Label className="font-medium text-base">{module.name}</Label>
-                    <div className="flex flex-wrap gap-4 mt-3">
+                    <div className="flex justify-between items-center mb-3">
+                      <Label className="font-medium text-base">{module.name}</Label>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => handleRevokeModule(module.key)}
+                      >
+                        <X className="w-4 h-4 mr-2" />
+                        Revogar Módulo
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-4">
                       {PERMISSIONS.map((p) => (
                         <div key={p.key} className="flex items-center space-x-2">
                           <Checkbox
