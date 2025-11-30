@@ -9,7 +9,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, fullName: string, position: Position) => Promise<void>;
+  register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
@@ -19,7 +19,7 @@ interface AuthContextType {
   approveRequest: (requestId: string, approvedModules: RequestedModule[]) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
-  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs'>>) => Promise<void>;
+  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => Promise<void>;
   deletionRequests: DeletionRequest[];
   requestsToConfirm: DeletionRequest[];
   initiateUserDeletion: (targetUserId: string) => Promise<void>;
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadDeletionRequests();
   }, [loadRequests, loadUsers, loadDeletionRequests]);
 
-  const register = async (email: string, password: string, fullName: string, position: Position) => {
+  const register = async (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => {
     const users = getAllUsersFromStorage();
     
     if (users.find((u: User) => u.email === email)) {
@@ -143,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       needsApproval: true,
       approvedModules: {},
       createdAt: new Date().toISOString(),
+      storeIds,
       canViewSystemLogs: false,
     };
 
@@ -159,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     users.push(newUser);
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    logAction(newUser, "REGISTER", { email, position });
+    logAction(newUser, "REGISTER", { email, position, storeIds });
     loadUsers();
     
     sonnerToast.success("Cadastro realizado!", {
@@ -332,7 +333,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
-  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs'>>) => {
+  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => {
     if (!user) return;
     const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u) => u.id === userId);

@@ -9,7 +9,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { Position } from "@/types/auth";
 import { POSITIONS } from "@/lib/hierarchy";
-import { Building2, ShieldCheck } from "lucide-react";
+import { STORES } from "@/lib/stores";
+import { Building2, ShieldCheck, Check, ChevronsUpDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -22,6 +27,8 @@ export default function Login() {
   const [registerPassword, setRegisterPassword] = useState("");
   const [registerName, setRegisterName] = useState("");
   const [registerPosition, setRegisterPosition] = useState<Position | "">("");
+  const [registerStoreIds, setRegisterStoreIds] = useState<string[]>([]);
+  const [openStoreSelector, setOpenStoreSelector] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -40,15 +47,16 @@ export default function Login() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!registerPosition) return;
+    if (!registerPosition || registerStoreIds.length === 0) return;
 
     setIsLoading(true);
     try {
-      await register(registerEmail, registerPassword, registerName, registerPosition);
+      await register(registerEmail, registerPassword, registerName, registerPosition, registerStoreIds);
       setRegisterEmail("");
       setRegisterPassword("");
       setRegisterName("");
       setRegisterPosition("");
+      setRegisterStoreIds([]);
     } catch (error) {
       console.error("Register error:", error);
     } finally {
@@ -173,12 +181,66 @@ export default function Login() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="space-y-2">
+                    <Label>Loja(s)</Label>
+                    <Popover open={openStoreSelector} onOpenChange={setOpenStoreSelector}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={openStoreSelector}
+                          className="w-full justify-between h-auto"
+                        >
+                          <div className="flex gap-1 flex-wrap">
+                            {registerStoreIds.length > 0
+                              ? registerStoreIds.map(storeId => (
+                                  <Badge variant="secondary" key={storeId}>
+                                    {STORES.find(s => s.id === storeId)?.name}
+                                  </Badge>
+                                ))
+                              : "Selecione a(s) loja(s)"}
+                          </div>
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                          <CommandInput placeholder="Buscar loja..." />
+                          <CommandList>
+                            <CommandEmpty>Nenhuma loja encontrada.</CommandEmpty>
+                            <CommandGroup>
+                              {STORES.map((store) => (
+                                <CommandItem
+                                  key={store.id}
+                                  onSelect={() => {
+                                    setRegisterStoreIds(prev => 
+                                      prev.includes(store.id)
+                                        ? prev.filter(id => id !== store.id)
+                                        : [...prev, store.id]
+                                    );
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      registerStoreIds.includes(store.id) ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {store.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4">
                   <Button
                     type="submit"
                     className="w-full"
-                    disabled={isLoading || !registerPosition}
+                    disabled={isLoading || !registerPosition || registerStoreIds.length === 0}
                   >
                     {isLoading ? "Cadastrando..." : "Cadastrar"}
                   </Button>

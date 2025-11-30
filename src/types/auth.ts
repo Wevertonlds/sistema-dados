@@ -1,3 +1,5 @@
+import { Store } from "@/lib/stores";
+
 export type Position = 
   | "CEO"
   | "DIRETOR"
@@ -58,6 +60,7 @@ export interface User {
   needsApproval: boolean;
   approvedModules: ApprovedModules;
   createdAt: string;
+  storeIds: string[]; // Added store association
   canApproveUpToLevel?: number;
   canDeleteUsers?: boolean;
   canViewSystemLogs?: boolean;

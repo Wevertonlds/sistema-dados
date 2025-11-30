@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { STORES } from "@/lib/stores";
 
 export function UserManagementPanel() {
   const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm } = useAuth();
@@ -45,6 +46,7 @@ export function UserManagementPanel() {
               <TableHead>Nome</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Cargo</TableHead>
+              <TableHead>Loja(s)</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
@@ -52,11 +54,17 @@ export function UserManagementPanel() {
           <TableBody>
             {usersToList.map((user) => {
               const pendingRequest = allPendingDeletionRequests.find(r => r.targetUserId === user.id);
+              const userStores = user.storeIds?.map(id => STORES.find(s => s.id === id)?.name).filter(Boolean) || [];
               return (
                 <TableRow key={user.id}>
                   <TableCell>{user.fullName}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.position}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {userStores.map(storeName => <Badge key={storeName} variant="outline">{storeName}</Badge>)}
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <Badge variant={user.isActive ? "default" : "destructive"}>
                       {user.isActive ? "Ativo" : "Inativo"}

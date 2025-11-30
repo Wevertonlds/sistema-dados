@@ -9,7 +9,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, PermissionLevel, ApprovedModules } from "@/types/auth";
 import { POSITIONS, MODULES, HIERARCHY_LEVELS, getHierarchyByPosition } from "@/lib/hierarchy";
-import { X } from "lucide-react";
+import { STORES } from "@/lib/stores";
+import { X, Check, ChevronsUpDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface EditUserModalProps {
   user: User;
@@ -34,6 +39,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
   const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
   const [canViewSystemLogs, setCanViewSystemLogs] = useState(!!user.canViewSystemLogs);
+  const [storeIds, setStoreIds] = useState<string[]>(user.storeIds || []);
+  const [openStoreSelector, setOpenStoreSelector] = useState(false);
 
   useEffect(() => {
     setPosition(user.position);
@@ -42,6 +49,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setApprovalLevel(user.canApproveUpToLevel);
     setCanDeleteUsers(!!user.canDeleteUsers);
     setCanViewSystemLogs(!!user.canViewSystemLogs);
+    setStoreIds(user.storeIds || []);
   }, [user]);
 
   const handlePermissionToggle = (moduleKey: ModuleKey, permission: PermissionLevel) => {
@@ -76,6 +84,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         canApproveUpToLevel: approvalLevel,
         canDeleteUsers,
         canViewSystemLogs,
+        storeIds,
       });
       onClose();
     } finally {
@@ -109,6 +118,61 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Loja(s)</Label>
+              <Popover open={openStoreSelector} onOpenChange={setOpenStoreSelector}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={openStoreSelector}
+                    className="w-full justify-between h-auto"
+                  >
+                    <div className="flex gap-1 flex-wrap">
+                      {storeIds.length > 0
+                        ? storeIds.map(storeId => (
+                            <Badge variant="secondary" key={storeId}>
+                              {STORES.find(s => s.id === storeId)?.name}
+                            </Badge>
+                          ))
+                        : "Selecione a(s) loja(s)"}
+                    </div>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                  <Command>
+                    <CommandInput placeholder="Buscar loja..." />
+                    <CommandList>
+                      <CommandEmpty>Nenhuma loja encontrada.</CommandEmpty>
+                      <CommandGroup>
+                        {STORES.map((store) => (
+                          <CommandItem
+                            key={store.id}
+                            onSelect={() => {
+                              setStoreIds(prev => 
+                                prev.includes(store.id)
+                                  ? prev.filter(id => id !== store.id)
+                                  : [...prev, store.id]
+                              );
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                storeIds.includes(store.id) ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {store.name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             
             <div className="space-y-2">
