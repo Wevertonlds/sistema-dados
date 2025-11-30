@@ -2,7 +2,6 @@ import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { getLogs } from "@/lib/logger";
-import { STORES } from "@/lib/stores";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,7 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function StoreManagement() {
   const [selectedStoreId, setSelectedStoreId] = useState<string | undefined>(undefined);
-  const { allUsers } = useAuth();
+  const { allUsers, stores } = useAuth();
   const allLogs = getLogs();
 
   const usersInStore = useMemo(() => {
@@ -56,7 +55,7 @@ export default function StoreManagement() {
                 <SelectValue placeholder="Selecione uma loja..." />
               </SelectTrigger>
               <SelectContent>
-                {STORES.map(store => (
+                {stores.map(store => (
                   <SelectItem key={store.id} value={store.id}>
                     {store.name}
                   </SelectItem>

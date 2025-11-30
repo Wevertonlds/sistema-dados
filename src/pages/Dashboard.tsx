@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store, Building } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ModuleKey } from "@/types/auth";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -327,28 +327,38 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
-            {canManage && (
-              <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-wrap gap-2">
+                {canManage && (
+                    <Button asChild variant="secondary" className="gap-2">
+                    <Link to="/management">
+                        <Settings className="w-4 h-4" />
+                        Painel de Gerenciamento
+                    </Link>
+                    </Button>
+                )}
+                {canManage && (
+                    <Button asChild variant="secondary" className="gap-2">
+                    <Link to="/store-management">
+                        <Store className="w-4 h-4" />
+                        Gestão de Lojas
+                    </Link>
+                    </Button>
+                )}
+                {user.position === 'CEO' && (
+                    <Button asChild variant="secondary" className="gap-2">
+                    <Link to="/store-settings">
+                        <Building className="w-4 h-4" />
+                        Configurar Lojas
+                    </Link>
+                    </Button>
+                )}
                 <Button asChild variant="secondary" className="gap-2">
-                  <Link to="/management">
-                    <Settings className="w-4 h-4" />
-                    Painel de Gerenciamento
-                  </Link>
-                </Button>
-                <Button asChild variant="secondary" className="gap-2">
-                  <Link to="/store-management">
-                    <Store className="w-4 h-4" />
-                    Gestão de Lojas
-                  </Link>
-                </Button>
-                <Button asChild variant="secondary" className="gap-2">
-                  <Link to="/audit-log">
+                    <Link to="/audit-log">
                     <FileText className="w-4 h-4" />
                     Ver Logs de Auditoria
-                  </Link>
+                    </Link>
                 </Button>
-              </div>
-            )}
+            </div>
           </section>
         </div>
       </main>

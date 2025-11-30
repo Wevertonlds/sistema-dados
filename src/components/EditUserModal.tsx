@@ -9,7 +9,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, PermissionLevel, ApprovedModules } from "@/types/auth";
 import { POSITIONS, MODULES, HIERARCHY_LEVELS, getHierarchyByPosition } from "@/lib/hierarchy";
-import { STORES } from "@/lib/stores";
 import { X, Check, ChevronsUpDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -30,7 +29,7 @@ const PERMISSIONS: { key: PermissionLevel; label: string }[] = [
 ];
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
-  const { updateUser, user: currentUser } = useAuth();
+  const { updateUser, user: currentUser, stores } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [position, setPosition] = useState<Position>(user.position);
@@ -134,7 +133,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       {storeIds.length > 0
                         ? storeIds.map(storeId => (
                             <Badge variant="secondary" key={storeId}>
-                              {STORES.find(s => s.id === storeId)?.name}
+                              {stores.find(s => s.id === storeId)?.name}
                             </Badge>
                           ))
                         : "Selecione a(s) loja(s)"}
@@ -148,7 +147,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     <CommandList>
                       <CommandEmpty>Nenhuma loja encontrada.</CommandEmpty>
                       <CommandGroup>
-                        {STORES.map((store) => (
+                        {stores.map((store) => (
                           <CommandItem
                             key={store.id}
                             onSelect={() => {

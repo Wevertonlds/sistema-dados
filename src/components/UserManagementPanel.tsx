@@ -17,10 +17,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { STORES } from "@/lib/stores";
 
 export function UserManagementPanel() {
-  const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm } = useAuth();
+  const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm, stores } = useAuth();
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
   const usersToList = allUsers.filter(u => u.id !== currentUser?.id && u.position !== 'CEO');
@@ -54,7 +53,7 @@ export function UserManagementPanel() {
           <TableBody>
             {usersToList.map((user) => {
               const pendingRequest = allPendingDeletionRequests.find(r => r.targetUserId === user.id);
-              const userStores = user.storeIds?.map(id => STORES.find(s => s.id === id)?.name).filter(Boolean) || [];
+              const userStores = user.storeIds?.map(id => stores.find(s => s.id === id)?.name).filter(Boolean) || [];
               return (
                 <TableRow key={user.id}>
                   <TableCell>{user.fullName}</TableCell>

@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { Position } from "@/types/auth";
 import { POSITIONS } from "@/lib/hierarchy";
-import { STORES } from "@/lib/stores";
 import { Building2, ShieldCheck, Check, ChevronsUpDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -18,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, register } = useAuth();
+  const { login, register, stores } = useAuth();
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -34,9 +33,9 @@ export default function Login() {
 
   useEffect(() => {
     if (registerPosition === "CEO") {
-      setRegisterStoreIds(STORES.map(store => store.id));
+      setRegisterStoreIds(stores.map(store => store.id));
     }
-  }, [registerPosition]);
+  }, [registerPosition, stores]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,7 +203,7 @@ export default function Login() {
                             ) : registerStoreIds.length > 0 ? (
                               registerStoreIds.map(storeId => (
                                 <Badge variant="secondary" key={storeId}>
-                                  {STORES.find(s => s.id === storeId)?.name}
+                                  {stores.find(s => s.id === storeId)?.name}
                                 </Badge>
                               ))
                             ) : (
@@ -220,7 +219,7 @@ export default function Login() {
                           <CommandList>
                             <CommandEmpty>Nenhuma loja encontrada.</CommandEmpty>
                             <CommandGroup>
-                              {STORES.map((store) => (
+                              {stores.map((store) => (
                                 <CommandItem
                                   key={store.id}
                                   onSelect={() => {

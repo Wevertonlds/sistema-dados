@@ -4,6 +4,7 @@ import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
+import { Store, INITIAL_STORES } from "@/lib/stores";
 
 interface AuthContextType {
   user: User | null;
@@ -27,6 +28,10 @@ interface AuthContextType {
   rejectUserDeletion: (requestId: string) => Promise<void>;
   confirmFinalDeletion: (requestId: string) => Promise<void>;
   deleteUserImmediately: (targetUserId: string) => Promise<void>;
+  stores: Store[];
+  addStore: (storeData: Omit<Store, "id">) => Promise<void>;
+  updateStore: (storeId: string, storeData: Partial<Omit<Store, "id">>) => Promise<void>;
+  deleteStore: (storeId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -36,37 +41,45 @@ const STORAGE_KEYS = {
   CURRENT_USER: "auth_current_user",
   REQUESTS: "auth_requests",
   DELETION_REQUESTS: "auth_deletion_requests",
+  STORES: "auth_stores",
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [stores, setStores] = useState<Store[]>([]);
   const [pendingRequests, setPendingRequests] = useState<AccessRequest[]>([]);
   const [allRequests, setAllRequests] = useState<AccessRequest[]>([]);
-  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [allDeletionRequests, setAllDeletionRequests] = useState<DeletionRequest[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
-  const getAllUsersFromStorage = (): User[] => {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
-  };
+  const getAllUsersFromStorage = (): User[] => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+  const getAllStoresFromStorage = (): Store[] => JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]");
 
-  const loadUsers = useCallback(() => {
-    const users = getAllUsersFromStorage();
-    setAllUsers(users);
+  const loadStores = useCallback(() => {
+    let storesData = getAllStoresFromStorage();
+    if (storesData.length === 0) {
+      // Seed initial stores if none exist
+      storesData = INITIAL_STORES.map(store => ({
+        ...store,
+        id: Math.random().toString(36).substr(2, 9),
+      }));
+      localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
+    }
+    setStores(storesData);
   }, []);
 
+  const loadUsers = useCallback(() => setAllUsers(getAllUsersFromStorage()), []);
   const loadRequests = useCallback(() => {
     const requests: AccessRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
     setAllRequests(requests);
     setPendingRequests(requests.filter((r) => r.status === "pending"));
   }, []);
-
   const loadDeletionRequests = useCallback(() => {
     const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
     setAllDeletionRequests(requests);
     setDeletionRequests(requests.filter(r => r.status === 'pending_ceo_approval'));
-    
     const currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
     if (currentUser) {
       setRequestsToConfirm(requests.filter(r => r.status === 'pending_final_confirmation' && r.requesterId === currentUser.id));
@@ -75,51 +88,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-    if (savedUserJson) {
-      let userObject = JSON.parse(savedUserJson);
-      let needsUpdate = false;
-
-      // Migration for existing CEO user
-      if (userObject.position === 'CEO') {
-        // Grant notification permission if not set
-        if (typeof userObject.canViewSystemLogs === 'undefined') {
-          userObject.canViewSystemLogs = true;
-          needsUpdate = true;
-        }
-
-        // Grant all module permissions if not set
-        const hasModules = userObject.approvedModules && Object.keys(userObject.approvedModules).length > 0;
-        if (!hasModules) {
-          const allPermissions: PermissionLevel[] = ["read", "insert", "edit", "delete"];
-          userObject.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
-            acc[key as ModuleKey] = allPermissions;
-            return acc;
-          }, {} as ApprovedModules);
-          userObject.needsApproval = false; // Ensure this is also set
-          needsUpdate = true;
-        }
-      }
-
-      if (needsUpdate) {
-        // Update the user in the main users list as well
-        const allUsersList = getAllUsersFromStorage();
-        const userIndex = allUsersList.findIndex((u: User) => u.id === userObject.id);
-        if (userIndex !== -1) {
-          allUsersList[userIndex] = userObject;
-          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(allUsersList));
-        }
-        
-        // Update the current user in localStorage
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userObject));
-      }
-      
-      setUser(userObject);
-    }
+    if (savedUserJson) setUser(JSON.parse(savedUserJson));
+    loadStores();
     loadRequests();
     loadUsers();
     loadDeletionRequests();
-  }, [loadRequests, loadUsers, loadDeletionRequests]);
+  }, [loadRequests, loadUsers, loadDeletionRequests, loadStores]);
 
+  const addStore = async (storeData: Omit<Store, "id">) => {
+    if (!user || user.position !== 'CEO') return;
+    const currentStores = getAllStoresFromStorage();
+    const newStore: Store = {
+      id: Math.random().toString(36).substr(2, 9),
+      ...storeData,
+    };
+    const updatedStores = [...currentStores, newStore];
+    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
+    setStores(updatedStores);
+    logAction(user, "ADD_STORE", { storeName: newStore.name });
+    sonnerToast.success("Loja adicionada com sucesso!");
+  };
+
+  const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
+    if (!user || user.position !== 'CEO') return;
+    const currentStores = getAllStoresFromStorage();
+    const storeIndex = currentStores.findIndex(s => s.id === storeId);
+    if (storeIndex === -1) return;
+    const updatedStore = { ...currentStores[storeIndex], ...storeData };
+    currentStores[storeIndex] = updatedStore;
+    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(currentStores));
+    setStores(currentStores);
+    logAction(user, "UPDATE_STORE", { storeId, storeName: updatedStore.name });
+    sonnerToast.success("Loja atualizada com sucesso!");
+  };
+
+  const deleteStore = async (storeId: string) => {
+    if (!user || user.position !== 'CEO') return;
+    const currentStores = getAllStoresFromStorage();
+    const updatedStores = currentStores.filter(s => s.id !== storeId);
+    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
+    setStores(updatedStores);
+    logAction(user, "DELETE_STORE", { storeId });
+    sonnerToast.warning("Loja removida do sistema.");
+  };
+
+  // ... (rest of the functions: register, login, logout, etc. remain the same)
   const register = async (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => {
     const users = getAllUsersFromStorage();
     
@@ -465,6 +478,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         rejectUserDeletion,
         confirmFinalDeletion,
         deleteUserImmediately,
+        stores,
+        addStore,
+        updateStore,
+        deleteStore,
       }}
     >
       {children}
