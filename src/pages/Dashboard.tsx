@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccessRequestModal } from "@/components/AccessRequestModal";
+import { ApprovalPanel } from "@/components/ApprovalPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MODULES } from "@/lib/hierarchy";
+import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
 import { LogOut, Plus, Shield, CheckCircle2, Clock } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
@@ -35,21 +36,24 @@ export default function Dashboard() {
     navigate("/");
   };
 
+  const userHierarchy = getHierarchyByPosition(user.position);
+  const canApprove = userHierarchy.canApproveUpToLevel > 0;
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-sidebar border-b border-sidebar-border">
+      <header className="bg-card border-b">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center">
-                <Shield className="w-6 h-6 text-sidebar-primary-foreground" />
+              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                <Shield className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-sidebar-foreground">
+                <h1 className="text-xl font-bold text-foreground">
                   {user.fullName}
                 </h1>
-                <p className="text-sm text-sidebar-foreground/70">
+                <p className="text-sm text-muted-foreground">
                   {user.position} • Nível {user.hierarchyLevel}
                 </p>
               </div>
@@ -97,6 +101,14 @@ export default function Dashboard() {
         )}
 
         <div className="grid gap-8">
+          {/* Approval Panel */}
+          {canApprove && (
+            <>
+              <ApprovalPanel />
+              <Separator />
+            </>
+          )}
+
           {/* Módulos Aprovados */}
           <section>
             <div className="flex items-center justify-between mb-6">

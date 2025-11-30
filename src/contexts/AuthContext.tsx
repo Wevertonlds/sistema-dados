@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { User, AccessRequest, Position, ModuleKey } from "@/types/auth";
-import { getHierarchyByPosition, getDefaultModulesForPosition } from "@/lib/hierarchy";
+import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { toast } from "@/hooks/use-toast";
 
 interface AuthContextType {
@@ -10,9 +10,10 @@ interface AuthContextType {
   register: (email: string, password: string, fullName: string, position: Position) => Promise<void>;
   logout: () => void;
   requestAccess: (modules: ModuleKey[], justification: string) => Promise<void>;
-  getPendingRequests: () => AccessRequest[];
+  pendingRequests: AccessRequest[];
   approveRequest: (requestId: string) => void;
   rejectRequest: (requestId: string) => void;
+  getAllUsers: () => User[];
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -25,12 +26,19 @@ const STORAGE_KEYS = {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [pendingRequests, setPendingRequests] = useState<AccessRequest[]>([]);
+
+  const loadPendingRequests = () => {
+    const allRequests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
+    setPendingRequests(allRequests.filter((r: AccessRequest) => r.status === "pending"));
+  };
 
   useEffect(() => {
     const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (savedUser) {
       setUser(JSON.parse(savedUser));
     }
+    loadPendingRequests();
   }, []);
 
   const register = async (email: string, password: string, fullName: string, position: Position) => {
@@ -123,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     requests.push(newRequest);
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    loadPendingRequests();
 
     if (user.needsApproval) {
       const updatedUser = { ...user, needsApproval: false };
@@ -140,9 +149,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const getPendingRequests = (): AccessRequest[] => {
-    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
-    return requests.filter((r: AccessRequest) => r.status === "pending");
+  const getAllUsers = (): User[] => {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
   };
 
   const approveRequest = (requestId: string) => {
@@ -159,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatedAt: new Date().toISOString(),
     };
 
-    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+    const users = getAllUsers();
     const userIndex = users.findIndex((u: User) => u.id === request.userId);
     
     if (userIndex !== -1) {
@@ -169,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    loadPendingRequests();
     
     toast({
       title: "Solicitação aprovada",
@@ -190,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    loadPendingRequests();
     
     toast({
       title: "Solicitação rejeitada",
@@ -206,9 +216,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         requestAccess,
-        getPendingRequests,
+        pendingRequests,
         approveRequest,
         rejectRequest,
+        getAllUsers,
       }}
     >
       {children}
