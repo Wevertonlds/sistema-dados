@@ -5,6 +5,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { AccessRequestModal } from "@/components/AccessRequestModal";
 import { EditProfileModal } from "@/components/EditProfileModal";
 import { ApprovalPanel } from "@/components/ApprovalPanel";
+import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationNext, Paginati
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } = useAuth();
+  const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } from useAuth();
   const { settings } = useSettings();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
@@ -69,7 +70,7 @@ export default function Dashboard() {
   };
 
   const userHierarchy = getHierarchyByPosition(user.position);
-  const canApprove = userHierarchy.canApproveUpToLevel > 0;
+  const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
 
   const requestsToApprove = pendingRequests.filter(request => {
@@ -162,6 +163,10 @@ export default function Dashboard() {
               <Separator />
             </>
           )}
+
+          {/* My Requests Panel */}
+          <MyRequestsPanel />
+          <Separator />
 
           {/* Módulos Aprovados */}
           <section>
