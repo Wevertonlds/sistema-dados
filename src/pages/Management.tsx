@@ -2,11 +2,15 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, History, Users } from "lucide-react";
+import { ArrowLeft, History, Users, Trash2 } from "lucide-react";
 import { RequestHistoryPanel } from "@/components/RequestHistoryPanel";
 import { UserManagementPanel } from "@/components/UserManagementPanel";
+import { DeletionRequestPanel } from "@/components/DeletionRequestPanel";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Management() {
+  const { user } = useAuth();
+
   return (
     <div className="min-h-screen bg-muted/40 p-4 sm:p-8">
       <div className="max-w-7xl mx-auto">
@@ -20,7 +24,7 @@ export default function Management() {
         </div>
 
         <Tabs defaultValue="history">
-          <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+          <TabsList className="grid w-full grid-cols-2 md:w-auto md:grid-cols-3">
             <TabsTrigger value="history">
               <History className="w-4 h-4 mr-2" />
               Histórico de Solicitações
@@ -29,6 +33,12 @@ export default function Management() {
               <Users className="w-4 h-4 mr-2" />
               Gerenciar Usuários
             </TabsTrigger>
+            {user?.position === 'CEO' && (
+              <TabsTrigger value="deletions">
+                <Trash2 className="w-4 h-4 mr-2" />
+                Solicitações de Exclusão
+              </TabsTrigger>
+            )}
           </TabsList>
           <TabsContent value="history">
             <Card>
@@ -56,6 +66,21 @@ export default function Management() {
               </CardContent>
             </Card>
           </TabsContent>
+          {user?.position === 'CEO' && (
+            <TabsContent value="deletions">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Solicitações de Exclusão</CardTitle>
+                  <CardDescription>
+                    Aprove ou rejeite as solicitações para excluir usuários permanentemente.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <DeletionRequestPanel />
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>

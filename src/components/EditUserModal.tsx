@@ -31,12 +31,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [isActive, setIsActive] = useState(user.isActive);
   const [approvedModules, setApprovedModules] = useState<ApprovedModules>(user.approvedModules || {});
   const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
+  const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
 
   useEffect(() => {
     setPosition(user.position);
     setIsActive(user.isActive);
     setApprovedModules(user.approvedModules || {});
     setApprovalLevel(user.canApproveUpToLevel);
+    setCanDeleteUsers(!!user.canDeleteUsers);
   }, [user]);
 
   const handlePermissionToggle = (moduleKey: ModuleKey, permission: PermissionLevel) => {
@@ -61,6 +63,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         isActive,
         approvedModules,
         canApproveUpToLevel: approvalLevel,
+        canDeleteUsers,
       });
       onClose();
     } finally {
@@ -131,6 +134,17 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             <p className="text-xs text-muted-foreground">
               Define o nível hierárquico mais alto que este usuário pode aprovar solicitações.
             </p>
+          </div>
+
+          <div className="space-y-2 border-t pt-4">
+            <Label>Permissões Especiais</Label>
+             <div className="flex items-center space-x-2 pt-2">
+                <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
+                <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Permite que o usuário solicite a exclusão de outras contas, que precisará de aprovação final.
+              </p>
           </div>
 
           <div>

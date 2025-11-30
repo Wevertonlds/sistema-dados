@@ -5,14 +5,34 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EditUserModal } from "./EditUserModal";
-import { Edit } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export function UserManagementPanel() {
-  const { allUsers, user: currentUser } = useAuth();
+  const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion } = useAuth();
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  // Filter out the current user from the list to prevent self-editing
   const usersToList = allUsers.filter(u => u.id !== currentUser?.id);
+
+  const handleDelete = (targetUser: User) => {
+    if (!currentUser) return;
+
+    if (currentUser.position === 'CEO') {
+      deleteUserImmediately(targetUser.id);
+    } else if (currentUser.canDeleteUsers) {
+      initiateUserDeletion(targetUser.id);
+    }
+  };
 
   return (
     <>
@@ -39,9 +59,37 @@ export function UserManagementPanel() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="outline" size="icon" onClick={() => setEditingUser(user)}>
-                    <Edit className="w-4 h-4" />
-                  </Button>
+                  <div className="flex gap-2 justify-end">
+                    <Button variant="outline" size="icon" onClick={() => setEditingUser(user)}>
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    {(currentUser?.position === 'CEO' || currentUser?.canDeleteUsers) && (
+                       <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="destructive" size="icon">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {currentUser?.position === 'CEO'
+                                ? `Esta ação é irreversível e excluirá permanentemente o usuário ${user.fullName}.`
+                                : `Isso enviará uma solicitação para excluir o usuário ${user.fullName}. A exclusão final requer aprovação.`
+                              }
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(user)}>
+                              {currentUser?.position === 'CEO' ? 'Excluir Agora' : 'Enviar Solicitação'}
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

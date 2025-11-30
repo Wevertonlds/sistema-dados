@@ -59,6 +59,7 @@ export interface User {
   approvedModules: ApprovedModules;
   createdAt: string;
   canApproveUpToLevel?: number;
+  canDeleteUsers?: boolean;
 }
 
 export interface AccessRequest {
@@ -70,6 +71,14 @@ export interface AccessRequest {
   approvedBy?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DeletionRequest {
+  id: string;
+  targetUserId: string;
+  requesterId: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
 }
 
 export interface LogEntry {
