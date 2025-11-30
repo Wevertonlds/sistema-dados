@@ -67,14 +67,14 @@ export function ChatWindow() {
   return (
     <Card className="fixed bottom-4 right-4 w-full max-w-sm shadow-2xl z-50 flex flex-col h-[450px]">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 border-b bg-primary text-primary-foreground rounded-t-lg">
-        <div>
-            <CardTitle className="text-lg flex items-center gap-2">
-            <MessageSquare className="w-5 h-5" />
-            Chat com {targetUserName.split(' ')[0]}
+        <div className="overflow-hidden">
+            <CardTitle className="text-lg flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis">
+            <MessageSquare className="w-5 h-5 shrink-0" />
+            Chat com {targetUserName}
             </CardTitle>
             <PresenceIndicator status={targetUserStatus} />
         </div>
-        <Button variant="ghost" size="icon" onClick={closeChat} className="text-primary-foreground hover:bg-primary/80">
+        <Button variant="ghost" size="icon" onClick={closeChat} className="text-primary-foreground hover:bg-primary/80 shrink-0">
           <X className="w-5 h-5" />
         </Button>
       </CardHeader>
@@ -100,7 +100,7 @@ export function ChatWindow() {
                     }`}
                   >
                     <p className="text-xs font-bold mb-1">
-                      {msg.senderId === user.id ? "Você" : msg.senderName.split(' ')[0]}
+                      {msg.senderId === user.id ? "Você" : msg.senderName}
                     </p>
                     <p className="text-sm">{msg.text}</p>
                     <p className="text-[10px] mt-1 opacity-70 text-right">
