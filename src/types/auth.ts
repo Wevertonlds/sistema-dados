@@ -60,6 +60,7 @@ export interface User {
   createdAt: string;
   canApproveUpToLevel?: number;
   canDeleteUsers?: boolean;
+  canViewSystemLogs?: boolean;
 }
 
 export interface AccessRequest {

@@ -15,7 +15,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, pendingRequests, deletionRequests } = useAuth();
+  const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } = useAuth();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
 
@@ -44,11 +44,14 @@ export default function Dashboard() {
   const canApprove = userHierarchy.canApproveUpToLevel > 0;
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
 
-  const pendingAccessCount = pendingRequests.filter(req => {
-    const requesterHierarchy = getHierarchyByPosition(req.requester.position);
+  const requestsToApprove = pendingRequests.filter(request => {
+    const requester = allUsers.find(u => u.id === request.userId);
+    if (!requester) return false;
+    const requesterHierarchy = getHierarchyByPosition(requester.position);
     return requesterHierarchy.level <= (user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel);
-  }).length;
-  
+  });
+
+  const pendingAccessCount = requestsToApprove.length;
   const pendingDeletionCount = user.position === 'CEO' ? deletionRequests.length : 0;
   const totalPendingCount = pendingAccessCount + pendingDeletionCount;
 
@@ -72,7 +75,7 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <NotificationBell pendingCount={totalPendingCount} />
+              {user.canViewSystemLogs && <NotificationBell pendingCount={totalPendingCount} />}
               <Button
                 variant="outline"
                 size="sm"

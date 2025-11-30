@@ -33,6 +33,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [approvedModules, setApprovedModules] = useState<ApprovedModules>(user.approvedModules || {});
   const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
   const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
+  const [canViewSystemLogs, setCanViewSystemLogs] = useState(!!user.canViewSystemLogs);
 
   useEffect(() => {
     setPosition(user.position);
@@ -40,6 +41,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setApprovedModules(user.approvedModules || {});
     setApprovalLevel(user.canApproveUpToLevel);
     setCanDeleteUsers(!!user.canDeleteUsers);
+    setCanViewSystemLogs(!!user.canViewSystemLogs);
   }, [user]);
 
   const handlePermissionToggle = (moduleKey: ModuleKey, permission: PermissionLevel) => {
@@ -73,6 +75,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         approvedModules,
         canApproveUpToLevel: approvalLevel,
         canDeleteUsers,
+        canViewSystemLogs,
       });
       onClose();
     } finally {
@@ -147,15 +150,16 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             </div>
 
             {currentUser?.position === 'CEO' && (
-              <div className="space-y-2 border-t pt-6">
+              <div className="space-y-4 border-t pt-6">
                 <Label>Permissões Especiais</Label>
                 <div className="flex items-center space-x-2 pt-2">
                     <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
                     <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Permite que o usuário solicite a exclusão de outras contas, que precisará de aprovação final.
-                  </p>
+                </div>
+                <div className="flex items-center space-x-2 pt-2">
+                    <Switch id="can-view-logs" checked={canViewSystemLogs} onCheckedChange={setCanViewSystemLogs} />
+                    <Label htmlFor="can-view-logs">Pode ver notificações do sistema</Label>
+                </div>
               </div>
             )}
           </div>

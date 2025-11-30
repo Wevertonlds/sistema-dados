@@ -18,7 +18,7 @@ interface AuthContextType {
   approveRequest: (requestId: string, approvedModules: RequestedModule[]) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
-  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers'>>) => Promise<void>;
+  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs'>>) => Promise<void>;
   deletionRequests: DeletionRequest[];
   requestsToConfirm: DeletionRequest[];
   initiateUserDeletion: (targetUserId: string) => Promise<void>;
@@ -103,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       needsApproval: true,
       approvedModules: {},
       createdAt: new Date().toISOString(),
+      canViewSystemLogs: false,
     };
 
     if (position === "CEO") {
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return acc;
       }, {} as ApprovedModules);
       newUser.canDeleteUsers = true;
+      newUser.canViewSystemLogs = true;
     }
 
     users.push(newUser);
@@ -290,7 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
-  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers'>>) => {
+  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs'>>) => {
     if (!user) return;
     const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u) => u.id === userId);
