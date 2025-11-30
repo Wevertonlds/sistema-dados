@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,12 @@ export default function Login() {
   const [openStoreSelector, setOpenStoreSelector] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (registerPosition === "CEO") {
+      setRegisterStoreIds(STORES.map(store => store.id));
+    }
+  }, [registerPosition]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,15 +196,20 @@ export default function Login() {
                           role="combobox"
                           aria-expanded={openStoreSelector}
                           className="w-full justify-between h-auto"
+                          disabled={registerPosition === "CEO"}
                         >
                           <div className="flex gap-1 flex-wrap">
-                            {registerStoreIds.length > 0
-                              ? registerStoreIds.map(storeId => (
-                                  <Badge variant="secondary" key={storeId}>
-                                    {STORES.find(s => s.id === storeId)?.name}
-                                  </Badge>
-                                ))
-                              : "Selecione a(s) loja(s)"}
+                            {registerPosition === "CEO" ? (
+                              <Badge variant="default">Todas as Lojas (Automático)</Badge>
+                            ) : registerStoreIds.length > 0 ? (
+                              registerStoreIds.map(storeId => (
+                                <Badge variant="secondary" key={storeId}>
+                                  {STORES.find(s => s.id === storeId)?.name}
+                                </Badge>
+                              ))
+                            ) : (
+                              "Selecione a(s) loja(s)"
+                            )}
                           </div>
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
