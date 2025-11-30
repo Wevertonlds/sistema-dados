@@ -61,3 +61,12 @@ export interface AccessRequest {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface LogEntry {
+  id: string;
+  timestamp: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  details: Record<string, any>;
+}

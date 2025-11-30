@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccessRequestModal } from "@/components/AccessRequestModal";
+import { EditProfileModal } from "@/components/EditProfileModal";
 import { ApprovalPanel } from "@/components/ApprovalPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
-import { LogOut, Plus, Shield, CheckCircle2, Clock } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const [showAccessModal, setShowAccessModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -38,6 +40,7 @@ export default function Dashboard() {
 
   const userHierarchy = getHierarchyByPosition(user.position);
   const canApprove = userHierarchy.canApproveUpToLevel > 0;
+  const canViewAuditLog = user.hierarchyLevel <= 2; // CEO and DIRETOR
 
   return (
     <div className="min-h-screen bg-background">
@@ -58,7 +61,16 @@ export default function Dashboard() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowEditProfileModal(true)}
+                className="gap-2"
+              >
+                <Edit className="w-4 h-4" />
+                Editar Perfil
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -224,6 +236,16 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
+            {canViewAuditLog && (
+              <div className="mt-6">
+                <Button asChild variant="secondary" className="w-full md:w-auto gap-2">
+                  <Link to="/audit-log">
+                    <FileText className="w-4 h-4" />
+                    Ver Logs de Auditoria
+                  </Link>
+                </Button>
+              </div>
+            )}
           </section>
         </div>
       </main>
@@ -231,6 +253,10 @@ export default function Dashboard() {
       <AccessRequestModal
         open={showAccessModal}
         onClose={() => setShowAccessModal(false)}
+      />
+      <EditProfileModal
+        open={showEditProfileModal}
+        onClose={() => setShowEditProfileModal(false)}
       />
     </div>
   );
