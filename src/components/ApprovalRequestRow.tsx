@@ -18,7 +18,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
 
   const [approvedModules, setApprovedModules] = useState<Record<ModuleKey, Set<PermissionLevel>>>(() => {
     const initialState: Record<ModuleKey, Set<PermissionLevel>> = {};
-    request.requestedModules.forEach((reqModule: any) => {
+    (request.requestedModules || []).forEach((reqModule: any) => {
       const isNewFormat = typeof reqModule === "object" && reqModule !== null && "key" in reqModule;
       if (isNewFormat) {
         initialState[reqModule.key] = new Set(reqModule.permissions);

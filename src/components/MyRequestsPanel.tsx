@@ -88,7 +88,7 @@ export function MyRequestsPanel() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          {request.requestedModules.map((m, index) => {
+                          {(request.requestedModules || []).map((m, index) => {
                             const moduleKey = typeof m === 'object' && m !== null ? m.key : m;
                             const uniqueKey = `${request.id}-${moduleKey}-${index}`;
                             return <Badge key={uniqueKey} variant="outline">{String(moduleKey)}</Badge>;
