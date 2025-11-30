@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
 import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { ModuleKey } from "@/types/auth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -30,8 +31,8 @@ export default function Dashboard() {
 
   if (!user) return null;
 
-  const approvedModules = user.approvedModules || [];
-  const hasApprovedModules = approvedModules.length > 0;
+  const approvedModuleKeys = Object.keys(user.approvedModules || {}) as ModuleKey[];
+  const hasApprovedModules = approvedModuleKeys.length > 0;
 
   const handleLogout = () => {
     logout();
@@ -129,22 +130,23 @@ export default function Dashboard() {
                   Módulos Ativos
                 </h2>
                 <p className="text-muted-foreground">
-                  Módulos que você tem permissão para acessar
+                  Módulos e permissões que você pode acessar
                 </p>
               </div>
               <Badge variant="secondary" className="text-lg px-4 py-2">
-                {approvedModules.length} ativo{approvedModules.length !== 1 ? 's' : ''}
+                {approvedModuleKeys.length} ativo{approvedModuleKeys.length !== 1 ? 's' : ''}
               </Badge>
             </div>
 
             {hasApprovedModules ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {approvedModules.map((moduleKey) => {
+                {approvedModuleKeys.map((moduleKey) => {
                   const module = MODULES[moduleKey];
+                  const permissions = user.approvedModules[moduleKey] || [];
                   return (
                     <Card
                       key={moduleKey}
-                      className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-l-primary"
+                      className="hover:shadow-lg transition-shadow border-l-4 border-l-primary flex flex-col"
                     >
                       <CardHeader>
                         <div className="flex items-start justify-between">
@@ -159,8 +161,14 @@ export default function Dashboard() {
                           </div>
                         </div>
                       </CardHeader>
-                      <CardContent>
-                        <Button variant="outline" className="w-full" size="sm">
+                      <CardContent className="flex-grow flex flex-col justify-between">
+                        <div>
+                          <p className="text-sm font-medium mb-2">Suas Permissões:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {permissions.map(p => <Badge key={p} variant="secondary">{p}</Badge>)}
+                          </div>
+                        </div>
+                        <Button variant="outline" className="w-full mt-4" size="sm">
                           Acessar Módulo
                         </Button>
                       </CardContent>

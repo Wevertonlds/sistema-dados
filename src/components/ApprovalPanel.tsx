@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Check, X } from "lucide-react";
 
 export function ApprovalPanel() {
@@ -58,7 +57,7 @@ export function ApprovalPanel() {
                 <TableRow>
                   <TableHead>Solicitante</TableHead>
                   <TableHead className="hidden sm:table-cell">Cargo</TableHead>
-                  <TableHead>Módulos</TableHead>
+                  <TableHead>Módulos e Permissões</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -72,16 +71,12 @@ export function ApprovalPanel() {
                       </TableCell>
                       <TableCell className="hidden sm:table-cell">{request.requester.position}</TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {request.requestedModules.map((moduleKey) => (
-                            <Tooltip key={moduleKey}>
-                              <TooltipTrigger asChild>
-                                <Badge variant="secondary">{MODULES[moduleKey].name}</Badge>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{MODULES[moduleKey].description}</p>
-                              </TooltipContent>
-                            </Tooltip>
+                        <div className="flex flex-col gap-2">
+                          {request.requestedModules.map(({ key, permissions }) => (
+                            <div key={key} className="flex items-center gap-2 flex-wrap">
+                              <span className="font-medium">{MODULES[key].name}:</span>
+                              {permissions.map(p => <Badge key={p} variant="outline">{p}</Badge>)}
+                            </div>
                           ))}
                         </div>
                       </TableCell>

@@ -25,6 +25,15 @@ export type ModuleKey =
   | "routes"
   | "analysis";
 
+export type PermissionLevel = "read" | "insert" | "edit" | "delete";
+
+export interface RequestedModule {
+  key: ModuleKey;
+  permissions: PermissionLevel[];
+}
+
+export type ApprovedModules = Partial<Record<ModuleKey, PermissionLevel[]>>;
+
 export interface Module {
   key: ModuleKey;
   name: string;
@@ -47,14 +56,14 @@ export interface User {
   hierarchyLevel: number;
   isActive: boolean;
   needsApproval: boolean;
-  approvedModules: ModuleKey[];
+  approvedModules: ApprovedModules;
   createdAt: string;
 }
 
 export interface AccessRequest {
   id: string;
   userId: string;
-  requestedModules: ModuleKey[];
+  requestedModules: RequestedModule[];
   justification: string;
   status: "pending" | "approved" | "rejected";
   approvedBy?: string;

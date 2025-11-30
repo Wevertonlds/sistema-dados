@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { User, AccessRequest, Position, ModuleKey } from "@/types/auth";
+import { User, AccessRequest, Position, ModuleKey, RequestedModule, ApprovedModules, PermissionLevel } from "@/types/auth";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
@@ -11,7 +11,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string, position: Position) => Promise<void>;
   logout: () => void;
-  requestAccess: (modules: ModuleKey[], justification: string) => Promise<void>;
+  requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
   approveRequest: (requestId: string) => void;
@@ -65,13 +65,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hierarchyLevel: hierarchy.level,
       isActive: true,
       needsApproval: true,
-      approvedModules: [],
+      approvedModules: {},
       createdAt: new Date().toISOString(),
     };
 
     if (position === "CEO") {
       newUser.needsApproval = false;
-      newUser.approvedModules = Object.keys(MODULES) as ModuleKey[];
+      const allPermissions: PermissionLevel[] = ["read", "insert", "edit", "delete"];
+      newUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+        acc[key as ModuleKey] = allPermissions;
+        return acc;
+      }, {} as ApprovedModules);
     }
 
     users.push(newUser);
@@ -125,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const requestAccess = async (modules: ModuleKey[], justification: string) => {
+  const requestAccess = async (modules: RequestedModule[], justification: string) => {
     if (!user) return;
 
     const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
@@ -183,8 +187,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     if (userIndex !== -1) {
       const userToUpdate = users[userIndex];
-      const currentModules = userToUpdate.approvedModules || [];
-      userToUpdate.approvedModules = [...new Set([...currentModules, ...request.requestedModules])];
+      const currentModules = userToUpdate.approvedModules || {};
+      
+      request.requestedModules.forEach(reqModule => {
+        const existingPermissions = new Set(currentModules[reqModule.key] || []);
+        reqModule.permissions.forEach(p => existingPermissions.add(p));
+        currentModules[reqModule.key] = Array.from(existingPermissions);
+      });
+
+      userToUpdate.approvedModules = currentModules;
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: request.requestedModules });
     }
@@ -193,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadPendingRequests();
     
     sonnerToast.success("Solicitação aprovada", {
-      description: "Os módulos foram liberados para o usuário.",
+      description: "As permissões foram liberadas para o usuário.",
     });
   };
 
