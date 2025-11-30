@@ -300,14 +300,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                             const grantedLevels = editablePermissions[moduleKey as ModuleKey] || [];
 
                             return (
-                                <div key={moduleKey} className="p-3 rounded-lg border bg-card space-y-3">
+                                <div key={moduleKey} className="p-4 rounded-lg border bg-card space-y-3">
                                     <div className="flex items-center justify-between">
                                         <span className="font-medium text-base">{module.name}</span>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
                                                 <Button variant="link" size="sm" className="text-destructive p-0 h-auto gap-1">
                                                     <X className="w-4 h-4" />
-                                                    Revogar
+                                                    Revogar Módulo
                                                 </Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
@@ -327,15 +327,16 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    <div className="flex flex-wrap gap-3 pt-2 border-t">
+                                    {/* Alterado para flex-nowrap para manter em uma linha */}
+                                    <div className="flex flex-nowrap gap-4 pt-2 overflow-x-auto border-t">
                                         {permissionDetails.levels.map(level => (
-                                            <div key={level} className="flex items-center space-x-2">
+                                            <div key={level} className="flex items-center space-x-2 shrink-0">
                                                 <Checkbox
                                                     id={`${moduleKey}-${level}`}
                                                     checked={grantedLevels.includes(level)}
                                                     onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
                                                 />
-                                                <Label htmlFor={`${moduleKey}-${level}`} className="text-sm font-medium cursor-pointer">
+                                                <Label htmlFor={`${moduleKey}-${level}`} className="text-sm font-medium cursor-pointer whitespace-nowrap">
                                                     {PERMISSION_LABELS[level] || level}
                                                 </Label>
                                             </div>
