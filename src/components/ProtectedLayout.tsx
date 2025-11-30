@@ -14,8 +14,6 @@ import {
   FileText,
   Cog,
   LogOut,
-  Edit,
-  Plus
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -87,15 +85,25 @@ export function ProtectedLayout() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col">
-              <nav className="grid gap-2 text-lg font-medium">
-                <Link
-                  to="/dashboard"
-                  onClick={handleLinkClick}
-                  className="flex items-center gap-2 text-lg font-semibold mb-4"
-                >
-                  <Shield className="h-6 w-6 text-primary" />
-                  <span>{settings.systemName}</span>
-                </Link>
+              <div className="flex h-14 items-center border-b px-4 -mx-6">
+                <div className="flex items-center gap-3 w-full">
+                  {settings.mascotUrl ? (
+                    <img src={settings.mascotUrl} alt="Mascote" className="h-9 w-9 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-9 h-9 bg-primary rounded-full flex items-center justify-center shrink-0">
+                      <Shield className="w-5 h-5 text-primary-foreground" />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold">{user.fullName}</p>
+                    <p className="text-xs text-muted-foreground">{user.position}</p>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => { logout(); handleLinkClick(); }}>
+                    <LogOut className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              <nav className="grid gap-2 text-lg font-medium mt-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
@@ -104,12 +112,10 @@ export function ProtectedLayout() {
                 {user.position === 'CEO' && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
               <div className="mt-auto border-t pt-4">
-                 <p className="text-sm font-semibold">{user.fullName}</p>
-                 <p className="text-xs text-muted-foreground mb-2">{user.position}</p>
-                 <Button variant="ghost" onClick={logout} className="w-full justify-start gap-2">
-                    <LogOut className="w-4 h-4" />
-                    Sair
-                </Button>
+                <div className="flex items-center gap-2 font-semibold text-sm text-muted-foreground">
+                  <Shield className="h-5 w-5 text-primary" />
+                  <span className="">{settings.systemName}</span>
+                </div>
               </div>
             </SheetContent>
           </Sheet>
