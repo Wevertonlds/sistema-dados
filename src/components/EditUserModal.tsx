@@ -142,7 +142,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl"> {/* Aumentando o tamanho máximo */}
+      <DialogContent className="max-w-7xl"> {/* Aumentado para max-w-7xl */}
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
@@ -327,7 +327,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    {/* Alterado para flex-nowrap para manter em uma linha */}
+                                    {/* Mantendo flex-nowrap e overflow-x-auto, mas a largura maior deve resolver a quebra */}
                                     <div className="flex flex-nowrap gap-4 pt-2 overflow-x-auto border-t">
                                         {permissionDetails.levels.map(level => (
                                             <div key={level} className="flex items-center space-x-2 shrink-0">
