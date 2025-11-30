@@ -14,6 +14,7 @@ import AuditLog from "./pages/AuditLog";
 import Management from "./pages/Management";
 import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
+import ModuleManagement from "./pages/ModuleManagement"; // Importando a nova página
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ const App = () => (
                   <Route path="/management" element={<Management />} />
                   <Route path="/store-management" element={<StoreManagement />} />
                   <Route path="/system-settings" element={<SystemSettings />} />
+                  <Route path="/module-management" element={<ModuleManagement />} /> {/* Adicionando a nova rota */}
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>

@@ -9,7 +9,7 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store, Cog, MessageSquarePlus } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store, Cog, MessageSquarePlus, Package } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Input } from "@/components/ui/input";
@@ -75,6 +75,7 @@ export default function Dashboard() {
   const userHierarchy = getHierarchyByPosition(user.position);
   const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
+  const canManageModules = user.canManageModules;
 
   const requestsToApprove = pendingRequests.filter(request => {
     const requester = allUsers.find(u => u.id === request.userId);
@@ -384,6 +385,14 @@ export default function Dashboard() {
                     <Link to="/store-management">
                         <Store className="w-4 h-4" />
                         Painel de Lojas
+                    </Link>
+                    </Button>
+                )}
+                {canManageModules && (
+                    <Button asChild variant="secondary" className="gap-2">
+                    <Link to="/module-management">
+                        <Package className="w-4 h-4" />
+                        Painel de Módulos
                     </Link>
                     </Button>
                 )}

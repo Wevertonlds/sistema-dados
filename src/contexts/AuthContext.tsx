@@ -20,7 +20,7 @@ interface AuthContextType {
   approveRequest: (requestId: string, approvedModules: ApprovedModules) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
-  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat'>>) => Promise<void>;
+  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat' | 'canManageModules'>>) => Promise<void>;
   revokeModuleAccess: (userId: string, moduleKey: ModuleKey) => Promise<void>;
   updateModulePermissions: (userId: string, moduleKey: ModuleKey, permissions: string[]) => Promise<void>;
   deletionRequests: DeletionRequest[];
@@ -122,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canDeleteUsers: true,
         canViewSystemLogs: true,
         canUseChat: true,
+        canManageModules: true, // CEO can manage modules by default
       };
       usersData.push(ceoUser);
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
@@ -129,13 +130,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         description: "Use o email 'ceo@farmacia.com' e qualquer senha para o primeiro login.",
       });
     } else {
-      // --- Migration for existing users to enable chat ---
+      // --- Migration for existing users ---
       let needsUpdate = false;
       const updatedUsers = usersData.map(u => {
+        let userChanged = false;
         if (u.canUseChat === undefined) {
-          needsUpdate = true;
-          return { ...u, canUseChat: true };
+          u.canUseChat = true;
+          userChanged = true;
         }
+        if (u.canManageModules === undefined) {
+          u.canManageModules = u.position === 'CEO'; // Only CEO gets it by default on migration
+          userChanged = true;
+        }
+        if (userChanged) needsUpdate = true;
         return u;
       });
 
@@ -214,13 +221,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
       storeIds,
       canViewSystemLogs: false,
-      canUseChat: true, // Padrão: Chat ATIVADO
+      canUseChat: true,
+      canManageModules: false,
     };
 
     if (position === "CEO") {
       newUser.needsApproval = false;
       newUser.canDeleteUsers = true;
       newUser.canViewSystemLogs = true;
+      newUser.canManageModules = true;
       // CEO gets all default permissions immediately
       newUser.approvedModules = hierarchy.defaultPermissions.reduce((acc, p) => {
         acc[p.module] = [p.level];
@@ -407,7 +416,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
-  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat'>>) => {
+  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat' | 'canManageModules'>>) => {
     if (!user) return;
     const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u) => u.id === userId);

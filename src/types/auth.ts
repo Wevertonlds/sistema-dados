@@ -36,7 +36,8 @@ export interface User {
   canApproveUpToLevel?: number;
   canDeleteUsers?: boolean;
   canViewSystemLogs?: boolean;
-  canUseChat?: boolean; // NOVA PERMISSÃO
+  canUseChat?: boolean;
+  canManageModules?: boolean; // NOVA PERMISSÃO
 }
 
 export interface AccessRequest {
