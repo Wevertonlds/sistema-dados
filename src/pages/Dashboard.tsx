@@ -19,7 +19,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationNext, Paginati
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } from useAuth();
+  const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } = useAuth();
   const { settings } = useSettings();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
