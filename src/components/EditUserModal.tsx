@@ -24,7 +24,7 @@ const PERMISSIONS: { key: PermissionLevel; label: string }[] = [
 ];
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
-  const { updateUser } = useAuth();
+  const { updateUser, user: currentUser } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [position, setPosition] = useState<Position>(user.position);
@@ -136,16 +136,18 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             </p>
           </div>
 
-          <div className="space-y-2 border-t pt-4">
-            <Label>Permissões Especiais</Label>
-             <div className="flex items-center space-x-2 pt-2">
-                <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
-                <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Permite que o usuário solicite a exclusão de outras contas, que precisará de aprovação final.
-              </p>
-          </div>
+          {currentUser?.position === 'CEO' && (
+            <div className="space-y-2 border-t pt-4">
+              <Label>Permissões Especiais</Label>
+              <div className="flex items-center space-x-2 pt-2">
+                  <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
+                  <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Permite que o usuário solicite a exclusão de outras contas, que precisará de aprovação final.
+                </p>
+            </div>
+          )}
 
           <div>
             <Label className="text-base font-semibold mb-2 block">
