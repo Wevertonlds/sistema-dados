@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSettings } from "@/contexts/SettingsContext";
 import { Position } from "@/types/auth";
 import { POSITIONS } from "@/lib/hierarchy";
 import { Building2, ShieldCheck, Check, ChevronsUpDown } from "lucide-react";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 export default function Login() {
   const navigate = useNavigate();
   const { login, register, stores } = useAuth();
+  const { settings } = useSettings();
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -77,11 +79,11 @@ export default function Login() {
             <Building2 className="w-8 h-8 text-primary-foreground" />
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">
-            Sistema Corporativo
+            {settings.systemName}
           </h1>
           <p className="text-muted-foreground flex items-center justify-center gap-2">
             <ShieldCheck className="w-4 h-4" />
-            Controle de Acesso Hierárquico
+            {settings.loginSubtitle}
           </p>
         </div>
 

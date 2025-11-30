@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store, Cog } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ModuleKey } from "@/types/auth";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -328,6 +328,14 @@ export default function Dashboard() {
               </Card>
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
+                {user.position === 'CEO' && (
+                    <Button asChild variant="secondary" className="gap-2">
+                    <Link to="/system-settings">
+                        <Cog className="w-4 h-4" />
+                        Configurações do Sistema
+                    </Link>
+                    </Button>
+                )}
                 {canManage && (
                     <Button asChild variant="secondary" className="gap-2">
                     <Link to="/management">
