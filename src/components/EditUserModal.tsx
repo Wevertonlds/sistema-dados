@@ -142,7 +142,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl"> {/* Aumentado para max-w-7xl */}
+      <DialogContent className="max-w-7xl"> {/* Mantido em max-w-7xl */}
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
@@ -286,7 +286,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
             </p>
             <ScrollArea className="h-[350px] rounded-md border p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Alterado para grid-cols-1 para que cada módulo ocupe a largura total das duas colunas */}
+                <div className="grid grid-cols-1 gap-4">
                     {approvedModulesList.length > 0 ? (
                         approvedModulesList.map(([moduleKey, permissions]) => {
                             const module = MODULES[moduleKey as ModuleKey];
@@ -327,7 +328,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    {/* Removendo overflow-x-auto para evitar a barra de rolagem horizontal */}
+                                    {/* Mantendo flex-nowrap e removendo overflow-x-auto */}
                                     <div className="flex flex-nowrap gap-4 pt-2 border-t">
                                         {permissionDetails.levels.map(level => (
                                             <div key={level} className="flex items-center space-x-2 shrink-0">
