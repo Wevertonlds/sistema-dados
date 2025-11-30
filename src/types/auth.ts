@@ -2,7 +2,8 @@ import { Store } from "@/lib/stores";
 import { PermissionLevel, Permission } from "@/lib/permissions";
 import { ModuleKey, Module } from "@/lib/hierarchy";
 
-export type { ModuleKey, PermissionLevel };
+export type { ModuleKey };
+export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
 
 export type Position = 
   | "CEO"

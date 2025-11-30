@@ -18,37 +18,37 @@ export const MODULES: Record<ModuleKey, Module> = {
     key: "dashboard",
     name: "Dashboard Principal",
     description: "Acesso à visão geral do sistema.",
-    permissions: [{ key: "view_reports", defaultLevel: "READ" }],
+    permissions: [{ key: "view_reports", defaultLevel: "VIEW" }],
   },
   inventory: {
     key: "inventory",
     name: "Inventário",
     description: "Gerenciamento de estoque e produtos.",
-    permissions: [{ key: "manage_inventory", defaultLevel: "WRITE" }],
+    permissions: [{ key: "manage_inventory", defaultLevel: "INSERT" }],
   },
   billing: {
     key: "billing",
     name: "Faturamento",
     description: "Emissão e controle de notas fiscais.",
-    permissions: [{ key: "process_sales", defaultLevel: "WRITE" }],
+    permissions: [{ key: "process_sales", defaultLevel: "INSERT" }],
   },
   hr: {
     key: "hr",
     name: "Recursos Humanos",
     description: "Gestão de pessoal e folha de pagamento.",
-    permissions: [{ key: "manage_users", defaultLevel: "READ" }],
+    permissions: [{ key: "manage_users", defaultLevel: "VIEW" }],
   },
   crm: {
     key: "crm",
     name: "CRM",
     description: "Gestão de relacionamento com clientes.",
-    permissions: [{ key: "process_sales", defaultLevel: "READ" }],
+    permissions: [{ key: "process_sales", defaultLevel: "VIEW" }],
   },
   reports: {
     key: "reports",
     name: "Relatórios de Vendas",
     description: "Visualização detalhada de performance de vendas.",
-    permissions: [{ key: "view_reports", defaultLevel: "READ" }],
+    permissions: [{ key: "view_reports", defaultLevel: "VIEW" }],
   },
 };
 
@@ -82,9 +82,9 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     canApproveUpToLevel: 7,
     defaultPermissions: [
       { module: "dashboard", level: "FULL" },
-      { module: "inventory", level: "WRITE" },
-      { module: "billing", level: "WRITE" },
-      { module: "reports", level: "READ" },
+      { module: "inventory", level: "EDIT" },
+      { module: "billing", level: "INSERT" },
+      { module: "reports", level: "VIEW" },
     ],
   },
   {
@@ -92,9 +92,9 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "GERENTE",
     canApproveUpToLevel: 6,
     defaultPermissions: [
-      { module: "dashboard", level: "READ" },
-      { module: "inventory", level: "WRITE" },
-      { module: "billing", level: "WRITE" },
+      { module: "dashboard", level: "VIEW" },
+      { module: "inventory", level: "EDIT" },
+      { module: "billing", level: "INSERT" },
     ],
   },
   {
@@ -102,9 +102,9 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "SUB_GERENTE",
     canApproveUpToLevel: 5,
     defaultPermissions: [
-      { module: "dashboard", level: "READ" },
-      { module: "inventory", level: "READ" },
-      { module: "billing", level: "WRITE" },
+      { module: "dashboard", level: "VIEW" },
+      { module: "inventory", level: "VIEW" },
+      { module: "billing", level: "INSERT" },
     ],
   },
   {
@@ -112,8 +112,8 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "INSPETOR",
     canApproveUpToLevel: 4,
     defaultPermissions: [
-      { module: "dashboard", level: "READ" },
-      { module: "inventory", level: "READ" },
+      { module: "dashboard", level: "VIEW" },
+      { module: "inventory", level: "VIEW" },
     ],
   },
   {
@@ -121,8 +121,8 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "VENDEDOR",
     canApproveUpToLevel: 3,
     defaultPermissions: [
-      { module: "dashboard", level: "READ" },
-      { module: "billing", level: "WRITE" },
+      { module: "dashboard", level: "VIEW" },
+      { module: "billing", level: "INSERT" },
     ],
   },
   {
@@ -130,7 +130,7 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "ENTREGADOR",
     canApproveUpToLevel: 2,
     defaultPermissions: [
-      { module: "dashboard", level: "READ" },
+      { module: "dashboard", level: "VIEW" },
     ],
   },
   {
@@ -138,8 +138,8 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "ANALISTA",
     canApproveUpToLevel: 2,
     defaultPermissions: [
-      { module: "dashboard", level: "READ" },
-      { module: "reports", level: "READ" },
+      { module: "dashboard", level: "VIEW" },
+      { module: "reports", level: "VIEW" },
     ],
   },
 ];
