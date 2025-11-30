@@ -119,15 +119,17 @@ export default function Dashboard() {
                 <Edit className="w-4 h-4" />
                 <span className="hidden md:inline">Editar Perfil</span>
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowAccessModal(true)}
-                className="gap-2"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="hidden md:inline">Solicitar Acesso</span>
-              </Button>
+              {user.position !== 'CEO' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAccessModal(true)}
+                  className="gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="hidden md:inline">Solicitar Acesso</span>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
