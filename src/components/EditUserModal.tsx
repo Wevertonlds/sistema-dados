@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox"; // <-- Adicionado
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, ApprovedModules, PermissionLevel } from "@/types/auth";
 import { X, Check, ChevronsUpDown, Trash2 } from "lucide-react";
