@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ModuleKey } from "@/types/auth";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -333,6 +333,12 @@ export default function Dashboard() {
                   <Link to="/management">
                     <Settings className="w-4 h-4" />
                     Painel de Gerenciamento
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" className="gap-2">
+                  <Link to="/store-management">
+                    <Store className="w-4 h-4" />
+                    Gestão de Lojas
                   </Link>
                 </Button>
                 <Button asChild variant="secondary" className="gap-2">
