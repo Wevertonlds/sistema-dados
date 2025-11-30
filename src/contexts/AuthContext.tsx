@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 import { User, AccessRequest, Position, ModuleKey } from "@/types/auth";
 import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { toast } from "@/hooks/use-toast";
+import { toast as sonnerToast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
@@ -69,9 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     users.push(newUser);
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     
-    toast({
-      title: "Cadastro realizado!",
-      description: "Faça login para solicitar acesso aos módulos",
+    sonnerToast.success("Cadastro realizado!", {
+      description: "Faça login para solicitar acesso aos módulos.",
     });
   };
 
@@ -100,8 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(foundUser);
     localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(foundUser));
     
-    toast({
-      title: "Login realizado!",
+    sonnerToast.success("Login realizado!", {
       description: `Bem-vindo, ${foundUser.fullName}`,
     });
   };
@@ -109,8 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-    toast({
-      title: "Logout realizado",
+    sonnerToast.info("Logout realizado", {
       description: "Até logo!",
     });
   };
@@ -143,9 +141,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
     }
 
-    toast({
-      title: "Solicitação enviada!",
-      description: "Sua solicitação está aguardando aprovação",
+    sonnerToast.info("Solicitação enviada!", {
+      description: "Sua solicitação está aguardando aprovação.",
     });
   };
 
@@ -179,9 +176,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
     loadPendingRequests();
     
-    toast({
-      title: "Solicitação aprovada",
-      description: "Os módulos foram liberados para o usuário",
+    sonnerToast.success("Solicitação aprovada", {
+      description: "Os módulos foram liberados para o usuário.",
     });
   };
 
@@ -201,9 +197,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
     loadPendingRequests();
     
-    toast({
-      title: "Solicitação rejeitada",
-      description: "A solicitação foi recusada",
+    sonnerToast.warning("Solicitação rejeitada", {
+      description: "A solicitação foi recusada.",
     });
   };
 
