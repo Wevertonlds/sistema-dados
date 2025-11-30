@@ -7,9 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ApprovalRequestRow } from "./ApprovalRequestRow";
 
 export function ApprovalPanel() {
-  const { user, pendingRequests, getAllUsers } = useAuth();
-
-  const allUsers = useMemo(() => getAllUsers(), [getAllUsers]);
+  const { user, pendingRequests, allUsers } = useAuth();
 
   const requestsToApprove = useMemo(() => {
     if (!user) return [];

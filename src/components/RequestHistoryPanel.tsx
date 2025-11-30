@@ -1,14 +1,12 @@
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { AccessRequest, User, ModuleKey } from "@/types/auth";
-import { MODULES } from "@/lib/hierarchy";
+import { AccessRequest } from "@/types/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 export function RequestHistoryPanel() {
-  const { allRequests, getAllUsers } = useAuth();
-  const allUsers = useMemo(() => getAllUsers(), [getAllUsers]);
+  const { allRequests, allUsers } = useAuth();
 
   const requestsWithDetails = useMemo(() => {
     return allRequests.map(request => {
