@@ -276,7 +276,7 @@ export default function StoreManagement() {
           <div className="flex items-center gap-3">
             <Building className="w-8 h-8" />
             <div>
-              <h1 className="text-2xl font-bold">Gestão de Lojas</h1>
+              <h1 className="text-2xl font-bold">Painel de Lojas</h1>
               <p className="text-muted-foreground">
                 Monitore e administre as lojas do sistema.
               </p>

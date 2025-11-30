@@ -340,7 +340,7 @@ export default function Dashboard() {
                     <Button asChild variant="secondary" className="gap-2">
                     <Link to="/store-management">
                         <Store className="w-4 h-4" />
-                        Gestão de Lojas
+                        Painel de Lojas
                     </Link>
                     </Button>
                 )}
