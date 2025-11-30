@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { User, AccessRequest, Position, ModuleKey } from "@/types/auth";
-import { getHierarchyByPosition } from "@/lib/hierarchy";
+import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
@@ -68,6 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       approvedModules: [],
       createdAt: new Date().toISOString(),
     };
+
+    if (position === "CEO") {
+      newUser.needsApproval = false;
+      newUser.approvedModules = Object.keys(MODULES) as ModuleKey[];
+    }
 
     users.push(newUser);
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
