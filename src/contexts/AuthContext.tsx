@@ -45,8 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
+  const getAllUsersFromStorage = (): User[] => {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+  };
+
   const loadUsers = useCallback(() => {
-    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+    const users = getAllUsersFromStorage();
     setAllUsers(users);
   }, []);
 
@@ -70,21 +74,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (savedUserJson) {
       const userObject = JSON.parse(savedUserJson);
+      
       // Simple migration for existing CEO user to grant notification permission
       if (userObject.position === 'CEO' && typeof userObject.canViewSystemLogs === 'undefined') {
         userObject.canViewSystemLogs = true;
+        
+        // Update the user in the main users list as well
+        const allUsersList = getAllUsersFromStorage();
+        const userIndex = allUsersList.findIndex(u => u.id === userObject.id);
+        if (userIndex !== -1) {
+          allUsersList[userIndex] = userObject;
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(allUsersList));
+        }
+        
+        // Update the current user in localStorage
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userObject));
       }
+      
       setUser(userObject);
     }
     loadRequests();
     loadUsers();
     loadDeletionRequests();
   }, [loadRequests, loadUsers, loadDeletionRequests]);
-
-  const getAllUsersFromStorage = (): User[] => {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
-  };
 
   const register = async (email: string, password: string, fullName: string, position: Position) => {
     const users = getAllUsersFromStorage();
