@@ -67,9 +67,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    if (savedUserJson) {
+      const userObject = JSON.parse(savedUserJson);
+      // Simple migration for existing CEO user to grant notification permission
+      if (userObject.position === 'CEO' && typeof userObject.canViewSystemLogs === 'undefined') {
+        userObject.canViewSystemLogs = true;
+        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userObject));
+      }
+      setUser(userObject);
     }
     loadRequests();
     loadUsers();
@@ -200,7 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     sonnerToast.info("Solicitação enviada!", {
-      description: "Sua solicitação está aguardando aprovação.",
+      description: "Sua solicitação está aguarding aprovação.",
     });
   };
 
