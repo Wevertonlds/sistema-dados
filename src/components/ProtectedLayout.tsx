@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Sidebar } from "./Sidebar";
@@ -23,6 +23,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { StartChatModal } from "./StartChatModal";
 import { ChatButton } from "./ChatButton";
 import { NotificationBell } from "./NotificationBell";
+import { getHierarchyByPosition } from "@/lib/hierarchy";
 
 const MobileNavLink = ({ to, icon: Icon, children, onLinkClick }: { to: string; icon: React.ElementType; children: React.ReactNode; onLinkClick: () => void }) => {
   const location = useLocation();
