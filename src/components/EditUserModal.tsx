@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
+import { ModuleAdder } from "./ModuleAdder";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -74,6 +75,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
 
   const approvedModulesList = useMemo(() => Object.entries(editablePermissions).filter(([, permissions]) => permissions.length > 0), [editablePermissions]);
+  const approvedModuleKeys = useMemo(() => approvedModulesList.map(([key]) => key as ModuleKey), [approvedModulesList]);
 
   const handlePermissionToggle = (moduleKey: ModuleKey, level: PermissionLevel, isChecked: boolean) => {
     setEditablePermissions((prev) => {
@@ -106,6 +108,18 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         delete newPermissions[moduleKey];
         return newPermissions;
     });
+  };
+
+  const handleAddModule = (moduleKey: ModuleKey) => {
+    const moduleDetails = MODULES[moduleKey];
+    if (!moduleDetails) return;
+
+    const defaultLevel = moduleDetails.permissions[0]?.defaultLevel || 'VIEW';
+
+    setEditablePermissions(prev => ({
+        ...prev,
+        [moduleKey]: [defaultLevel], // Adiciona o módulo com o nível de permissão padrão
+    }));
   };
 
   const handleSubmit = async () => {
@@ -142,7 +156,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl"> {/* Mantido em max-w-7xl */}
+      <DialogContent className="max-w-7xl">
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
@@ -285,8 +299,16 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             <p className="text-sm text-muted-foreground">
                 Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
             </p>
+            
+            {/* Novo componente para adicionar módulos */}
+            {currentUser?.position === 'CEO' && (
+                <ModuleAdder 
+                    approvedModuleKeys={approvedModuleKeys} 
+                    onModuleAdd={handleAddModule} 
+                />
+            )}
+
             <ScrollArea className="h-[350px] rounded-md border p-4">
-                {/* Alterado para grid-cols-1 para que cada módulo ocupe a largura total das duas colunas */}
                 <div className="grid grid-cols-1 gap-4">
                     {approvedModulesList.length > 0 ? (
                         approvedModulesList.map(([moduleKey, permissions]) => {
@@ -328,7 +350,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    {/* Mantendo flex-nowrap e removendo overflow-x-auto */}
                                     <div className="flex flex-nowrap gap-4 pt-2 border-t">
                                         {permissionDetails.levels.map(level => (
                                             <div key={level} className="flex items-center space-x-2 shrink-0">
