@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { ChatProvider } from "@/contexts/ChatContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
@@ -14,7 +15,7 @@ import AuditLog from "./pages/AuditLog";
 import Management from "./pages/Management";
 import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
-import ModuleManagement from "./pages/ModuleManagement"; // Importando a nova página
+import ModuleManagement from "./pages/ModuleManagement";
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -31,13 +32,17 @@ const App = () => (
               <BrowserRouter>
                 <Routes>
                   <Route path="/" element={<Login />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/audit-log" element={<AuditLog />} />
-                  <Route path="/management" element={<Management />} />
-                  <Route path="/store-management" element={<StoreManagement />} />
-                  <Route path="/system-settings" element={<SystemSettings />} />
-                  <Route path="/module-management" element={<ModuleManagement />} /> {/* Adicionando a nova rota */}
-                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  
+                  {/* Rotas Protegidas com o novo Layout */}
+                  <Route element={<ProtectedLayout />}>
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/audit-log" element={<AuditLog />} />
+                    <Route path="/management" element={<Management />} />
+                    <Route path="/store-management" element={<StoreManagement />} />
+                    <Route path="/system-settings" element={<SystemSettings />} />
+                    <Route path="/module-management" element={<ModuleManagement />} />
+                  </Route>
+
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>

@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { getLogs } from "@/lib/logger";
 import { Store } from "@/lib/stores";
@@ -8,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Users, Activity, Building, Plus, Edit, Trash2, Settings } from "lucide-react";
+import { Users, Activity, Plus, Edit, Trash2, Settings } from "lucide-react";
 import { format } from "date-fns";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -270,49 +269,35 @@ export default function StoreManagement() {
   const isCEO = user?.position === 'CEO';
 
   return (
-    <div className="min-h-screen bg-muted/40 p-4 sm:p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Building className="w-8 h-8" />
-            <div>
-              <h1 className="text-2xl font-bold">Painel de Lojas</h1>
-              <p className="text-muted-foreground">
-                Monitore e administre as lojas do sistema.
-              </p>
-            </div>
-          </div>
-          <Button asChild variant="outline" size="sm" className="gap-2">
-            <Link to="/dashboard">
-              <ArrowLeft className="w-4 h-4" />
-              Voltar ao Dashboard
-            </Link>
-          </Button>
-        </div>
-
-        <Tabs defaultValue="overview">
-          <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2">
-            <TabsTrigger value="overview">
-              <Activity className="w-4 h-4 mr-2" />
-              Visão Geral
-            </TabsTrigger>
-            {isCEO && (
-              <TabsTrigger value="admin">
-                <Settings className="w-4 h-4 mr-2" />
-                Administração
-              </TabsTrigger>
-            )}
-          </TabsList>
-          <TabsContent value="overview" className="mt-6">
-            <StoreOverview />
-          </TabsContent>
-          {isCEO && (
-            <TabsContent value="admin" className="mt-6">
-              <StoreAdministration />
-            </TabsContent>
-          )}
-        </Tabs>
+    <>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Painel de Lojas</h1>
+        <p className="text-muted-foreground">
+          Monitore e administre as lojas do sistema.
+        </p>
       </div>
-    </div>
+      <Tabs defaultValue="overview">
+        <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2">
+          <TabsTrigger value="overview">
+            <Activity className="w-4 h-4 mr-2" />
+            Visão Geral
+          </TabsTrigger>
+          {isCEO && (
+            <TabsTrigger value="admin">
+              <Settings className="w-4 h-4 mr-2" />
+              Administração
+            </TabsTrigger>
+          )}
+        </TabsList>
+        <TabsContent value="overview" className="mt-6">
+          <StoreOverview />
+        </TabsContent>
+        {isCEO && (
+          <TabsContent value="admin" className="mt-6">
+            <StoreAdministration />
+          </TabsContent>
+        )}
+      </Tabs>
+    </>
   );
 }
