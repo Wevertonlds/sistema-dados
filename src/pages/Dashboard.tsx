@@ -11,10 +11,11 @@ import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
 import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ModuleKey } from "@/types/auth";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, pendingRequests, deletionRequests } = useAuth();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
 
@@ -43,6 +44,14 @@ export default function Dashboard() {
   const canApprove = userHierarchy.canApproveUpToLevel > 0;
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
 
+  const pendingAccessCount = pendingRequests.filter(req => {
+    const requesterHierarchy = getHierarchyByPosition(req.requester.position);
+    return requesterHierarchy.level <= (user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel);
+  }).length;
+  
+  const pendingDeletionCount = user.position === 'CEO' ? deletionRequests.length : 0;
+  const totalPendingCount = pendingAccessCount + pendingDeletionCount;
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -63,6 +72,7 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <NotificationBell pendingCount={totalPendingCount} />
               <Button
                 variant="outline"
                 size="sm"

@@ -5,9 +5,12 @@ import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApprovalRequestRow } from "./ApprovalRequestRow";
+import { Button } from "./ui/button";
+import { Check, X } from "lucide-react";
+import { format } from "date-fns";
 
 export function ApprovalPanel() {
-  const { user, pendingRequests, allUsers } = useAuth();
+  const { user, pendingRequests, allUsers, deletionRequests, approveUserDeletion, rejectUserDeletion } = useAuth();
 
   const requestsToApprove = useMemo(() => {
     if (!user) return [];
@@ -26,6 +29,15 @@ export function ApprovalPanel() {
       });
   }, [user, pendingRequests, allUsers]);
 
+  const deletionRequestsToApprove = useMemo(() => {
+    if (user?.position !== 'CEO') return [];
+    return deletionRequests.map(request => {
+      const requester = allUsers.find(u => u.id === request.requesterId);
+      const targetUser = allUsers.find(u => u.id === request.targetUserId);
+      return { ...request, requester, targetUser };
+    }).filter(r => r.requester && r.targetUser);
+  }, [user, deletionRequests, allUsers]);
+
   if (!user) return null;
 
   const userHierarchy = getHierarchyByPosition(user.position);
@@ -40,41 +52,87 @@ export function ApprovalPanel() {
       <h2 className="text-2xl font-bold text-foreground mb-6">
         Painel de Aprovações
       </h2>
-      <Card>
-        <CardHeader>
-          <CardTitle>Solicitações Pendentes</CardTitle>
-          <CardDescription>
-            Ajuste as permissões e aprove ou rejeite as solicitações de acesso.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Solicitante</TableHead>
-                  <TableHead className="hidden sm:table-cell">Cargo</TableHead>
-                  <TableHead>Módulos e Permissões</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requestsToApprove.length > 0 ? (
-                  requestsToApprove.map((request) => (
-                    <ApprovalRequestRow key={request.id} request={request} />
-                  ))
-                ) : (
+      <div className="space-y-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Solicitações de Acesso Pendentes</CardTitle>
+            <CardDescription>
+              Ajuste as permissões e aprove ou rejeite as solicitações de acesso.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
-                      Nenhuma solicitação pendente para sua aprovação.
-                    </TableCell>
+                    <TableHead>Solicitante</TableHead>
+                    <TableHead className="hidden sm:table-cell">Cargo</TableHead>
+                    <TableHead>Módulos e Permissões</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {requestsToApprove.length > 0 ? (
+                    requestsToApprove.map((request) => (
+                      <ApprovalRequestRow key={request.id} request={request} />
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={4} className="h-24 text-center">
+                        Nenhuma solicitação de acesso pendente.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {user.position === 'CEO' && deletionRequestsToApprove.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Solicitações de Exclusão Pendentes</CardTitle>
+              <CardDescription>
+                Aprove ou rejeite as solicitações para excluir usuários permanentemente.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Usuário a ser Excluído</TableHead>
+                      <TableHead>Solicitante</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {deletionRequestsToApprove.map(request => (
+                      <TableRow key={request.id}>
+                        <TableCell>{request.targetUser?.fullName}</TableCell>
+                        <TableCell>{request.requester?.fullName}</TableCell>
+                        <TableCell>{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex gap-2 justify-end">
+                            <Button size="icon" variant="outline" className="text-success hover:text-success" onClick={() => approveUserDeletion(request.id)}>
+                              <Check className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="outline" className="text-destructive hover:text-destructive" onClick={() => rejectUserDeletion(request.id)}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </section>
   );
 }
