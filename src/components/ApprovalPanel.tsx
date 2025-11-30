@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, AccessRequest } from "@/types/auth";
-import { getHierarchyByPosition } from "@/lib/hierarchy";
+import { User, AccessRequest, Position } from "@/types/auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApprovalRequestRow } from "./ApprovalRequestRow";
@@ -9,13 +8,30 @@ import { Button } from "./ui/button";
 import { Check, X } from "lucide-react";
 import { format } from "date-fns";
 
+// Definições de Hierarquia Simplificadas (Temporárias)
+const HIERARCHY_LEVELS_SIMPLE = {
+  CEO: { level: 1, canApproveUpToLevel: 8 },
+  DIRETOR: { level: 2, canApproveUpToLevel: 7 },
+  GERENTE: { level: 3, canApproveUpToLevel: 6 },
+  SUB_GERENTE: { level: 4, canApproveUpToLevel: 5 },
+  INSPETOR: { level: 5, canApproveUpToLevel: 4 },
+  VENDEDOR: { level: 6, canApproveUpToLevel: 3 },
+  ENTREGADOR: { level: 7, canApproveUpToLevel: 2 },
+  ANALISTA: { level: 8, canApproveUpToLevel: 2 },
+};
+
+function getHierarchyByPositionSimple(position: Position) {
+    return HIERARCHY_LEVELS_SIMPLE[position] || { level: 99, canApproveUpToLevel: 0 };
+}
+
 export function ApprovalPanel() {
   const { user, pendingRequests, allUsers, deletionRequests, approveUserDeletion, rejectUserDeletion } = useAuth();
 
   const requestsToApprove = useMemo(() => {
     if (!user) return [];
 
-    const approvalLevel = user.canApproveUpToLevel ?? getHierarchyByPosition(user.position).canApproveUpToLevel;
+    const userHierarchy = getHierarchyByPositionSimple(user.position);
+    const approvalLevel = user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel;
 
     return pendingRequests
       .map(request => {
@@ -25,7 +41,8 @@ export function ApprovalPanel() {
       .filter((request): request is AccessRequest & { requester: User } => {
         if (!request.requester) return false;
         if (request.requester.id === user.id) return false;
-        return request.requester.hierarchyLevel <= approvalLevel;
+        const requesterHierarchy = getHierarchyByPositionSimple(request.requester.position);
+        return requesterHierarchy.level <= approvalLevel;
       });
   }, [user, pendingRequests, allUsers]);
 
@@ -40,7 +57,7 @@ export function ApprovalPanel() {
 
   if (!user) return null;
 
-  const userHierarchy = getHierarchyByPosition(user.position);
+  const userHierarchy = getHierarchyByPositionSimple(user.position);
   const effectiveApprovalLevel = user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel;
 
   if (effectiveApprovalLevel === 0) {
@@ -67,7 +84,7 @@ export function ApprovalPanel() {
                   <TableRow>
                     <TableHead>Solicitante</TableHead>
                     <TableHead className="hidden sm:table-cell">Cargo</TableHead>
-                    <TableHead>Módulos e Permissões</TableHead>
+                    <TableHead>Módulos Solicitados</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>

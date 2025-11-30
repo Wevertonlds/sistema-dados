@@ -5,11 +5,26 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { User } from "@/types/auth";
+import { User, Position } from "@/types/auth";
 import { Button } from "@/components/ui/button";
 import { MessageSquare } from "lucide-react";
+
+// Definições de Hierarquia Simplificadas (Temporárias)
+const HIERARCHY_LEVELS_SIMPLE = {
+  CEO: { level: 1, canApproveUpToLevel: 8 },
+  DIRETOR: { level: 2, canApproveUpToLevel: 7 },
+  GERENTE: { level: 3, canApproveUpToLevel: 6 },
+  SUB_GERENTE: { level: 4, canApproveUpToLevel: 5 },
+  INSPETOR: { level: 5, canApproveUpToLevel: 4 },
+  VENDEDOR: { level: 6, canApproveUpToLevel: 3 },
+  ENTREGADOR: { level: 7, canApproveUpToLevel: 2 },
+  ANALISTA: { level: 8, canApproveUpToLevel: 2 },
+};
+
+function getHierarchyByPositionSimple(position: Position) {
+    return HIERARCHY_LEVELS_SIMPLE[position] || { level: 99, canApproveUpToLevel: 0 };
+}
 
 export function MyRequestsPanel() {
   const { user, allRequests, allUsers } = useAuth();
@@ -23,10 +38,10 @@ export function MyRequestsPanel() {
       .map(request => {
         let pendingWith: User[] = [];
         if (request.status === 'pending') {
-          const requesterHierarchy = getHierarchyByPosition(user.position);
+          const requesterHierarchy = getHierarchyByPositionSimple(user.position);
           pendingWith = allUsers.filter(approver => {
             if (approver.id === user.id) return false; // Cannot be pending with self
-            const approverHierarchy = getHierarchyByPosition(approver.position);
+            const approverHierarchy = getHierarchyByPositionSimple(approver.position);
             const effectiveApprovalLevel = approver.canApproveUpToLevel ?? approverHierarchy.canApproveUpToLevel;
             return requesterHierarchy.level <= effectiveApprovalLevel;
           });
@@ -96,10 +111,9 @@ export function MyRequestsPanel() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          {(request.requestedModules || []).map((m, index) => {
-                            const moduleKey = typeof m === 'object' && m !== null ? m.key : m;
+                          {(request.requestedModules || []).map((moduleKey, index) => {
                             const uniqueKey = `${request.id}-${moduleKey}-${index}`;
-                            return <Badge key={uniqueKey} variant="outline">{String(moduleKey)}</Badge>;
+                            return <Badge key={uniqueKey} variant="outline">{moduleKey}</Badge>;
                           })}
                         </div>
                       </TableCell>

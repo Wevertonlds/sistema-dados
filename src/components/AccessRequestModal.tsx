@@ -4,35 +4,29 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { ModuleKey, PermissionLevel, RequestedModule } from "@/types/auth";
-import { MODULES } from "@/lib/hierarchy";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { PERMISSIONS } from "@/lib/permissions";
 
-interface AccessRequestModalProps {
-  open: boolean;
-  onClose: () => void;
-}
+// Lista de módulos temporária para o novo sistema
+const AVAILABLE_MODULES = [
+    { key: "dashboard", name: "Dashboard Principal", description: "Acesso à visão geral do sistema." },
+    { key: "inventory", name: "Inventário", description: "Gerenciamento de estoque e produtos." },
+    { key: "billing", name: "Faturamento", description: "Emissão e controle de notas fiscais." },
+    { key: "hr", name: "Recursos Humanos", description: "Gestão de pessoal e folha de pagamento." },
+    { key: "crm", name: "CRM", description: "Gestão de relacionamento com clientes." },
+];
 
-export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
+export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, requestAccess } = useAuth();
-  const [selectedModules, setSelectedModules] = useState<Record<ModuleKey, Set<PermissionLevel>>>({});
+  const [selectedModules, setSelectedModules] = useState<Set<string>>(new Set());
   const [justification, setJustification] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!user) return null;
 
-  const availableModules = Object.values(MODULES);
-
   const handleSubmit = async () => {
-    const requestedModulesForApi: RequestedModule[] = Object.entries(selectedModules)
-      .map(([key, permissionsSet]) => ({
-        key: key as ModuleKey,
-        permissions: Array.from(permissionsSet),
-      }))
-      .filter(module => module.permissions.length > 0);
+    const requestedModulesForApi = Array.from(selectedModules);
 
     if (requestedModulesForApi.length === 0) {
       return;
@@ -41,7 +35,7 @@ export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
     setIsSubmitting(true);
     try {
       await requestAccess(requestedModulesForApi, justification);
-      setSelectedModules({});
+      setSelectedModules(new Set());
       setJustification("");
       onClose();
     } finally {
@@ -49,29 +43,19 @@ export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
     }
   };
 
-  const togglePermission = (moduleKey: ModuleKey, permission: PermissionLevel) => {
+  const toggleModule = (moduleKey: string) => {
     setSelectedModules((prev) => {
-      const newSelected = { ...prev };
-      if (!newSelected[moduleKey]) {
-        newSelected[moduleKey] = new Set();
-      }
-      
-      const permissions = newSelected[moduleKey];
-      if (permissions.has(permission)) {
-        permissions.delete(permission);
+      const newSelected = new Set(prev);
+      if (newSelected.has(moduleKey)) {
+        newSelected.delete(moduleKey);
       } else {
-        permissions.add(permission);
+        newSelected.add(moduleKey);
       }
-
-      if (permissions.size === 0) {
-        delete newSelected[moduleKey];
-      }
-
       return newSelected;
     });
   };
 
-  const totalSelected = Object.keys(selectedModules).length;
+  const totalSelected = selectedModules.size;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -79,41 +63,33 @@ export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
         <DialogHeader>
           <DialogTitle className="text-2xl">Solicitação de Acesso</DialogTitle>
           <DialogDescription>
-            Selecione os módulos e as permissões necessárias. Justifique sua solicitação.
+            Selecione os módulos necessários e justifique sua solicitação.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
           <div>
             <Label className="text-base font-semibold mb-3 block">
-              Módulos e Permissões
+              Módulos Disponíveis
             </Label>
             <ScrollArea className="h-[350px] rounded-md border p-4">
               <div className="space-y-4">
-                {availableModules.map((module) => (
-                  <div key={module.key} className="p-4 rounded-lg border bg-card">
-                    <Label htmlFor={module.key} className="font-medium text-base">
-                      {module.name}
-                    </Label>
-                    <p className="text-sm text-muted-foreground mt-1 mb-3">
-                      {module.description}
-                    </p>
-                    <div className="flex flex-wrap gap-4">
-                      {PERMISSIONS.map((permission) => (
-                        <div key={permission.key} className="flex items-center space-x-2">
-                          <Checkbox
-                            id={`${module.key}-${permission.key}`}
-                            checked={selectedModules[module.key]?.has(permission.key)}
-                            onCheckedChange={() => togglePermission(module.key, permission.key)}
-                          />
-                          <Label
-                            htmlFor={`${module.key}-${permission.key}`}
-                            className="text-sm font-normal cursor-pointer"
-                          >
-                            {permission.label}
-                          </Label>
-                        </div>
-                      ))}
+                {AVAILABLE_MODULES.map((module) => (
+                  <div key={module.key} className="p-4 rounded-lg border bg-card flex items-start justify-between">
+                    <div>
+                        <Label htmlFor={module.key} className="font-medium text-base">
+                        {module.name}
+                        </Label>
+                        <p className="text-sm text-muted-foreground mt-1 mb-3">
+                        {module.description}
+                        </p>
+                    </div>
+                    <div className="flex items-center space-x-2 pt-1">
+                        <Checkbox
+                            id={module.key}
+                            checked={selectedModules.has(module.key)}
+                            onCheckedChange={() => toggleModule(module.key)}
+                        />
                     </div>
                   </div>
                 ))}
@@ -127,7 +103,7 @@ export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
             </Label>
             <Textarea
               id="justification"
-              placeholder="Explique por que você precisa acessar estes módulos com estas permissões..."
+              placeholder="Explique por que você precisa acessar estes módulos..."
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
               className="mt-2 min-h-[100px]"

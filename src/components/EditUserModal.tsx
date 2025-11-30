@@ -4,17 +4,41 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Position, ModuleKey, PermissionLevel, ApprovedModules } from "@/types/auth";
-import { POSITIONS, MODULES, HIERARCHY_LEVELS, getHierarchyByPosition } from "@/lib/hierarchy";
+import { User, Position } from "@/types/auth";
 import { X, Check, ChevronsUpDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS } from "@/lib/permissions";
+
+// Definições de Hierarquia Simplificadas (Temporárias)
+const POSITIONS: Position[] = [
+  "CEO",
+  "DIRETOR",
+  "GERENTE",
+  "SUB_GERENTE",
+  "INSPETOR",
+  "VENDEDOR",
+  "ENTREGADOR",
+  "ANALISTA",
+];
+
+const HIERARCHY_LEVELS_SIMPLE = {
+  CEO: { level: 1, canApproveUpToLevel: 8 },
+  DIRETOR: { level: 2, canApproveUpToLevel: 7 },
+  GERENTE: { level: 3, canApproveUpToLevel: 6 },
+  SUB_GERENTE: { level: 4, canApproveUpToLevel: 5 },
+  INSPETOR: { level: 5, canApproveUpToLevel: 4 },
+  VENDEDOR: { level: 6, canApproveUpToLevel: 3 },
+  ENTREGADOR: { level: 7, canApproveUpToLevel: 2 },
+  ANALISTA: { level: 8, canApproveUpToLevel: 2 },
+};
+
+function getHierarchyByPositionSimple(position: Position) {
+    return HIERARCHY_LEVELS_SIMPLE[position] || { level: 99, canApproveUpToLevel: 0 };
+}
 
 interface EditUserModalProps {
   user: User;
@@ -28,7 +52,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   const [position, setPosition] = useState<Position>(user.position);
   const [isActive, setIsActive] = useState(user.isActive);
-  const [approvedModules, setApprovedModules] = useState<ApprovedModules>(user.approvedModules || {});
   const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
   const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
   const [canViewSystemLogs, setCanViewSystemLogs] = useState(!!user.canViewSystemLogs);
@@ -38,34 +61,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   useEffect(() => {
     setPosition(user.position);
     setIsActive(user.isActive);
-    setApprovedModules(user.approvedModules || {});
     setApprovalLevel(user.canApproveUpToLevel);
     setCanDeleteUsers(!!user.canDeleteUsers);
     setCanViewSystemLogs(!!user.canViewSystemLogs);
     setStoreIds(user.storeIds || []);
   }, [user]);
-
-  const handlePermissionToggle = (moduleKey: ModuleKey, permission: PermissionLevel) => {
-    setApprovedModules(prev => {
-      const newModules = { ...prev };
-      const permissions = new Set(newModules[moduleKey] || []);
-      if (permissions.has(permission)) {
-        permissions.delete(permission);
-      } else {
-        permissions.add(permission);
-      }
-      newModules[moduleKey] = Array.from(permissions);
-      return newModules;
-    });
-  };
-
-  const handleRevokeModule = (moduleKey: ModuleKey) => {
-    setApprovedModules(prev => {
-      const newModules = { ...prev };
-      newModules[moduleKey] = [];
-      return newModules;
-    });
-  };
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
@@ -73,7 +73,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
       await updateUser(user.id, {
         position,
         isActive,
-        approvedModules,
         canApproveUpToLevel: approvalLevel,
         canDeleteUsers,
         canViewSystemLogs,
@@ -85,11 +84,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     }
   };
 
-  const defaultApprovalLevel = getHierarchyByPosition(position).canApproveUpToLevel;
+  const defaultApprovalLevel = getHierarchyByPositionSimple(position).canApproveUpToLevel;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-5xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
@@ -175,7 +174,10 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Label htmlFor="status">{isActive ? "Ativo" : "Inativo"}</Label>
               </div>
             </div>
+          </div>
 
+          {/* Right Column: Permissions */}
+          <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="approval-level">Nível Máximo de Aprovação (Delegação)</Label>
               <Select
@@ -191,7 +193,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   <SelectItem value="default">
                     Padrão do Cargo (Até Nível {defaultApprovalLevel})
                   </SelectItem>
-                  {Object.values(HIERARCHY_LEVELS)
+                  {Object.values(HIERARCHY_LEVELS_SIMPLE)
                     .sort((a, b) => a.level - b.level)
                     .map(levelInfo => (
                       <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
@@ -219,50 +221,24 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Right Column: Modules */}
-          <div>
-            <Label className="text-base font-semibold mb-2 block">
-              Controle de Acesso por Módulo
-            </Label>
-            <p className="text-sm text-muted-foreground mb-3">
-              Aqui você pode conceder ou revogar permissões para cada módulo individualmente.
-            </p>
-            <ScrollArea className="h-[450px] rounded-md border p-4">
-              <div className="space-y-4">
-                {Object.values(MODULES).map((module) => (
-                  <div key={module.key} className="p-4 rounded-lg border bg-card">
-                    <div className="flex justify-between items-center mb-3">
-                      <Label className="font-medium text-base">{module.name}</Label>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => handleRevokeModule(module.key)}
-                      >
-                        <X className="w-4 h-4 mr-2" />
-                        Revogar Módulo
-                      </Button>
+            
+            <div className="space-y-2 border-t pt-6">
+                <Label>Módulos Aprovados</Label>
+                <ScrollArea className="h-[150px] rounded-md border p-2">
+                    <div className="flex flex-wrap gap-1">
+                        {Object.keys(user.approvedModules).length > 0 ? (
+                            Object.keys(user.approvedModules).map(moduleKey => (
+                                <Badge key={moduleKey} variant="default">{moduleKey}</Badge>
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground">Nenhum módulo aprovado.</p>
+                        )}
                     </div>
-                    <div className="flex flex-wrap gap-4">
-                      {PERMISSIONS.map((p) => (
-                        <div key={p.key} className="flex items-center space-x-2">
-                          <Checkbox
-                            id={`edit-${user.id}-${module.key}-${p.key}`}
-                            checked={approvedModules[module.key]?.includes(p.key)}
-                            onCheckedChange={() => handlePermissionToggle(module.key, p.key)}
-                          />
-                          <Label htmlFor={`edit-${user.id}-${module.key}-${p.key}`} className="text-sm font-normal cursor-pointer">
-                            {p.label}
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
+                </ScrollArea>
+                <p className="text-xs text-muted-foreground">
+                    Módulos aprovados são gerenciados através do Painel de Aprovações.
+                </p>
+            </div>
           </div>
         </div>
         <DialogFooter>
