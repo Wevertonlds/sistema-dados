@@ -17,7 +17,8 @@ interface AuthContextType {
   allRequests: AccessRequest[];
   approveRequest: (requestId: string, approvedModules: RequestedModule[]) => void;
   rejectRequest: (requestId: string) => void;
-  getAllUsers: () => User[];
+  allUsers: User[];
+  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules'>>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,12 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [pendingRequests, setPendingRequests] = useState<AccessRequest[]>([]);
   const [allRequests, setAllRequests] = useState<AccessRequest[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
 
-  const loadRequests = () => {
+  const loadUsers = useCallback(() => {
+    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+    setAllUsers(users);
+  }, []);
+
+  const loadRequests = useCallback(() => {
     const requests: AccessRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
     setAllRequests(requests);
     setPendingRequests(requests.filter((r) => r.status === "pending"));
-  };
+  }, []);
 
   useEffect(() => {
     const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
@@ -45,14 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(JSON.parse(savedUser));
     }
     loadRequests();
-  }, []);
+    loadUsers();
+  }, [loadRequests, loadUsers]);
 
-  const getAllUsers = useCallback((): User[] => {
+  const getAllUsersFromStorage = (): User[] => {
     return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
-  }, []);
+  };
 
   const register = async (email: string, password: string, fullName: string, position: Position) => {
-    const users = getAllUsers();
+    const users = getAllUsersFromStorage();
     
     if (users.find((u: User) => u.email === email)) {
       toast({
@@ -88,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     users.push(newUser);
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     logAction(newUser, "REGISTER", { email, position });
+    loadUsers();
     
     sonnerToast.success("Cadastro realizado!", {
       description: "Faça login para solicitar acesso aos módulos.",
@@ -95,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, password: string) => {
-    const users = getAllUsers();
+    const users = getAllUsersFromStorage();
     const foundUser = users.find((u: User) => u.email === email);
 
     if (!foundUser) {
@@ -157,12 +166,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (user.needsApproval) {
       const updatedUser = { ...user, needsApproval: false };
-      const users = getAllUsers();
+      const users = getAllUsersFromStorage();
       const userIndex = users.findIndex((u: User) => u.id === user.id);
       users[userIndex] = updatedUser;
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       setUser(updatedUser);
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+      loadUsers();
     }
 
     sonnerToast.info("Solicitação enviada!", {
@@ -185,21 +195,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatedAt: new Date().toISOString(),
     };
 
-    const users = getAllUsers();
+    const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u: User) => u.id === request.userId);
     
     if (userIndex !== -1) {
       const userToUpdate = users[userIndex];
       
-      let currentModules: ApprovedModules = {};
-      if (Array.isArray(userToUpdate.approvedModules)) {
-        const allPermissions: PermissionLevel[] = ["read", "insert", "edit", "delete"];
-        userToUpdate.approvedModules.forEach((key: ModuleKey) => {
-          currentModules[key] = allPermissions;
-        });
-      } else if (typeof userToUpdate.approvedModules === 'object' && userToUpdate.approvedModules !== null) {
-        currentModules = userToUpdate.approvedModules;
-      }
+      let currentModules: ApprovedModules = userToUpdate.approvedModules || {};
       
       approvedModules.forEach((mod) => {
         const existingPermissions = new Set(currentModules[mod.key] || []);
@@ -210,6 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userToUpdate.approvedModules = currentModules;
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: approvedModules });
+      loadUsers();
     }
 
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
@@ -246,7 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = async (userId: string, data: Partial<Pick<User, 'fullName'>>) => {
     if (!user) return;
-    const users = getAllUsers();
+    const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u) => u.id === userId);
 
     if (userIndex === -1) throw new Error("User not found");
@@ -262,6 +265,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     logAction(user, "UPDATE_PROFILE", { targetUserId: userId, changes: data });
     sonnerToast.success("Perfil atualizado com sucesso!");
+    loadUsers();
+  };
+
+  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules'>>) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
+
+    if (userIndex === -1) throw new Error("User not found");
+
+    const originalUser = users[userIndex];
+    const updatedUser = { ...originalUser, ...data };
+
+    if (data.position && data.position !== originalUser.position) {
+      const hierarchy = getHierarchyByPosition(data.position);
+      updatedUser.hierarchyLevel = hierarchy.level;
+    }
+
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+    if (user.id === userId) {
+      setUser(updatedUser);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+    }
+    
+    logAction(user, "UPDATE_USER", { targetUserId: userId, changes: data });
+    sonnerToast.success("Usuário atualizado com sucesso!");
+    loadUsers();
   };
 
   return (
@@ -278,7 +310,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         allRequests,
         approveRequest,
         rejectRequest,
-        getAllUsers,
+        allUsers,
+        updateUser,
       }}
     >
       {children}

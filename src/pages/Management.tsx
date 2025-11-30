@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, History, Users } from "lucide-react";
 import { RequestHistoryPanel } from "@/components/RequestHistoryPanel";
+import { UserManagementPanel } from "@/components/UserManagementPanel";
 
 export default function Management() {
   return (
@@ -24,7 +25,7 @@ export default function Management() {
               <History className="w-4 h-4 mr-2" />
               Histórico de Solicitações
             </TabsTrigger>
-            <TabsTrigger value="users" disabled>
+            <TabsTrigger value="users">
               <Users className="w-4 h-4 mr-2" />
               Gerenciar Usuários
             </TabsTrigger>
@@ -43,7 +44,17 @@ export default function Management() {
             </Card>
           </TabsContent>
           <TabsContent value="users">
-            {/* User management panel will be implemented next */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Gerenciamento de Usuários</CardTitle>
+                <CardDescription>
+                  Edite cargos, status e permissões de todos os usuários do sistema.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <UserManagementPanel />
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>
