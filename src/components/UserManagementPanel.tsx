@@ -22,7 +22,7 @@ export function UserManagementPanel() {
   const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion } = useAuth();
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  const usersToList = allUsers.filter(u => u.id !== currentUser?.id);
+  const usersToList = allUsers.filter(u => u.id !== currentUser?.id && u.position !== 'CEO');
 
   const handleDelete = (targetUser: User) => {
     if (!currentUser) return;
