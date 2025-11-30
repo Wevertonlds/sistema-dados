@@ -98,11 +98,11 @@ export default function Dashboard() {
                 <img 
                   src={settings.mascotUrl} 
                   alt="Mascote" 
-                  className="h-10 w-10 rounded-full object-cover"
+                  className="h-14 w-14 rounded-full object-cover"
                 />
               ) : (
-                <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center shrink-0">
-                  <Shield className="w-6 h-6 text-primary-foreground" />
+                <div className="w-14 h-14 bg-primary rounded-lg flex items-center justify-center shrink-0">
+                  <Shield className="w-8 h-8 text-primary-foreground" />
                 </div>
               )}
               <div>
