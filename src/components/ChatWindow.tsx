@@ -7,9 +7,38 @@ import { Input } from "@/components/ui/input";
 import { Send, X, MessageSquare } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
+import { PresenceStatus } from "@/types/chat";
+import { cn } from "@/lib/utils";
+
+function PresenceIndicator({ status }: { status: PresenceStatus }) {
+    const colorClass = useMemo(() => {
+        switch (status) {
+            case "online": return "bg-success";
+            case "away": return "bg-warning";
+            case "offline": return "bg-muted-foreground";
+            default: return "bg-muted-foreground";
+        }
+    }, [status]);
+
+    const label = useMemo(() => {
+        switch (status) {
+            case "online": return "Online";
+            case "away": return "Ausente";
+            case "offline": return "Offline";
+            default: return "Offline";
+        }
+    }, [status]);
+
+    return (
+        <div className="flex items-center gap-1 text-xs font-normal text-primary-foreground/80">
+            <span className={cn("h-2 w-2 rounded-full", colorClass)} />
+            {label}
+        </div>
+    );
+}
 
 export function ChatWindow() {
-  const { isChatOpen, activeChatSession, closeChat, sendMessage } = useChat();
+  const { isChatOpen, activeChatSession, closeChat, sendMessage, getPresenceStatus } = useChat();
   const { user, allUsers } = useAuth();
   const [messageInput, setMessageInput] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -25,6 +54,7 @@ export function ChatWindow() {
   const targetUserId = activeChatSession.userId1 === user.id ? activeChatSession.userId2 : activeChatSession.userId1;
   const targetUser = allUsers.find(u => u.id === targetUserId);
   const targetUserName = targetUser?.fullName || "Usuário Desconhecido";
+  const targetUserStatus = getPresenceStatus(targetUserId);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,10 +67,13 @@ export function ChatWindow() {
   return (
     <Card className="fixed bottom-4 right-4 w-full max-w-sm shadow-2xl z-50 flex flex-col h-[450px]">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 border-b bg-primary text-primary-foreground rounded-t-lg">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <MessageSquare className="w-5 h-5" />
-          Chat com {targetUserName.split(' ')[0]}
-        </CardTitle>
+        <div>
+            <CardTitle className="text-lg flex items-center gap-2">
+            <MessageSquare className="w-5 h-5" />
+            Chat com {targetUserName.split(' ')[0]}
+            </CardTitle>
+            <PresenceIndicator status={targetUserStatus} />
+        </div>
         <Button variant="ghost" size="icon" onClick={closeChat} className="text-primary-foreground hover:bg-primary/80">
           <X className="w-5 h-5" />
         </Button>

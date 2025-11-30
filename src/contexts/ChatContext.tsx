@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, ReactNode, useCallback, useEffect } from "react";
+import { createContext, useContext, useState, ReactNode, useCallback, useEffect, useMemo } from "react";
 import { useAuth } from "./AuthContext";
-import { ChatSession, ChatMessage } from "@/types/chat";
+import { ChatSession, ChatMessage, PresenceStatus } from "@/types/chat";
 import { toast as sonnerToast } from "sonner";
 
 interface ChatContextType {
@@ -9,6 +9,8 @@ interface ChatContextType {
   openChat: (targetUserId: string, targetUserName: string) => void;
   closeChat: () => void;
   sendMessage: (text: string) => void;
+  unreadCount: number;
+  getPresenceStatus: (userId: string) => PresenceStatus;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -24,10 +26,29 @@ function saveChatSessionsToStorage(sessions: ChatSession[]) {
   localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(sessions));
 }
 
+// --- Presence Simulation ---
+const PRESENCE_KEY = "user_presence";
+
+function getPresenceStatus(userId: string): PresenceStatus {
+  const presenceMap = JSON.parse(localStorage.getItem(PRESENCE_KEY) || "{}");
+  // Simulate presence based on user ID for consistency
+  if (userId.endsWith('1')) return "online";
+  if (userId.endsWith('2')) return "away";
+  return presenceMap[userId] || "offline";
+}
+
+function setPresenceStatus(userId: string, status: PresenceStatus) {
+  const presenceMap = JSON.parse(localStorage.getItem(PRESENCE_KEY) || "{}");
+  presenceMap[userId] = status;
+  localStorage.setItem(PRESENCE_KEY, JSON.stringify(presenceMap));
+}
+// ---------------------------
+
 export function ChatProvider({ children }: { children: ReactNode }) {
   const { user, allUsers } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeChatSession, setActiveChatSession] = useState<ChatSession | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0); // Force refresh for unread count
 
   const loadSession = useCallback((userId1: string, userId2: string): ChatSession | null => {
     const sessions = getChatSessionsFromStorage();
@@ -37,6 +58,32 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     );
     return session || null;
   }, []);
+
+  const markMessagesAsRead = useCallback((session: ChatSession) => {
+    if (!user) return session;
+
+    let hasUnread = false;
+    const updatedMessages = session.messages.map(msg => {
+      if (msg.senderId !== user.id && !msg.read) {
+        hasUnread = true;
+        return { ...msg, read: true };
+      }
+      return msg;
+    });
+
+    if (hasUnread) {
+      const sessions = getChatSessionsFromStorage();
+      const sessionIndex = sessions.findIndex(s => s.id === session.id);
+      if (sessionIndex !== -1) {
+        const updatedSession = { ...session, messages: updatedMessages };
+        sessions[sessionIndex] = updatedSession;
+        saveChatSessionsToStorage(sessions);
+        setRefreshKey(prev => prev + 1); // Trigger global refresh
+        return updatedSession;
+      }
+    }
+    return session;
+  }, [user]);
 
   const openChat = useCallback((targetUserId: string, targetUserName: string) => {
     if (!user) {
@@ -48,7 +95,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     let session = loadSession(currentUserId, targetUserId);
 
     if (!session) {
-      // Create new session
       session = {
         id: Math.random().toString(36).substr(2, 9),
         userId1: currentUserId,
@@ -60,9 +106,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       saveChatSessionsToStorage([...sessions, session]);
     }
 
-    setActiveChatSession(session);
+    // Mark messages as read when opening the chat
+    const updatedSession = markMessagesAsRead(session);
+    setActiveChatSession(updatedSession);
     setIsChatOpen(true);
-  }, [user, loadSession]);
+  }, [user, loadSession, markMessagesAsRead]);
 
   const closeChat = useCallback(() => {
     setIsChatOpen(false);
@@ -78,6 +126,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       senderName: user.fullName,
       text: text.trim(),
       timestamp: new Date().toISOString(),
+      read: true, // Sender always reads their own message
     };
 
     const sessions = getChatSessionsFromStorage();
@@ -92,8 +141,21 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       sessions[sessionIndex] = updatedSession;
       saveChatSessionsToStorage(sessions);
       setActiveChatSession(updatedSession);
+      setRefreshKey(prev => prev + 1); // Trigger global refresh
     }
   }, [user, activeChatSession]);
+
+  // Calculate total unread messages for the current user
+  const unreadCount = useMemo(() => {
+    if (!user) return 0;
+    const sessions = getChatSessionsFromStorage();
+    return sessions.reduce((total, session) => {
+      const unreadInSession = session.messages.filter(
+        msg => msg.senderId !== user.id && !msg.read
+      ).length;
+      return total + unreadInSession;
+    }, 0);
+  }, [user, refreshKey]);
 
   // Periodically refresh active session from storage to simulate real-time updates
   useEffect(() => {
@@ -102,12 +164,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const interval = setInterval(() => {
       const updatedSession = loadSession(activeChatSession.userId1, activeChatSession.userId2);
       if (updatedSession) {
-        setActiveChatSession(updatedSession);
+        // Check if there are new unread messages
+        const currentMessages = activeChatSession.messages.length;
+        const newMessages = updatedSession.messages.length;
+
+        if (newMessages > currentMessages) {
+            // If chat is open, mark new messages as read immediately
+            const sessionWithRead = markMessagesAsRead(updatedSession);
+            setActiveChatSession(sessionWithRead);
+        } else {
+            setActiveChatSession(updatedSession);
+        }
       }
     }, 2000); // Refresh every 2 seconds
 
     return () => clearInterval(interval);
-  }, [activeChatSession, user, loadSession]);
+  }, [activeChatSession, user, loadSession, markMessagesAsRead]);
 
 
   return (
@@ -118,6 +190,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         openChat,
         closeChat,
         sendMessage,
+        unreadCount,
+        getPresenceStatus,
       }}
     >
       {children}
