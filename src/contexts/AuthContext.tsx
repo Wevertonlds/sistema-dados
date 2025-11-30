@@ -15,6 +15,7 @@ interface AuthContextType {
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
   allRequests: AccessRequest[];
+  allDeletionRequests: DeletionRequest[];
   approveRequest: (requestId: string, approvedModules: RequestedModule[]) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [pendingRequests, setPendingRequests] = useState<AccessRequest[]>([]);
   const [allRequests, setAllRequests] = useState<AccessRequest[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [allDeletionRequests, setAllDeletionRequests] = useState<DeletionRequest[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
@@ -62,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadDeletionRequests = useCallback(() => {
     const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
+    setAllDeletionRequests(requests);
     setDeletionRequests(requests.filter(r => r.status === 'pending_ceo_approval'));
     
     const currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
@@ -430,6 +433,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updateProfile,
         pendingRequests,
         allRequests,
+        allDeletionRequests,
         approveRequest,
         rejectRequest,
         allUsers,

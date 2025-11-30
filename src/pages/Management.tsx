@@ -8,6 +8,8 @@ import { UserManagementPanel } from "@/components/UserManagementPanel";
 import { DeletionRequestPanel } from "@/components/DeletionRequestPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConfirmDeletionPanel } from "@/components/ConfirmDeletionPanel";
+import { DeletionRequestHistoryPanel } from "@/components/DeletionRequestHistoryPanel";
+import { Separator } from "@/components/ui/separator";
 
 export default function Management() {
   const { user } = useAuth();
@@ -78,13 +80,25 @@ export default function Management() {
             <TabsContent value="deletions">
               <Card>
                 <CardHeader>
-                  <CardTitle>Solicitações de Exclusão</CardTitle>
+                  <CardTitle>Solicitações de Exclusão Pendentes</CardTitle>
                   <CardDescription>
                     Aprove ou rejeite as solicitações para excluir usuários permanentemente.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <DeletionRequestPanel />
+                </CardContent>
+              </Card>
+              <Separator className="my-8" />
+              <Card>
+                <CardHeader>
+                  <CardTitle>Histórico de Solicitações de Exclusão</CardTitle>
+                  <CardDescription>
+                    Visualize todas as solicitações de exclusão, incluindo as concluídas e rejeitadas.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <DeletionRequestHistoryPanel />
                 </CardContent>
               </Card>
             </TabsContent>
