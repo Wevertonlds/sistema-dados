@@ -4,7 +4,7 @@ import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
 import { Store, INITIAL_STORES } from "@/lib/stores";
-import { getHierarchyByPosition, HIERARCHY_LEVELS } from "@/lib/hierarchy";
+import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 
 interface AuthContextType {
   user: User | null;
@@ -22,6 +22,7 @@ interface AuthContextType {
   allUsers: User[];
   updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => Promise<void>;
   revokeModuleAccess: (userId: string, moduleKey: ModuleKey) => Promise<void>;
+  updateModulePermissions: (userId: string, moduleKey: ModuleKey, permissions: string[]) => Promise<void>;
   deletionRequests: DeletionRequest[];
   requestsToConfirm: DeletionRequest[];
   initiateUserDeletion: (targetUserId: string) => Promise<void>;
@@ -404,6 +405,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
+  const updateModulePermissions = async (userId: string, moduleKey: ModuleKey, permissions: string[]) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
+
+    if (userIndex === -1) throw new Error("User not found");
+
+    const userToUpdate = users[userIndex];
+    const newApprovedModules = { ...userToUpdate.approvedModules };
+    
+    if (permissions.length > 0) {
+        newApprovedModules[moduleKey] = permissions as any; // Cast to PermissionLevel[]
+    } else {
+        delete newApprovedModules[moduleKey];
+    }
+
+    const updatedUser = { ...userToUpdate, approvedModules: newApprovedModules };
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+    if (user.id === userId) {
+      setUser(updatedUser);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+    }
+    
+    logAction(user, "UPDATE_MODULE_PERMISSIONS", { targetUserId: userId, moduleKey, permissions });
+    loadUsers();
+  };
+
   const initiateUserDeletion = async (targetUserId: string) => {
     if (!user) return;
     const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
@@ -502,6 +532,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         allUsers,
         updateUser,
         revokeModuleAccess,
+        updateModulePermissions,
         deletionRequests,
         requestsToConfirm,
         initiateUserDeletion,

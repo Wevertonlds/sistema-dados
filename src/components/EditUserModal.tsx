@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -6,13 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Position, ModuleKey } from "@/types/auth";
+import { User, Position, ModuleKey, ApprovedModules, PermissionLevel } from "@/types/auth";
 import { X, Check, ChevronsUpDown, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
+import { PERMISSIONS } from "@/lib/permissions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,17 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+// Mapeamento de níveis de permissão para rótulos em Português
+const PERMISSION_LABELS: Record<PermissionLevel, string> = {
+    VIEW: "Ler",
+    INSERT: "Inserir",
+    EDIT: "Editar",
+    DELETE: "Excluir",
+    UPLOAD: "Upload",
+    DOWNLOAD: "Download",
+    FULL: "Completo",
+};
+
 interface EditUserModalProps {
   user: User;
   open: boolean;
@@ -32,7 +44,7 @@ interface EditUserModalProps {
 }
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
-  const { updateUser, user: currentUser, stores, revokeModuleAccess } = useAuth();
+  const { updateUser, user: currentUser, stores, revokeModuleAccess, updateModulePermissions } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [position, setPosition] = useState<Position>(user.position);
@@ -42,6 +54,9 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [canViewSystemLogs, setCanViewSystemLogs] = useState(!!user.canViewSystemLogs);
   const [storeIds, setStoreIds] = useState<string[]>(user.storeIds || []);
   const [openStoreSelector, setOpenStoreSelector] = useState(false);
+  
+  // Estado para gerenciar as permissões editáveis
+  const [editablePermissions, setEditablePermissions] = useState<ApprovedModules>({});
 
   useEffect(() => {
     setPosition(user.position);
@@ -50,11 +65,52 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setCanDeleteUsers(!!user.canDeleteUsers);
     setCanViewSystemLogs(!!user.canViewSystemLogs);
     setStoreIds(user.storeIds || []);
+    // Inicializa o estado de permissões editáveis com as permissões atuais do usuário
+    setEditablePermissions(user.approvedModules);
   }, [user]);
+
+  const defaultHierarchy = getHierarchyByPosition(position);
+  const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
+
+  const approvedModulesList = useMemo(() => Object.entries(editablePermissions).filter(([, permissions]) => permissions.length > 0), [editablePermissions]);
+
+  const handlePermissionToggle = (moduleKey: ModuleKey, level: PermissionLevel, isChecked: boolean) => {
+    setEditablePermissions((prev) => {
+      const newPermissions = { ...prev };
+      let currentLevels = (newPermissions[moduleKey] || []) as PermissionLevel[];
+
+      if (isChecked) {
+        if (!currentLevels.includes(level)) {
+          currentLevels = [...currentLevels, level].sort();
+        }
+      } else {
+        currentLevels = currentLevels.filter(l => l !== level);
+      }
+
+      if (currentLevels.length > 0) {
+        newPermissions[moduleKey] = currentLevels;
+      } else {
+        delete newPermissions[moduleKey];
+      }
+      return newPermissions;
+    });
+  };
+
+  const handleRevokeModule = async (moduleKey: ModuleKey) => {
+    // Revoga no backend (AuthContext)
+    await revokeModuleAccess(user.id, moduleKey);
+    // Atualiza o estado local para refletir a mudança imediatamente
+    setEditablePermissions(prev => {
+        const newPermissions = { ...prev };
+        delete newPermissions[moduleKey];
+        return newPermissions;
+    });
+  };
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
+      // 1. Atualiza as configurações gerais do usuário
       await updateUser(user.id, {
         position,
         isActive,
@@ -63,33 +119,38 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         canViewSystemLogs,
         storeIds,
       });
+
+      // 2. Atualiza as permissões de cada módulo editado
+      const permissionUpdates = Object.entries(editablePermissions).map(([moduleKey, permissions]) => {
+        return updateModulePermissions(user.id, moduleKey as ModuleKey, permissions);
+      });
+
+      // 3. Revoga módulos que foram removidos (se houver)
+      const modulesToRevoke = Object.keys(user.approvedModules).filter(key => !editablePermissions[key as ModuleKey]);
+      const revocationUpdates = modulesToRevoke.map(moduleKey => {
+        return revokeModuleAccess(user.id, moduleKey as ModuleKey);
+      });
+
+      await Promise.all([...permissionUpdates, ...revocationUpdates]);
+
       onClose();
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleRevoke = async (moduleKey: ModuleKey) => {
-    await revokeModuleAccess(user.id, moduleKey);
-  };
-
-  const defaultHierarchy = getHierarchyByPosition(position);
-  const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
-
-  const approvedModulesList = Object.entries(user.approvedModules).filter(([, permissions]) => permissions.length > 0);
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
-            Altere o cargo, status e permissões do usuário.
+            Altere o cargo, status, lojas e permissões do usuário.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 py-4">
           {/* Left Column: Settings */}
-          <div className="space-y-6">
+          <div className="space-y-6 lg:col-span-1">
             <div className="space-y-2">
               <Label htmlFor="position">Cargo (Delegação)</Label>
               <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
@@ -166,11 +227,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Label htmlFor="status">{isActive ? "Ativo" : "Inativo"}</Label>
               </div>
             </div>
-          </div>
 
-          {/* Right Column: Permissions */}
-          <div className="space-y-6">
-            <div className="space-y-2">
+            <div className="space-y-2 border-t pt-6">
               <Label htmlFor="approval-level">Nível Máximo de Aprovação (Delegação)</Label>
               <Select
                 value={approvalLevel !== undefined ? String(approvalLevel) : "default"}
@@ -213,55 +271,78 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 </div>
               </div>
             )}
-            
-            <div className="space-y-2 border-t pt-6">
-                <Label>Módulos Aprovados (Revogação por Módulo)</Label>
-                <ScrollArea className="h-[150px] rounded-md border p-2">
-                    <div className="flex flex-col gap-2">
-                        {approvedModulesList.length > 0 ? (
-                            approvedModulesList.map(([moduleKey, permissions]) => {
-                                const moduleName = MODULES[moduleKey as ModuleKey]?.name || moduleKey;
-                                return (
-                                    <div key={moduleKey} className="flex items-center justify-between p-2 bg-muted rounded-md">
-                                        <div className="flex flex-col">
-                                            <span className="font-medium text-sm">{moduleName}</span>
-                                            <div className="flex flex-wrap gap-1 mt-1">
-                                                {permissions.map(p => <Badge key={p} variant="secondary" className="h-5">{p}</Badge>)}
-                                            </div>
-                                        </div>
+          </div>
+
+          {/* Right Column: Permissions Editor */}
+          <div className="space-y-4 lg:col-span-2">
+            <h3 className="text-lg font-semibold">Controle de Acesso por Módulo</h3>
+            <p className="text-sm text-muted-foreground">
+                Aqui você pode conceder ou revogar permissões para cada módulo individualmente.
+            </p>
+            <ScrollArea className="h-[350px] rounded-md border p-4">
+                <div className="space-y-4">
+                    {approvedModulesList.length > 0 ? (
+                        approvedModulesList.map(([moduleKey, permissions]) => {
+                            const module = MODULES[moduleKey as ModuleKey];
+                            if (!module) return null;
+
+                            const permissionKey = module.permissions[0]?.key;
+                            const permissionDetails = PERMISSIONS.find(p => p.key === permissionKey);
+                            
+                            if (!permissionDetails) return null;
+
+                            const grantedLevels = editablePermissions[moduleKey as ModuleKey] || [];
+
+                            return (
+                                <div key={moduleKey} className="p-4 rounded-lg border bg-card space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-medium text-base">{module.name}</span>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
-                                                <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0">
-                                                    <Trash2 className="w-4 h-4" />
+                                                <Button variant="link" size="sm" className="text-destructive p-0 h-auto gap-1">
+                                                    <X className="w-4 h-4" />
+                                                    Revogar Módulo
                                                 </Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
                                                 <AlertDialogHeader>
                                                     <AlertDialogTitle>Revogar Acesso?</AlertDialogTitle>
                                                     <AlertDialogDescription>
-                                                        Você tem certeza que deseja revogar todas as permissões do módulo "{moduleName}" para este usuário?
+                                                        Você tem certeza que deseja revogar todas as permissões do módulo "{module.name}" para este usuário?
                                                     </AlertDialogDescription>
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleRevoke(moduleKey as ModuleKey)}>
+                                                    <AlertDialogAction onClick={() => handleRevokeModule(moduleKey as ModuleKey)}>
                                                         Sim, Revogar
                                                     </AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
                                     </div>
-                                );
-                            })
-                        ) : (
-                            <p className="text-sm text-muted-foreground text-center py-4">Nenhum módulo aprovado.</p>
-                        )}
-                    </div>
-                </ScrollArea>
-                <p className="text-xs text-muted-foreground">
-                    Módulos aprovados são gerenciados através do Painel de Aprovações.
-                </p>
-            </div>
+                                    
+                                    <div className="flex flex-wrap gap-4 pt-2">
+                                        {permissionDetails.levels.map(level => (
+                                            <div key={level} className="flex items-center space-x-2">
+                                                <Checkbox
+                                                    id={`${moduleKey}-${level}`}
+                                                    checked={grantedLevels.includes(level)}
+                                                    onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
+                                                />
+                                                <Label htmlFor={`${moduleKey}-${level}`} className="text-sm font-medium cursor-pointer">
+                                                    {PERMISSION_LABELS[level] || level}
+                                                </Label>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">Nenhum módulo aprovado para edição.</p>
+                    )}
+                </div>
+            </ScrollArea>
           </div>
         </div>
         <DialogFooter>
