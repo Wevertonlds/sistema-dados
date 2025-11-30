@@ -94,9 +94,17 @@ export default function Dashboard() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center shrink-0">
-                <Shield className="w-6 h-6 text-primary-foreground" />
-              </div>
+              {settings.mascotUrl ? (
+                <img 
+                  src={settings.mascotUrl} 
+                  alt="Mascote" 
+                  className="h-10 w-10 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center shrink-0">
+                  <Shield className="w-6 h-6 text-primary-foreground" />
+                </div>
+              )}
               <div>
                 <h1 className="text-xl font-bold text-foreground">
                   {user.fullName}
