@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, History, Users, Trash2, CheckCircle } from "lucide-react";
+import { ArrowLeft, History, Users, Trash2 } from "lucide-react";
 import { RequestHistoryPanel } from "@/components/RequestHistoryPanel";
 import { UserManagementPanel } from "@/components/UserManagementPanel";
 import { DeletionRequestPanel } from "@/components/DeletionRequestPanel";
@@ -45,8 +45,8 @@ export default function Management() {
             )}
             {canInitiateDeletion && user?.position !== 'CEO' && (
               <TabsTrigger value="confirm_deletions">
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Confirmar Exclusões
+                <Trash2 className="w-4 h-4 mr-2" />
+                Suas Solicitações de Exclusão
               </TabsTrigger>
             )}
           </TabsList>
@@ -114,6 +114,18 @@ export default function Management() {
                 </CardHeader>
                 <CardContent>
                   <ConfirmDeletionPanel />
+                </CardContent>
+              </Card>
+              <Separator className="my-8" />
+              <Card>
+                <CardHeader>
+                  <CardTitle>Seu Histórico de Solicitações de Exclusão</CardTitle>
+                  <CardDescription>
+                    Visualize todas as solicitações de exclusão que você iniciou.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <DeletionRequestHistoryPanel />
                 </CardContent>
               </Card>
             </TabsContent>

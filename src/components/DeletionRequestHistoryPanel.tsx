@@ -6,15 +6,24 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 export function DeletionRequestHistoryPanel() {
-  const { allDeletionRequests, allUsers } = useAuth();
+  const { allDeletionRequests, allUsers, user: currentUser } = useAuth();
 
   const requestsWithDetails = useMemo(() => {
-    return allDeletionRequests.map(request => {
+    if (!currentUser) return [];
+
+    let filteredRequests = allDeletionRequests;
+
+    // If the user is not CEO, filter to show only their own requests.
+    if (currentUser.position !== 'CEO') {
+      filteredRequests = allDeletionRequests.filter(req => req.requesterId === currentUser.id);
+    }
+
+    return filteredRequests.map(request => {
       const requester = allUsers.find(u => u.id === request.requesterId);
       const targetUser = allUsers.find(u => u.id === request.targetUserId);
       return { ...request, requester, targetUser };
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [allDeletionRequests, allUsers]);
+  }, [allDeletionRequests, allUsers, currentUser]);
 
   const getStatusVariant = (status: DeletionRequest["status"]) => {
     switch (status) {
