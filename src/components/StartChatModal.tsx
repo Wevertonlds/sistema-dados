@@ -11,6 +11,7 @@ import { useChat } from "@/contexts/ChatContext";
 import { User, Position } from "@/types/auth";
 import { Store as StoreType } from "@/lib/stores";
 import { POSITIONS } from "@/lib/hierarchy";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // --- Sub-componentes para as abas ---
 
@@ -158,6 +159,35 @@ export function StartChatModal() {
 
   if (!currentUser?.canUseChat) return null;
 
+  const isDisabled = availableUsers.length === 0 || isChatOpen;
+  const disabledReason = isChatOpen 
+    ? "Feche a conversa atual para iniciar uma nova." 
+    : "Nenhum usuário disponível para conversar.";
+
+  if (isDisabled) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              disabled
+              style={{ pointerEvents: 'none' }}
+            >
+              <MessageSquarePlus className="w-4 h-4" />
+              <span className="hidden md:inline">Iniciar Chat</span>
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>{disabledReason}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
   return (
     <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
       <DialogTrigger asChild>
@@ -165,7 +195,6 @@ export function StartChatModal() {
           variant="outline"
           size="sm"
           className="gap-2"
-          disabled={availableUsers.length === 0 || isChatOpen}
         >
           <MessageSquarePlus className="w-4 h-4" />
           <span className="hidden md:inline">Iniciar Chat</span>
