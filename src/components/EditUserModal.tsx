@@ -95,7 +95,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="status">Status (Revogação)</Label>
+              <Label htmlFor="status">Status (Revogação Total)</Label>
               <div className="flex items-center space-x-2 pt-2">
                 <Switch id="status" checked={isActive} onCheckedChange={setIsActive} />
                 <Label htmlFor="status">{isActive ? "Ativo" : "Inativo"}</Label>
@@ -134,9 +134,12 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
           </div>
 
           <div>
-            <Label className="text-base font-semibold mb-3 block">
-              Permissões de Módulos (Revogação Granular)
+            <Label className="text-base font-semibold mb-2 block">
+              Controle de Acesso por Módulo
             </Label>
+            <p className="text-sm text-muted-foreground mb-3">
+              Aqui você pode conceder ou revogar permissões para cada módulo individualmente.
+            </p>
             <ScrollArea className="h-[300px] rounded-md border p-4">
               <div className="space-y-4">
                 {Object.values(MODULES).map((module) => (
