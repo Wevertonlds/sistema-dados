@@ -63,7 +63,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(() => {
     try {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
-      return savedSettings ? JSON.parse(savedSettings) : defaultSettings;
+      const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
+      // Merge saved settings with defaults to ensure all keys are present
+      return { ...defaultSettings, ...parsedSettings };
     } catch (error) {
       return defaultSettings;
     }
