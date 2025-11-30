@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccessRequestModal } from "@/components/AccessRequestModal";
@@ -8,16 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ModuleKey } from "@/types/auth";
 import { NotificationBell } from "@/components/NotificationBell";
+import { Input } from "@/components/ui/input";
+import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } = useAuth();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 8;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -30,9 +35,30 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, navigate, user]);
 
+  const approvedModuleKeys = useMemo(() => Object.keys(user?.approvedModules || {}) as ModuleKey[], [user]);
+
+  const filteredModules = useMemo(() => {
+    if (!searchTerm) {
+      return approvedModuleKeys;
+    }
+    return approvedModuleKeys.filter(key => {
+      const module = MODULES[key];
+      return module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+             module.description.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+  }, [approvedModuleKeys, searchTerm]);
+
+  const totalPages = Math.ceil(filteredModules.length / ITEMS_PER_PAGE);
+
+  const paginatedModules = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const endIndex = startIndex + ITEMS_PER_PAGE;
+    return filteredModules.slice(startIndex, endIndex);
+  }, [filteredModules, currentPage]);
+
+
   if (!user) return null;
 
-  const approvedModuleKeys = Object.keys(user.approvedModules || {}) as ModuleKey[];
   const hasApprovedModules = approvedModuleKeys.length > 0;
 
   const handleLogout = () => {
@@ -137,7 +163,7 @@ export default function Dashboard() {
 
           {/* Módulos Aprovados */}
           <section>
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-foreground">
                   Módulos Ativos
@@ -146,49 +172,93 @@ export default function Dashboard() {
                   Módulos e permissões que você pode acessar
                 </p>
               </div>
-              <Badge variant="secondary" className="text-lg px-4 py-2">
-                {approvedModuleKeys.length} ativo{approvedModuleKeys.length !== 1 ? 's' : ''}
-              </Badge>
+              <div className="relative w-full md:w-72">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar módulos..."
+                  className="pl-9"
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
             </div>
 
             {hasApprovedModules ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {approvedModuleKeys.map((moduleKey) => {
-                  const module = MODULES[moduleKey];
-                  const permissions = user.approvedModules[moduleKey] || [];
-                  return (
-                    <Card
-                      key={moduleKey}
-                      className="hover:shadow-lg transition-shadow border-l-4 border-l-primary flex flex-col"
-                    >
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <CardTitle className="text-lg flex items-center gap-2">
-                              <CheckCircle2 className="w-5 h-5 text-success" />
-                              {module.name}
-                            </CardTitle>
-                            <CardDescription className="mt-2">
-                              {module.description}
-                            </CardDescription>
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {paginatedModules.map((moduleKey) => {
+                    const module = MODULES[moduleKey];
+                    const permissions = user.approvedModules[moduleKey] || [];
+                    return (
+                      <Card
+                        key={moduleKey}
+                        className="hover:shadow-lg transition-shadow border-l-4 border-l-primary flex flex-col"
+                      >
+                        <CardHeader>
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <CardTitle className="text-lg flex items-center gap-2">
+                                <CheckCircle2 className="w-5 h-5 text-success" />
+                                {module.name}
+                              </CardTitle>
+                              <CardDescription className="mt-2">
+                                {module.description}
+                              </CardDescription>
+                            </div>
                           </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="flex-grow flex flex-col justify-between">
-                        <div>
-                          <p className="text-sm font-medium mb-2">Suas Permissões:</p>
-                          <div className="flex flex-wrap gap-1">
-                            {permissions.map(p => <Badge key={p} variant="secondary">{p}</Badge>)}
+                        </CardHeader>
+                        <CardContent className="flex-grow flex flex-col justify-between">
+                          <div>
+                            <p className="text-sm font-medium mb-2">Suas Permissões:</p>
+                            <div className="flex flex-wrap gap-1">
+                              {permissions.map(p => <Badge key={p} variant="secondary">{p}</Badge>)}
+                            </div>
                           </div>
-                        </div>
-                        <Button variant="outline" className="w-full mt-4" size="sm">
-                          Acessar Módulo
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
+                          <Button variant="outline" className="w-full mt-4" size="sm">
+                            Acessar Módulo
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+                {totalPages > 1 && (
+                  <div className="mt-8 flex justify-center">
+                    <Pagination>
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setCurrentPage(p => Math.max(1, p - 1));
+                            }}
+                            className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+                          />
+                        </PaginationItem>
+                        <PaginationItem>
+                          <span className="text-sm font-medium px-4">
+                            Página {currentPage} de {totalPages}
+                          </span>
+                        </PaginationItem>
+                        <PaginationItem>
+                          <PaginationNext
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setCurrentPage(p => Math.min(totalPages, p + 1));
+                            }}
+                            className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  </div>
+                )}
+              </>
             ) : (
               <Card className="border-dashed">
                 <CardContent className="flex flex-col items-center justify-center py-12">
