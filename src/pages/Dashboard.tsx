@@ -363,45 +363,79 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
-            <div className="mt-6 flex flex-wrap gap-2">
-                {user.position === 'CEO' && (
-                    <Button asChild variant="secondary" className="gap-2">
-                    <Link to="/system-settings">
-                        <Cog className="w-4 h-4" />
-                        Configurações do Sistema
-                    </Link>
-                    </Button>
-                )}
-                {canManage && (
-                    <Button asChild variant="secondary" className="gap-2">
-                    <Link to="/management">
-                        <Settings className="w-4 h-4" />
-                        Painel de Gerenciamento
-                    </Link>
-                    </Button>
-                )}
-                {canManage && (
-                    <Button asChild variant="secondary" className="gap-2">
-                    <Link to="/store-management">
-                        <Store className="w-4 h-4" />
-                        Painel de Lojas
-                    </Link>
-                    </Button>
-                )}
-                {canManageModules && (
-                    <Button asChild variant="secondary" className="gap-2">
-                    <Link to="/module-management">
-                        <Package className="w-4 h-4" />
-                        Painel de Módulos
-                    </Link>
-                    </Button>
-                )}
-                <Button asChild variant="secondary" className="gap-2">
-                    <Link to="/audit-log">
-                    <FileText className="w-4 h-4" />
-                    Ver Logs de Auditoria
-                    </Link>
-                </Button>
+          </section>
+
+          <Separator />
+
+          {/* Ações e Painéis */}
+          <section>
+            <h2 className="text-2xl font-bold text-foreground mb-6">
+              Ações e Painéis
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {user.position === 'CEO' && (
+                <Link to="/system-settings" className="block">
+                  <Card className="h-full hover:bg-muted/50 transition-colors">
+                    <CardHeader className="flex flex-row items-center gap-4">
+                      <Cog className="w-8 h-8 text-primary shrink-0" />
+                      <div>
+                        <CardTitle>Configurações do Sistema</CardTitle>
+                        <CardDescription>Personalize a aparência e o comportamento.</CardDescription>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              )}
+              {canManage && (
+                <Link to="/management" className="block">
+                  <Card className="h-full hover:bg-muted/50 transition-colors">
+                    <CardHeader className="flex flex-row items-center gap-4">
+                      <Settings className="w-8 h-8 text-primary shrink-0" />
+                      <div>
+                        <CardTitle>Painel de Gerenciamento</CardTitle>
+                        <CardDescription>Gerencie usuários e solicitações.</CardDescription>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              )}
+              {canManage && (
+                <Link to="/store-management" className="block">
+                  <Card className="h-full hover:bg-muted/50 transition-colors">
+                    <CardHeader className="flex flex-row items-center gap-4">
+                      <Store className="w-8 h-8 text-primary shrink-0" />
+                      <div>
+                        <CardTitle>Painel de Lojas</CardTitle>
+                        <CardDescription>Administre as lojas e suas atividades.</CardDescription>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              )}
+              {canManageModules && (
+                <Link to="/module-management" className="block">
+                  <Card className="h-full hover:bg-muted/50 transition-colors">
+                    <CardHeader className="flex flex-row items-center gap-4">
+                      <Package className="w-8 h-8 text-primary shrink-0" />
+                      <div>
+                        <CardTitle>Painel de Módulos</CardTitle>
+                        <CardDescription>Visualize os módulos do sistema.</CardDescription>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              )}
+              <Link to="/audit-log" className="block">
+                <Card className="h-full hover:bg-muted/50 transition-colors">
+                  <CardHeader className="flex flex-row items-center gap-4">
+                    <FileText className="w-8 h-8 text-primary shrink-0" />
+                    <div>
+                      <CardTitle>Ver Logs de Auditoria</CardTitle>
+                      <CardDescription>Acompanhe todas as ações no sistema.</CardDescription>
+                    </div>
+                  </CardHeader>
+                </Card>
+              </Link>
             </div>
           </section>
         </div>
