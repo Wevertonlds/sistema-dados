@@ -84,15 +84,16 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
             Altere o cargo, status e permissões do usuário.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-6 py-4">
-          <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
+          {/* Left Column: Settings */}
+          <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="position">Cargo (Delegação)</Label>
               <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
@@ -106,6 +107,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 </SelectContent>
               </Select>
             </div>
+            
             <div className="space-y-2">
               <Label htmlFor="status">Status (Revogação Total)</Label>
               <div className="flex items-center space-x-2 pt-2">
@@ -113,51 +115,52 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Label htmlFor="status">{isActive ? "Ativo" : "Inativo"}</Label>
               </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="approval-level">Nível Máximo de Aprovação (Delegação)</Label>
-            <Select
-              value={approvalLevel !== undefined ? String(approvalLevel) : "default"}
-              onValueChange={(v) => {
-                setApprovalLevel(v === "default" ? undefined : Number(v));
-              }}
-            >
-              <SelectTrigger id="approval-level">
-                <SelectValue placeholder="Definir nível de aprovação" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="default">
-                  Padrão do Cargo (Até Nível {defaultApprovalLevel})
-                </SelectItem>
-                {Object.values(HIERARCHY_LEVELS)
-                  .sort((a, b) => a.level - b.level)
-                  .map(levelInfo => (
-                    <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
-                      Até Nível {levelInfo.level} ({levelInfo.position})
-                    </SelectItem>
-                  ))}
-                <SelectItem value="0">Nenhum (Não pode aprovar)</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              Define o nível hierárquico mais alto que este usuário pode aprovar solicitações.
-            </p>
-          </div>
-
-          {currentUser?.position === 'CEO' && (
-            <div className="space-y-2 border-t pt-4">
-              <Label>Permissões Especiais</Label>
-              <div className="flex items-center space-x-2 pt-2">
-                  <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
-                  <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Permite que o usuário solicite a exclusão de outras contas, que precisará de aprovação final.
-                </p>
+            <div className="space-y-2">
+              <Label htmlFor="approval-level">Nível Máximo de Aprovação (Delegação)</Label>
+              <Select
+                value={approvalLevel !== undefined ? String(approvalLevel) : "default"}
+                onValueChange={(v) => {
+                  setApprovalLevel(v === "default" ? undefined : Number(v));
+                }}
+              >
+                <SelectTrigger id="approval-level">
+                  <SelectValue placeholder="Definir nível de aprovação" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">
+                    Padrão do Cargo (Até Nível {defaultApprovalLevel})
+                  </SelectItem>
+                  {Object.values(HIERARCHY_LEVELS)
+                    .sort((a, b) => a.level - b.level)
+                    .map(levelInfo => (
+                      <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
+                        Até Nível {levelInfo.level} ({levelInfo.position})
+                      </SelectItem>
+                    ))}
+                  <SelectItem value="0">Nenhum (Não pode aprovar)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Define o nível hierárquico mais alto que este usuário pode aprovar solicitações.
+              </p>
             </div>
-          )}
 
+            {currentUser?.position === 'CEO' && (
+              <div className="space-y-2 border-t pt-6">
+                <Label>Permissões Especiais</Label>
+                <div className="flex items-center space-x-2 pt-2">
+                    <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
+                    <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Permite que o usuário solicite a exclusão de outras contas, que precisará de aprovação final.
+                  </p>
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Modules */}
           <div>
             <Label className="text-base font-semibold mb-2 block">
               Controle de Acesso por Módulo
@@ -165,7 +168,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             <p className="text-sm text-muted-foreground mb-3">
               Aqui você pode conceder ou revogar permissões para cada módulo individualmente.
             </p>
-            <ScrollArea className="h-[240px] rounded-md border p-4">
+            <ScrollArea className="h-[450px] rounded-md border p-4">
               <div className="space-y-4">
                 {Object.values(MODULES).map((module) => (
                   <div key={module.key} className="p-4 rounded-lg border bg-card">
