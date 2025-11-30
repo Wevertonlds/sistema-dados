@@ -20,7 +20,7 @@ export const PERMISSIONS: Permission[] = [
     key: "manage_inventory",
     name: "Gerenciar Estoque",
     description: "Permite adicionar, editar e remover produtos do estoque.",
-    levels: ["VIEW", "INSERT", "EDIT", "DELETE", "UPLOAD"],
+    levels: ["VIEW", "INSERT", "EDIT", "DELETE", "UPLOAD", "DOWNLOAD"],
   },
   {
     key: "process_sales",
