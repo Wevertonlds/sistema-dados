@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MODULES, getHierarchyByPosition } from "@/lib/hierarchy";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ModuleKey } from "@/types/auth";
 
@@ -41,7 +41,7 @@ export default function Dashboard() {
 
   const userHierarchy = getHierarchyByPosition(user.position);
   const canApprove = userHierarchy.canApproveUpToLevel > 0;
-  const canViewAuditLog = user.hierarchyLevel <= 2; // CEO and DIRETOR
+  const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
 
   return (
     <div className="min-h-screen bg-background">
@@ -244,9 +244,15 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
-            {canViewAuditLog && (
-              <div className="mt-6">
-                <Button asChild variant="secondary" className="w-full md:w-auto gap-2">
+            {canManage && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                <Button asChild variant="secondary" className="gap-2">
+                  <Link to="/management">
+                    <Settings className="w-4 h-4" />
+                    Painel de Gerenciamento
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" className="gap-2">
                   <Link to="/audit-log">
                     <FileText className="w-4 h-4" />
                     Ver Logs de Auditoria

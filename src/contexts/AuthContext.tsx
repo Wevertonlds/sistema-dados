@@ -14,6 +14,7 @@ interface AuthContextType {
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
+  allRequests: AccessRequest[];
   approveRequest: (requestId: string, approvedModules: RequestedModule[]) => void;
   rejectRequest: (requestId: string) => void;
   getAllUsers: () => User[];
@@ -30,10 +31,12 @@ const STORAGE_KEYS = {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [pendingRequests, setPendingRequests] = useState<AccessRequest[]>([]);
+  const [allRequests, setAllRequests] = useState<AccessRequest[]>([]);
 
-  const loadPendingRequests = () => {
-    const allRequests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
-    setPendingRequests(allRequests.filter((r: AccessRequest) => r.status === "pending"));
+  const loadRequests = () => {
+    const requests: AccessRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
+    setAllRequests(requests);
+    setPendingRequests(requests.filter((r) => r.status === "pending"));
   };
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (savedUser) {
       setUser(JSON.parse(savedUser));
     }
-    loadPendingRequests();
+    loadRequests();
   }, []);
 
   const getAllUsers = useCallback((): User[] => {
@@ -149,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     requests.push(newRequest);
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
-    loadPendingRequests();
+    loadRequests();
     logAction(user, "ACCESS_REQUEST", { modules, justification });
 
     if (user.needsApproval) {
@@ -210,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
-    loadPendingRequests();
+    loadRequests();
     
     sonnerToast.success("Solicitação aprovada", {
       description: "As permissões foram liberadas para o usuário.",
@@ -233,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
-    loadPendingRequests();
+    loadRequests();
     logAction(user, "REJECT_REQUEST", { requestId, targetUserId: request.userId });
     
     sonnerToast.warning("Solicitação rejeitada", {
@@ -272,6 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         requestAccess,
         updateProfile,
         pendingRequests,
+        allRequests,
         approveRequest,
         rejectRequest,
         getAllUsers,
