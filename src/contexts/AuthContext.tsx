@@ -20,7 +20,7 @@ interface AuthContextType {
   approveRequest: (requestId: string, approvedModules: ApprovedModules) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
-  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => Promise<void>;
+  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat'>>) => Promise<void>;
   revokeModuleAccess: (userId: string, moduleKey: ModuleKey) => Promise<void>;
   updateModulePermissions: (userId: string, moduleKey: ModuleKey, permissions: string[]) => Promise<void>;
   deletionRequests: DeletionRequest[];
@@ -159,12 +159,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
       storeIds,
       canViewSystemLogs: false,
+      canUseChat: false, // Padrão: Chat desativado
     };
 
     if (position === "CEO") {
       newUser.needsApproval = false;
       newUser.canDeleteUsers = true;
       newUser.canViewSystemLogs = true;
+      newUser.canUseChat = true; // CEO tem chat por padrão
       // CEO gets all default permissions immediately
       newUser.approvedModules = hierarchy.defaultPermissions.reduce((acc, p) => {
         acc[p.module] = [p.level];
@@ -351,7 +353,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
-  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => {
+  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat'>>) => {
     if (!user) return;
     const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u) => u.id === userId);

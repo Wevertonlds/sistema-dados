@@ -9,12 +9,13 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store, Cog } from "lucide-react";
+import { LogOut, Plus, Shield, CheckCircle2, Clock, Edit, FileText, Settings, Search, Store, Cog, MessageSquarePlus } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { ChatButton } from "@/components/ChatButton";
+import { StartChatModal } from "@/components/StartChatModal";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { ModuleKey } from "@/types/auth";
 
@@ -106,7 +107,8 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
-              <ChatButton />
+              {user.canUseChat && <StartChatModal />}
+              {user.canUseChat && <ChatButton />}
               {user.canViewSystemLogs && <NotificationBell pendingCount={totalPendingCount} />}
               <Button
                 variant="outline"

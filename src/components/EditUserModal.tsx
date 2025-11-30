@@ -54,6 +54,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
   const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
   const [canViewSystemLogs, setCanViewSystemLogs] = useState(!!user.canViewSystemLogs);
+  const [canUseChat, setCanUseChat] = useState(!!user.canUseChat); // NOVO ESTADO
   const [storeIds, setStoreIds] = useState<string[]>(user.storeIds || []);
   const [openStoreSelector, setOpenStoreSelector] = useState(false);
   
@@ -66,6 +67,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setApprovalLevel(user.canApproveUpToLevel);
     setCanDeleteUsers(!!user.canDeleteUsers);
     setCanViewSystemLogs(!!user.canViewSystemLogs);
+    setCanUseChat(!!user.canUseChat); // Inicializa o novo estado
     setStoreIds(user.storeIds || []);
     // Inicializa o estado de permissões editáveis com as permissões atuais do usuário
     setEditablePermissions(user.approvedModules);
@@ -132,6 +134,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         canApproveUpToLevel: approvalLevel,
         canDeleteUsers,
         canViewSystemLogs,
+        canUseChat, // Incluindo a nova permissão
         storeIds,
       });
 
@@ -288,6 +291,10 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <div className="flex items-center space-x-2 pt-2">
                     <Switch id="can-view-logs" checked={canViewSystemLogs} onCheckedChange={setCanViewSystemLogs} />
                     <Label htmlFor="can-view-logs">Pode ver notificações do sistema</Label>
+                </div>
+                <div className="flex items-center space-x-2 pt-2">
+                    <Switch id="can-use-chat" checked={canUseChat} onCheckedChange={setCanUseChat} />
+                    <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
                 </div>
               </div>
             )}

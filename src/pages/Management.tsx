@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, History, Users, Trash2 } from "lucide-react";
+import { ArrowLeft, History, Users, Trash2, MessageSquare } from "lucide-react";
 import { RequestHistoryPanel } from "@/components/RequestHistoryPanel";
 import { UserManagementPanel } from "@/components/UserManagementPanel";
 import { DeletionRequestPanel } from "@/components/DeletionRequestPanel";
@@ -10,10 +10,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ConfirmDeletionPanel } from "@/components/ConfirmDeletionPanel";
 import { DeletionRequestHistoryPanel } from "@/components/DeletionRequestHistoryPanel";
 import { Separator } from "@/components/ui/separator";
+import { ChatManagementPanel } from "@/components/ChatManagementPanel";
 
 export default function Management() {
   const { user } = useAuth();
   const canInitiateDeletion = user?.canDeleteUsers;
+  const canManageChat = user?.position === 'CEO'; // Apenas CEO pode gerenciar o chat
 
   return (
     <div className="min-h-screen bg-muted/40 p-4 sm:p-8">
@@ -28,7 +30,7 @@ export default function Management() {
         </div>
 
         <Tabs defaultValue="history">
-          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:w-auto md:grid-cols-3 h-auto">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:w-auto md:grid-cols-4 h-auto">
             <TabsTrigger value="history">
               <History className="w-4 h-4 mr-2" />
               Histórico de Solicitações
@@ -37,16 +39,16 @@ export default function Management() {
               <Users className="w-4 h-4 mr-2" />
               Gerenciar Usuários
             </TabsTrigger>
-            {user?.position === 'CEO' && (
-              <TabsTrigger value="deletions">
-                <Trash2 className="w-4 h-4 mr-2" />
-                Solicitações de Exclusão
+            {canManageChat && (
+              <TabsTrigger value="chat">
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Gerenciar Chat
               </TabsTrigger>
             )}
-            {canInitiateDeletion && user?.position !== 'CEO' && (
-              <TabsTrigger value="confirm_deletions">
+            {(user?.position === 'CEO' || canInitiateDeletion) && (
+              <TabsTrigger value="deletions">
                 <Trash2 className="w-4 h-4 mr-2" />
-                Suas Solicitações de Exclusão
+                Exclusões
               </TabsTrigger>
             )}
           </TabsList>
@@ -76,6 +78,21 @@ export default function Management() {
               </CardContent>
             </Card>
           </TabsContent>
+          {canManageChat && (
+            <TabsContent value="chat">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Gerenciamento de Chat</CardTitle>
+                  <CardDescription>
+                    Ative ou desative o acesso ao sistema de chat para usuários individuais.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ChatManagementPanel />
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
           {user?.position === 'CEO' && (
             <TabsContent value="deletions">
               <Card>
@@ -104,7 +121,7 @@ export default function Management() {
             </TabsContent>
           )}
           {canInitiateDeletion && user?.position !== 'CEO' && (
-            <TabsContent value="confirm_deletions">
+            <TabsContent value="deletions">
               <Card>
                 <CardHeader>
                   <CardTitle>Confirmar Exclusões</CardTitle>
