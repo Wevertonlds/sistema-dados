@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules } from "@/types/auth";
+import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey } from "@/types/auth";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
@@ -21,6 +21,7 @@ interface AuthContextType {
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
   updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => Promise<void>;
+  revokeModuleAccess: (userId: string, moduleKey: ModuleKey) => Promise<void>;
   deletionRequests: DeletionRequest[];
   requestsToConfirm: DeletionRequest[];
   initiateUserDeletion: (targetUserId: string) => Promise<void>;
@@ -377,6 +378,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
+  const revokeModuleAccess = async (userId: string, moduleKey: ModuleKey) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
+
+    if (userIndex === -1) throw new Error("User not found");
+
+    const userToUpdate = users[userIndex];
+    const newApprovedModules = { ...userToUpdate.approvedModules };
+    
+    delete newApprovedModules[moduleKey];
+
+    const updatedUser = { ...userToUpdate, approvedModules: newApprovedModules };
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+    if (user.id === userId) {
+      setUser(updatedUser);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+    }
+    
+    logAction(user, "REVOKE_MODULE_ACCESS", { targetUserId: userId, moduleKey });
+    sonnerToast.warning(`Acesso ao módulo ${MODULES[moduleKey]?.name || moduleKey} revogado.`);
+    loadUsers();
+  };
+
   const initiateUserDeletion = async (targetUserId: string) => {
     if (!user) return;
     const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
@@ -474,6 +501,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         rejectRequest,
         allUsers,
         updateUser,
+        revokeModuleAccess,
         deletionRequests,
         requestsToConfirm,
         initiateUserDeletion,

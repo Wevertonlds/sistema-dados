@@ -6,13 +6,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Position } from "@/types/auth";
-import { X, Check, ChevronsUpDown } from "lucide-react";
+import { User, Position, ModuleKey } from "@/types/auth";
+import { X, Check, ChevronsUpDown, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface EditUserModalProps {
   user: User;
@@ -21,7 +32,7 @@ interface EditUserModalProps {
 }
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
-  const { updateUser, user: currentUser, stores } = useAuth();
+  const { updateUser, user: currentUser, stores, revokeModuleAccess } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [position, setPosition] = useState<Position>(user.position);
@@ -58,8 +69,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     }
   };
 
+  const handleRevoke = async (moduleKey: ModuleKey) => {
+    await revokeModuleAccess(user.id, moduleKey);
+  };
+
   const defaultHierarchy = getHierarchyByPosition(position);
   const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
+
+  const approvedModulesList = Object.entries(user.approvedModules).filter(([, permissions]) => permissions.length > 0);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -198,17 +215,46 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             )}
             
             <div className="space-y-2 border-t pt-6">
-                <Label>Módulos Aprovados</Label>
+                <Label>Módulos Aprovados (Revogação por Módulo)</Label>
                 <ScrollArea className="h-[150px] rounded-md border p-2">
-                    <div className="flex flex-wrap gap-1">
-                        {Object.entries(user.approvedModules).length > 0 ? (
-                            Object.entries(user.approvedModules).map(([moduleKey, permissions]) => (
-                                <Badge key={moduleKey} variant="default">
-                                    {MODULES[moduleKey as keyof typeof MODULES]?.name || moduleKey}: {permissions.join(', ')}
-                                </Badge>
-                            ))
+                    <div className="flex flex-col gap-2">
+                        {approvedModulesList.length > 0 ? (
+                            approvedModulesList.map(([moduleKey, permissions]) => {
+                                const moduleName = MODULES[moduleKey as ModuleKey]?.name || moduleKey;
+                                return (
+                                    <div key={moduleKey} className="flex items-center justify-between p-2 bg-muted rounded-md">
+                                        <div className="flex flex-col">
+                                            <span className="font-medium text-sm">{moduleName}</span>
+                                            <div className="flex flex-wrap gap-1 mt-1">
+                                                {permissions.map(p => <Badge key={p} variant="secondary" className="h-5">{p}</Badge>)}
+                                            </div>
+                                        </div>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0">
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Revogar Acesso?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Você tem certeza que deseja revogar todas as permissões do módulo "{moduleName}" para este usuário?
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleRevoke(moduleKey as ModuleKey)}>
+                                                        Sim, Revogar
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </div>
+                                );
+                            })
                         ) : (
-                            <p className="text-sm text-muted-foreground">Nenhum módulo aprovado.</p>
+                            <p className="text-sm text-muted-foreground text-center py-4">Nenhum módulo aprovado.</p>
                         )}
                     </div>
                 </ScrollArea>
