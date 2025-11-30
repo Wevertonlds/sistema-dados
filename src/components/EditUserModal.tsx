@@ -327,8 +327,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    {/* Mantendo flex-nowrap e overflow-x-auto, mas a largura maior deve resolver a quebra */}
-                                    <div className="flex flex-nowrap gap-4 pt-2 overflow-x-auto border-t">
+                                    {/* Removendo overflow-x-auto para evitar a barra de rolagem horizontal */}
+                                    <div className="flex flex-nowrap gap-4 pt-2 border-t">
                                         {permissionDetails.levels.map(level => (
                                             <div key={level} className="flex items-center space-x-2 shrink-0">
                                                 <Checkbox
