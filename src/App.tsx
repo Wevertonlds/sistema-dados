@@ -10,7 +10,6 @@ import NotFound from "./pages/NotFound";
 import AuditLog from "./pages/AuditLog";
 import Management from "./pages/Management";
 import StoreManagement from "./pages/StoreManagement";
-import StoreSettings from "./pages/StoreSettings";
 
 const queryClient = new QueryClient();
 
@@ -27,7 +26,6 @@ const App = () => (
             <Route path="/audit-log" element={<AuditLog />} />
             <Route path="/management" element={<Management />} />
             <Route path="/store-management" element={<StoreManagement />} />
-            <Route path="/store-settings" element={<StoreSettings />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
