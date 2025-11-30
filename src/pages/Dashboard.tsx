@@ -1,0 +1,225 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { AccessRequestModal } from "@/components/AccessRequestModal";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { MODULES } from "@/lib/hierarchy";
+import { LogOut, Plus, Shield, CheckCircle2, Clock } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
+  const [showAccessModal, setShowAccessModal] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/");
+      return;
+    }
+
+    if (user?.needsApproval) {
+      setShowAccessModal(true);
+    }
+  }, [isAuthenticated, navigate, user]);
+
+  if (!user) return null;
+
+  const approvedModules = user.approvedModules || [];
+  const hasApprovedModules = approvedModules.length > 0;
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="bg-sidebar border-b border-sidebar-border">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center">
+                <Shield className="w-6 h-6 text-sidebar-primary-foreground" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-sidebar-foreground">
+                  {user.fullName}
+                </h1>
+                <p className="text-sm text-sidebar-foreground/70">
+                  {user.position} • Nível {user.hierarchyLevel}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAccessModal(true)}
+                className="gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Solicitar Acesso
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="gap-2"
+              >
+                <LogOut className="w-4 h-4" />
+                Sair
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-8">
+        {user.needsApproval && (
+          <Card className="mb-8 border-warning bg-warning/5">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <Clock className="w-6 h-6 text-warning" />
+                <div>
+                  <CardTitle className="text-warning">Aguardando Aprovação</CardTitle>
+                  <CardDescription>
+                    Você ainda não tem permissões aprovadas. Clique no botão "Solicitar Acesso" para começar.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
+        )}
+
+        <div className="grid gap-8">
+          {/* Módulos Aprovados */}
+          <section>
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-2xl font-bold text-foreground">
+                  Módulos Ativos
+                </h2>
+                <p className="text-muted-foreground">
+                  Módulos que você tem permissão para acessar
+                </p>
+              </div>
+              <Badge variant="secondary" className="text-lg px-4 py-2">
+                {approvedModules.length} ativo{approvedModules.length !== 1 ? 's' : ''}
+              </Badge>
+            </div>
+
+            {hasApprovedModules ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {approvedModules.map((moduleKey) => {
+                  const module = MODULES[moduleKey];
+                  return (
+                    <Card
+                      key={moduleKey}
+                      className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-l-primary"
+                    >
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <CardTitle className="text-lg flex items-center gap-2">
+                              <CheckCircle2 className="w-5 h-5 text-success" />
+                              {module.name}
+                            </CardTitle>
+                            <CardDescription className="mt-2">
+                              {module.description}
+                            </CardDescription>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <Button variant="outline" className="w-full" size="sm">
+                          Acessar Módulo
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <Card className="border-dashed">
+                <CardContent className="flex flex-col items-center justify-center py-12">
+                  <Shield className="w-16 h-16 text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">
+                    Nenhum módulo ativo
+                  </h3>
+                  <p className="text-muted-foreground text-center mb-4">
+                    Solicite acesso aos módulos que você precisa para começar a trabalhar
+                  </p>
+                  <Button onClick={() => setShowAccessModal(true)} className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    Solicitar Acesso Agora
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </section>
+
+          <Separator />
+
+          {/* Informações do Sistema */}
+          <section>
+            <h2 className="text-2xl font-bold text-foreground mb-6">
+              Informações do Sistema
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Nível Hierárquico
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-primary">
+                    {user.hierarchyLevel}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    De 8 níveis
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Status da Conta
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Badge
+                    variant={user.isActive ? "default" : "destructive"}
+                    className="text-base px-3 py-1"
+                  >
+                    {user.isActive ? "Ativa" : "Inativa"}
+                  </Badge>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Email
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm font-medium break-all">{user.email}</p>
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <AccessRequestModal
+        open={showAccessModal}
+        onClose={() => setShowAccessModal(false)}
+      />
+    </div>
+  );
+}
