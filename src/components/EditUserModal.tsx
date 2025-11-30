@@ -12,33 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-
-// Definições de Hierarquia Simplificadas (Temporárias)
-const POSITIONS: Position[] = [
-  "CEO",
-  "DIRETOR",
-  "GERENTE",
-  "SUB_GERENTE",
-  "INSPETOR",
-  "VENDEDOR",
-  "ENTREGADOR",
-  "ANALISTA",
-];
-
-const HIERARCHY_LEVELS_SIMPLE = {
-  CEO: { level: 1, canApproveUpToLevel: 8 },
-  DIRETOR: { level: 2, canApproveUpToLevel: 7 },
-  GERENTE: { level: 3, canApproveUpToLevel: 6 },
-  SUB_GERENTE: { level: 4, canApproveUpToLevel: 5 },
-  INSPETOR: { level: 5, canApproveUpToLevel: 4 },
-  VENDEDOR: { level: 6, canApproveUpToLevel: 3 },
-  ENTREGADOR: { level: 7, canApproveUpToLevel: 2 },
-  ANALISTA: { level: 8, canApproveUpToLevel: 2 },
-};
-
-function getHierarchyByPositionSimple(position: Position) {
-    return HIERARCHY_LEVELS_SIMPLE[position] || { level: 99, canApproveUpToLevel: 0 };
-}
+import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 
 interface EditUserModalProps {
   user: User;
@@ -84,7 +58,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     }
   };
 
-  const defaultApprovalLevel = getHierarchyByPositionSimple(position).canApproveUpToLevel;
+  const defaultHierarchy = getHierarchyByPosition(position);
+  const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -193,7 +168,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   <SelectItem value="default">
                     Padrão do Cargo (Até Nível {defaultApprovalLevel})
                   </SelectItem>
-                  {Object.values(HIERARCHY_LEVELS_SIMPLE)
+                  {HIERARCHY_LEVELS
                     .sort((a, b) => a.level - b.level)
                     .map(levelInfo => (
                       <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
@@ -226,9 +201,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Label>Módulos Aprovados</Label>
                 <ScrollArea className="h-[150px] rounded-md border p-2">
                     <div className="flex flex-wrap gap-1">
-                        {Object.keys(user.approvedModules).length > 0 ? (
-                            Object.keys(user.approvedModules).map(moduleKey => (
-                                <Badge key={moduleKey} variant="default">{moduleKey}</Badge>
+                        {Object.entries(user.approvedModules).length > 0 ? (
+                            Object.entries(user.approvedModules).map(([moduleKey, permissions]) => (
+                                <Badge key={moduleKey} variant="default">
+                                    {MODULES[moduleKey as keyof typeof MODULES]?.name || moduleKey}: {permissions.join(', ')}
+                                </Badge>
                             ))
                         ) : (
                             <p className="text-sm text-muted-foreground">Nenhum módulo aprovado.</p>

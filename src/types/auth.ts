@@ -1,6 +1,9 @@
 import { Store } from "@/lib/stores";
+import { PermissionLevel, Permission } from "@/lib/permissions";
+import { ModuleKey, Module } from "@/lib/hierarchy";
 
-// Redefinindo tipos básicos após a remoção da hierarquia complexa
+export type { ModuleKey, PermissionLevel };
+
 export type Position = 
   | "CEO"
   | "DIRETOR"
@@ -11,17 +14,22 @@ export type Position =
   | "ENTREGADOR"
   | "ANALISTA";
 
-// Tipos de permissão e módulo removidos.
+export type ApprovedModules = Partial<Record<ModuleKey, PermissionLevel[]>>;
+
+export interface RequestedModule {
+  moduleKey: ModuleKey;
+  permissionLevel: PermissionLevel;
+}
 
 export interface User {
   id: string;
   email: string;
   fullName: string;
   position: Position;
-  hierarchyLevel: number; // Mantido para referência, mas simplificado
+  hierarchyLevel: number;
   isActive: boolean;
-  needsApproval: boolean; // Mantido para fluxo de registro
-  approvedModules: {}; // Simplificado para objeto vazio
+  needsApproval: boolean;
+  approvedModules: ApprovedModules;
   createdAt: string;
   storeIds: string[];
   canApproveUpToLevel?: number;
@@ -29,11 +37,10 @@ export interface User {
   canViewSystemLogs?: boolean;
 }
 
-// AccessRequest e DeletionRequest são mantidos, mas simplificados
 export interface AccessRequest {
   id: string;
   userId: string;
-  requestedModules: string[]; // Simplificado para array de strings
+  requestedModules: RequestedModule[];
   justification: string;
   status: "pending" | "approved" | "rejected";
   approvedBy?: string;

@@ -1,25 +1,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { User, AccessRequest, DeletionRequest, Position } from "@/types/auth";
+import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules } from "@/types/auth";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
 import { Store, INITIAL_STORES } from "@/lib/stores";
-
-// Definições de Hierarquia Simplificadas (Temporárias)
-const HIERARCHY_LEVELS_SIMPLE = {
-  CEO: { level: 1, canApproveUpToLevel: 8 },
-  DIRETOR: { level: 2, canApproveUpToLevel: 7 },
-  GERENTE: { level: 3, canApproveUpToLevel: 6 },
-  SUB_GERENTE: { level: 4, canApproveUpToLevel: 5 },
-  INSPETOR: { level: 5, canApproveUpToLevel: 4 },
-  VENDEDOR: { level: 6, canApproveUpToLevel: 3 },
-  ENTREGADOR: { level: 7, canApproveUpToLevel: 2 },
-  ANALISTA: { level: 8, canApproveUpToLevel: 2 },
-};
-
-function getHierarchyByPositionSimple(position: Position) {
-    return HIERARCHY_LEVELS_SIMPLE[position] || { level: 99, canApproveUpToLevel: 0 };
-}
+import { getHierarchyByPosition, HIERARCHY_LEVELS } from "@/lib/hierarchy";
 
 interface AuthContextType {
   user: User | null;
@@ -27,12 +12,12 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
-  requestAccess: (modules: string[], justification: string) => Promise<void>;
+  requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
   allRequests: AccessRequest[];
   allDeletionRequests: DeletionRequest[];
-  approveRequest: (requestId: string, approvedModules: string[]) => void;
+  approveRequest: (requestId: string, approvedModules: ApprovedModules) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
   updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds'>>) => Promise<void>;
@@ -111,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadRequests, loadUsers, loadDeletionRequests, loadStores]);
 
   const addStore = async (storeData: Omit<Store, "id">) => {
-    if (!user || user.position !== 'CEO') return;
+    if (!user?.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const newStore: Store = {
       id: Math.random().toString(36).substr(2, 9),
@@ -125,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
-    if (!user || user.position !== 'CEO') return;
+    if (!user?.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const storeIndex = currentStores.findIndex(s => s.id === storeId);
     if (storeIndex === -1) return;
@@ -138,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteStore = async (storeId: string) => {
-    if (!user || user.position !== 'CEO') return;
+    if (!user?.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const updatedStores = currentStores.filter(s => s.id !== storeId);
     localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
@@ -159,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Email já cadastrado");
     }
 
-    const hierarchy = getHierarchyByPositionSimple(position);
+    const hierarchy = getHierarchyByPosition(position);
     const newUser: User = {
       id: Math.random().toString(36).substr(2, 9),
       email,
@@ -168,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hierarchyLevel: hierarchy.level,
       isActive: true,
       needsApproval: true,
-      approvedModules: {}, // Limpo
+      approvedModules: {},
       createdAt: new Date().toISOString(),
       storeIds,
       canViewSystemLogs: false,
@@ -178,6 +163,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       newUser.needsApproval = false;
       newUser.canDeleteUsers = true;
       newUser.canViewSystemLogs = true;
+      // CEO gets all default permissions immediately
+      newUser.approvedModules = hierarchy.defaultPermissions.reduce((acc, p) => {
+        acc[p.module] = [p.level];
+        return acc;
+      }, {} as ApprovedModules);
     }
 
     users.push(newUser);
@@ -232,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const requestAccess = async (modules: string[], justification: string) => {
+  const requestAccess = async (modules: RequestedModule[], justification: string) => {
     if (!user) return;
 
     const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
@@ -267,7 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const approveRequest = (requestId: string, approvedModules: string[]) => {
+  const approveRequest = (requestId: string, approvedModules: ApprovedModules) => {
     if (!user) return;
     const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
     const requestIndex = requests.findIndex((r: AccessRequest) => r.id === requestId);
@@ -288,11 +278,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userIndex !== -1) {
       const userToUpdate = users[userIndex];
       
-      // Simplificando: Apenas marcamos o módulo como aprovado (sem granularidade de permissão por enquanto)
-      userToUpdate.approvedModules = approvedModules.reduce((acc, key) => {
-        acc[key] = true; // Usando um objeto simples para módulos aprovados
-        return acc;
-      }, userToUpdate.approvedModules);
+      // Merge approved modules with existing ones
+      const newApprovedModules = { ...userToUpdate.approvedModules };
+      for (const moduleKey in approvedModules) {
+        const permissions = approvedModules[moduleKey as keyof ApprovedModules];
+        if (permissions && permissions.length > 0) {
+          newApprovedModules[moduleKey as keyof ApprovedModules] = permissions;
+        } else {
+          delete newApprovedModules[moduleKey as keyof ApprovedModules];
+        }
+      }
+      
+      userToUpdate.approvedModules = newApprovedModules;
 
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: approvedModules });
@@ -363,7 +360,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updatedUser = { ...originalUser, ...data };
 
     if (data.position && data.position !== originalUser.position) {
-      const hierarchy = getHierarchyByPositionSimple(data.position);
+      const hierarchy = getHierarchyByPosition(data.position);
       updatedUser.hierarchyLevel = hierarchy.level;
     }
 

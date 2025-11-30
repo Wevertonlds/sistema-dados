@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -7,26 +7,26 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-
-// Lista de módulos temporária para o novo sistema
-const AVAILABLE_MODULES = [
-    { key: "dashboard", name: "Dashboard Principal", description: "Acesso à visão geral do sistema." },
-    { key: "inventory", name: "Inventário", description: "Gerenciamento de estoque e produtos." },
-    { key: "billing", name: "Faturamento", description: "Emissão e controle de notas fiscais." },
-    { key: "hr", name: "Recursos Humanos", description: "Gestão de pessoal e folha de pagamento." },
-    { key: "crm", name: "CRM", description: "Gestão de relacionamento com clientes." },
-];
+import { MODULES } from "@/lib/hierarchy";
+import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
+import { RequestedModule, ModuleKey } from "@/types/auth";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, requestAccess } = useAuth();
-  const [selectedModules, setSelectedModules] = useState<Set<string>>(new Set());
+  const [selectedModules, setSelectedModules] = useState<Map<ModuleKey, PermissionLevel>>(new Map());
   const [justification, setJustification] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const availableModules = useMemo(() => Object.values(MODULES), []);
 
   if (!user) return null;
 
   const handleSubmit = async () => {
-    const requestedModulesForApi = Array.from(selectedModules);
+    const requestedModulesForApi: RequestedModule[] = Array.from(selectedModules.entries()).map(([moduleKey, permissionLevel]) => ({
+      moduleKey,
+      permissionLevel,
+    }));
 
     if (requestedModulesForApi.length === 0) {
       return;
@@ -35,7 +35,7 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
     setIsSubmitting(true);
     try {
       await requestAccess(requestedModulesForApi, justification);
-      setSelectedModules(new Set());
+      setSelectedModules(new Map());
       setJustification("");
       onClose();
     } finally {
@@ -43,13 +43,26 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
     }
   };
 
-  const toggleModule = (moduleKey: string) => {
+  const handleModuleToggle = (moduleKey: ModuleKey, isChecked: boolean) => {
     setSelectedModules((prev) => {
-      const newSelected = new Set(prev);
-      if (newSelected.has(moduleKey)) {
-        newSelected.delete(moduleKey);
+      const newSelected = new Map(prev);
+      if (isChecked) {
+        // Set default permission level when module is selected
+        const module = MODULES[moduleKey];
+        const defaultLevel = module.permissions[0]?.defaultLevel || "READ";
+        newSelected.set(moduleKey, defaultLevel);
       } else {
-        newSelected.add(moduleKey);
+        newSelected.delete(moduleKey);
+      }
+      return newSelected;
+    });
+  };
+
+  const handlePermissionChange = (moduleKey: ModuleKey, level: PermissionLevel) => {
+    setSelectedModules((prev) => {
+      const newSelected = new Map(prev);
+      if (newSelected.has(moduleKey)) {
+        newSelected.set(moduleKey, level);
       }
       return newSelected;
     });
@@ -63,7 +76,7 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
         <DialogHeader>
           <DialogTitle className="text-2xl">Solicitação de Acesso</DialogTitle>
           <DialogDescription>
-            Selecione os módulos necessários e justifique sua solicitação.
+            Selecione os módulos necessários e o nível de permissão desejado.
           </DialogDescription>
         </DialogHeader>
 
@@ -74,25 +87,52 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
             </Label>
             <ScrollArea className="h-[350px] rounded-md border p-4">
               <div className="space-y-4">
-                {AVAILABLE_MODULES.map((module) => (
-                  <div key={module.key} className="p-4 rounded-lg border bg-card flex items-start justify-between">
-                    <div>
-                        <Label htmlFor={module.key} className="font-medium text-base">
-                        {module.name}
-                        </Label>
-                        <p className="text-sm text-muted-foreground mt-1 mb-3">
-                        {module.description}
-                        </p>
+                {availableModules.map((module) => {
+                  const isSelected = selectedModules.has(module.key);
+                  const currentLevel = selectedModules.get(module.key);
+                  const permissionKey = module.permissions[0]?.key;
+                  const permission = PERMISSIONS.find(p => p.key === permissionKey);
+
+                  return (
+                    <div key={module.key} className="p-4 rounded-lg border bg-card flex items-start justify-between">
+                      <div>
+                          <Label htmlFor={module.key} className="font-medium text-base">
+                          {module.name}
+                          </Label>
+                          <p className="text-sm text-muted-foreground mt-1 mb-3">
+                          {module.description}
+                          </p>
+                          {isSelected && permission && (
+                            <div className="flex items-center gap-2 mt-2">
+                                <Label className="text-xs font-normal text-muted-foreground">Nível:</Label>
+                                <Select
+                                    value={currentLevel}
+                                    onValueChange={(v) => handlePermissionChange(module.key, v as PermissionLevel)}
+                                >
+                                    <SelectTrigger className="h-8 w-[150px]">
+                                        <SelectValue placeholder="Nível" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {permission.levels.map(level => (
+                                            <SelectItem key={level} value={level}>
+                                                {level}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                          )}
+                      </div>
+                      <div className="flex items-center space-x-2 pt-1">
+                          <Checkbox
+                              id={module.key}
+                              checked={isSelected}
+                              onCheckedChange={(checked) => handleModuleToggle(module.key, checked as boolean)}
+                          />
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-2 pt-1">
-                        <Checkbox
-                            id={module.key}
-                            checked={selectedModules.has(module.key)}
-                            onCheckedChange={() => toggleModule(module.key)}
-                        />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </ScrollArea>
           </div>

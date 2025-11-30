@@ -15,32 +15,8 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { ChatButton } from "@/components/ChatButton";
-import { Position } from "@/types/auth";
-
-// Definições de Módulos Simplificadas (Temporárias)
-const AVAILABLE_MODULES_MAP = {
-    dashboard: { name: "Dashboard Principal", description: "Acesso à visão geral do sistema." },
-    inventory: { name: "Inventário", description: "Gerenciamento de estoque e produtos." },
-    billing: { name: "Faturamento", description: "Emissão e controle de notas fiscais." },
-    hr: { name: "Recursos Humanos", description: "Gestão de pessoal e folha de pagamento." },
-    crm: { name: "CRM", description: "Gestão de relacionamento com clientes." },
-};
-
-// Definições de Hierarquia Simplificadas (Temporárias)
-const HIERARCHY_LEVELS_SIMPLE = {
-  CEO: { level: 1, canApproveUpToLevel: 8 },
-  DIRETOR: { level: 2, canApproveUpToLevel: 7 },
-  GERENTE: { level: 3, canApproveUpToLevel: 6 },
-  SUB_GERENTE: { level: 4, canApproveUpToLevel: 5 },
-  INSPETOR: { level: 5, canApproveUpToLevel: 4 },
-  VENDEDOR: { level: 6, canApproveUpToLevel: 3 },
-  ENTREGADOR: { level: 7, canApproveUpToLevel: 2 },
-  ANALISTA: { level: 8, canApproveUpToLevel: 2 },
-};
-
-function getHierarchyByPositionSimple(position: Position) {
-    return HIERARCHY_LEVELS_SIMPLE[position] || { level: 99, canApproveUpToLevel: 0 };
-}
+import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
+import { ModuleKey } from "@/types/auth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -63,14 +39,14 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, navigate, user]);
 
-  const approvedModuleKeys = useMemo(() => Object.keys(user?.approvedModules || {}), [user]);
+  const approvedModuleKeys = useMemo(() => Object.keys(user?.approvedModules || {}) as ModuleKey[], [user]);
 
   const filteredModules = useMemo(() => {
     if (!searchTerm) {
       return approvedModuleKeys;
     }
     return approvedModuleKeys.filter(key => {
-      const module = AVAILABLE_MODULES_MAP[key as keyof typeof AVAILABLE_MODULES_MAP];
+      const module = MODULES[key];
       if (!module) return false;
       return module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
              module.description.toLowerCase().includes(searchTerm.toLowerCase());
@@ -95,14 +71,14 @@ export default function Dashboard() {
     navigate("/");
   };
 
-  const userHierarchy = getHierarchyByPositionSimple(user.position);
+  const userHierarchy = getHierarchyByPosition(user.position);
   const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
 
   const requestsToApprove = pendingRequests.filter(request => {
     const requester = allUsers.find(u => u.id === request.userId);
     if (!requester) return false;
-    const requesterHierarchy = getHierarchyByPositionSimple(requester.position);
+    const requesterHierarchy = getHierarchyByPosition(requester.position);
     return requesterHierarchy.level <= (user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel);
   });
 
@@ -224,8 +200,9 @@ export default function Dashboard() {
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {paginatedModules.map((moduleKey) => {
-                    const module = AVAILABLE_MODULES_MAP[moduleKey as keyof typeof AVAILABLE_MODULES_MAP];
+                    const module = MODULES[moduleKey];
                     if (!module) return null;
+                    const permissions = user.approvedModules[moduleKey] || [];
                     
                     return (
                       <Card
@@ -247,8 +224,10 @@ export default function Dashboard() {
                         </CardHeader>
                         <CardContent className="flex-grow flex flex-col justify-between">
                           <div>
-                            <p className="text-sm font-medium mb-2">Permissão:</p>
-                            <Badge variant="secondary">Acesso Total (Temporário)</Badge>
+                            <p className="text-sm font-medium mb-2">Suas Permissões:</p>
+                            <div className="flex flex-wrap gap-1">
+                              {permissions.map(p => <Badge key={p} variant="secondary">{p}</Badge>)}
+                            </div>
                           </div>
                           <Button variant="outline" className="w-full mt-4" size="sm">
                             Acessar Módulo
