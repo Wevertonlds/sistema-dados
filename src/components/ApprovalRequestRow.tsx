@@ -7,17 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Check, X } from "lucide-react";
+import { PERMISSIONS } from "@/lib/permissions";
 
 interface ApprovalRequestRowProps {
   request: AccessRequest & { requester: User };
 }
-
-const PERMISSIONS: { key: PermissionLevel; label: string }[] = [
-  { key: "read", label: "Ler" },
-  { key: "insert", label: "Inserir" },
-  { key: "edit", label: "Editar" },
-  { key: "delete", label: "Excluir" },
-];
 
 export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
   const { approveRequest, rejectRequest } = useAuth();

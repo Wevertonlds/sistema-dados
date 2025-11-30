@@ -14,19 +14,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { PERMISSIONS } from "@/lib/permissions";
 
 interface EditUserModalProps {
   user: User;
   open: boolean;
   onClose: () => void;
 }
-
-const PERMISSIONS: { key: PermissionLevel; label: string }[] = [
-  { key: "read", label: "Ler" },
-  { key: "insert", label: "Inserir" },
-  { key: "edit", label: "Editar" },
-  { key: "delete", label: "Excluir" },
-];
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const { updateUser, user: currentUser, stores } = useAuth();

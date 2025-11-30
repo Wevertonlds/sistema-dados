@@ -27,7 +27,7 @@ export type ModuleKey =
   | "routes"
   | "analysis";
 
-export type PermissionLevel = "read" | "insert" | "edit" | "delete";
+export type PermissionLevel = "read" | "insert" | "edit" | "delete" | "upload" | "download";
 
 export interface RequestedModule {
   key: ModuleKey;

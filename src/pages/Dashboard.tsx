@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSettings } from "@/contexts/SettingsContext";
 import { AccessRequestModal } from "@/components/AccessRequestModal";
 import { EditProfileModal } from "@/components/EditProfileModal";
 import { ApprovalPanel } from "@/components/ApprovalPanel";
@@ -18,6 +19,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationNext, Paginati
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout, pendingRequests, allUsers, deletionRequests } = useAuth();
+  const { settings } = useSettings();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -262,7 +264,11 @@ export default function Dashboard() {
             ) : (
               <Card className="border-dashed">
                 <CardContent className="flex flex-col items-center justify-center py-12">
-                  <Shield className="w-16 h-16 text-muted-foreground mb-4" />
+                  {settings.mascotUrl ? (
+                    <img src={settings.mascotUrl} alt="Mascote do Sistema" className="w-24 h-24 mb-4 object-contain" />
+                  ) : (
+                    <Shield className="w-16 h-16 text-muted-foreground mb-4" />
+                  )}
                   <h3 className="text-lg font-semibold mb-2">
                     Nenhum módulo ativo
                   </h3>

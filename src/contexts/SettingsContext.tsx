@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useTheme } from "next-themes";
 
 type PrimaryColor = {
@@ -10,6 +10,8 @@ interface Settings {
   systemName: string;
   loginSubtitle: string;
   primaryColor: PrimaryColor;
+  logoUrl: string | null;
+  mascotUrl: string | null;
 }
 
 interface SettingsContextType {
@@ -17,6 +19,8 @@ interface SettingsContextType {
   setSystemName: (name: string) => void;
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
+  setLogoUrl: (url: string | null) => void;
+  setMascotUrl: (url: string | null) => void;
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -34,6 +38,8 @@ const defaultSettings: Settings = {
   systemName: "Sistema Corporativo",
   loginSubtitle: "Controle de Acesso Hierárquico",
   primaryColor: availableColors[0],
+  logoUrl: null,
+  mascotUrl: null,
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -57,7 +63,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.style.setProperty("--primary", settings.primaryColor.hsl);
-    // You might need to adjust other related colors if they don't derive from --primary
     document.documentElement.style.setProperty("--ring", settings.primaryColor.hsl);
   }, [settings.primaryColor]);
 
@@ -73,6 +78,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, primaryColor: color }));
   };
 
+  const setLogoUrl = (url: string | null) => {
+    setSettings(s => ({ ...s, logoUrl: url }));
+  };
+
+  const setMascotUrl = (url: string | null) => {
+    setSettings(s => ({ ...s, mascotUrl: url }));
+  };
+
   return (
     <SettingsContext.Provider
       value={{
@@ -80,6 +93,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setSystemName,
         setLoginSubtitle,
         setPrimaryColor,
+        setLogoUrl,
+        setMascotUrl,
         theme,
         setTheme,
         availableColors,

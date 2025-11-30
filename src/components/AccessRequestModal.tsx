@@ -9,18 +9,12 @@ import { MODULES } from "@/lib/hierarchy";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { PERMISSIONS } from "@/lib/permissions";
 
 interface AccessRequestModalProps {
   open: boolean;
   onClose: () => void;
 }
-
-const PERMISSIONS: { key: PermissionLevel; label: string }[] = [
-  { key: "read", label: "Ler" },
-  { key: "insert", label: "Inserir" },
-  { key: "edit", label: "Editar" },
-  { key: "delete", label: "Excluir" },
-];
 
 export function AccessRequestModal({ open, onClose }: AccessRequestModalProps) {
   const { user, requestAccess } = useAuth();
