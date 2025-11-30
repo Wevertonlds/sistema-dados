@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, AccessRequest } from "@/types/auth";
+import { User, AccessRequest, ModuleKey } from "@/types/auth";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,7 +11,7 @@ import { Check, X } from "lucide-react";
 export function ApprovalPanel() {
   const { user, pendingRequests, approveRequest, rejectRequest, getAllUsers } = useAuth();
 
-  const allUsers = useMemo(() => getAllUsers(), []);
+  const allUsers = useMemo(() => getAllUsers(), [getAllUsers]);
 
   const requestsToApprove = useMemo(() => {
     if (!user) return [];
@@ -72,12 +72,26 @@ export function ApprovalPanel() {
                       <TableCell className="hidden sm:table-cell">{request.requester.position}</TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-2">
-                          {request.requestedModules.map(({ key, permissions }) => (
-                            <div key={key} className="flex items-center gap-2 flex-wrap">
-                              <span className="font-medium">{MODULES[key].name}:</span>
-                              {permissions.map(p => <Badge key={p} variant="outline">{p}</Badge>)}
-                            </div>
-                          ))}
+                          {request.requestedModules.map((reqModule: any, index: number) => {
+                            const isNewFormat = typeof reqModule === 'object' && reqModule !== null && 'key' in reqModule;
+                            
+                            const key = isNewFormat ? reqModule.key : reqModule;
+                            const permissions = isNewFormat ? reqModule.permissions : [];
+                            const moduleInfo = MODULES[key as ModuleKey];
+
+                            if (!moduleInfo) return null; // Skip rendering if module key is invalid
+
+                            return (
+                              <div key={`${key}-${index}`} className="flex items-center gap-2 flex-wrap">
+                                <span className="font-medium">{moduleInfo.name}:</span>
+                                {isNewFormat && permissions.length > 0 ? (
+                                  permissions.map(p => <Badge key={p} variant="outline">{p}</Badge>)
+                                ) : (
+                                  <Badge variant="secondary">Acesso Legado</Badge>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </TableCell>
                       <TableCell className="text-right">

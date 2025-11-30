@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { User, AccessRequest, Position, ModuleKey, RequestedModule, ApprovedModules, PermissionLevel } from "@/types/auth";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { toast } from "@/hooks/use-toast";
@@ -44,8 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadPendingRequests();
   }, []);
 
+  const getAllUsers = useCallback((): User[] => {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+  }, []);
+
   const register = async (email: string, password: string, fullName: string, position: Position) => {
-    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+    const users = getAllUsers();
     
     if (users.find((u: User) => u.email === email)) {
       toast({
@@ -88,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, password: string) => {
-    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+    const users = getAllUsers();
     const foundUser = users.find((u: User) => u.email === email);
 
     if (!foundUser) {
@@ -150,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (user.needsApproval) {
       const updatedUser = { ...user, needsApproval: false };
-      const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+      const users = getAllUsers();
       const userIndex = users.findIndex((u: User) => u.id === user.id);
       users[userIndex] = updatedUser;
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
@@ -161,10 +165,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sonnerToast.info("Solicitação enviada!", {
       description: "Sua solicitação está aguardando aprovação.",
     });
-  };
-
-  const getAllUsers = (): User[] => {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
   };
 
   const approveRequest = (requestId: string) => {
@@ -187,12 +187,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     if (userIndex !== -1) {
       const userToUpdate = users[userIndex];
-      const currentModules = userToUpdate.approvedModules || {};
       
-      request.requestedModules.forEach(reqModule => {
-        const existingPermissions = new Set(currentModules[reqModule.key] || []);
-        reqModule.permissions.forEach(p => existingPermissions.add(p));
-        currentModules[reqModule.key] = Array.from(existingPermissions);
+      let currentModules: ApprovedModules = {};
+      if (Array.isArray(userToUpdate.approvedModules)) {
+        const allPermissions: PermissionLevel[] = ["read", "insert", "edit", "delete"];
+        userToUpdate.approvedModules.forEach((key: ModuleKey) => {
+          currentModules[key] = allPermissions;
+        });
+      } else if (typeof userToUpdate.approvedModules === 'object' && userToUpdate.approvedModules !== null) {
+        currentModules = userToUpdate.approvedModules;
+      }
+      
+      request.requestedModules.forEach((reqModule: any) => {
+        const isNewFormat = typeof reqModule === 'object' && reqModule !== null && 'key' in reqModule;
+        
+        if (isNewFormat) {
+          const { key, permissions } = reqModule as RequestedModule;
+          const existingPermissions = new Set(currentModules[key] || []);
+          permissions.forEach(p => existingPermissions.add(p));
+          currentModules[key] = Array.from(existingPermissions);
+        } else {
+          const key = reqModule as ModuleKey;
+          currentModules[key] = ["read", "insert", "edit", "delete"];
+        }
       });
 
       userToUpdate.approvedModules = currentModules;
