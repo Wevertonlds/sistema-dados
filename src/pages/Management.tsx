@@ -2,14 +2,16 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, History, Users, Trash2 } from "lucide-react";
+import { ArrowLeft, History, Users, Trash2, CheckCircle } from "lucide-react";
 import { RequestHistoryPanel } from "@/components/RequestHistoryPanel";
 import { UserManagementPanel } from "@/components/UserManagementPanel";
 import { DeletionRequestPanel } from "@/components/DeletionRequestPanel";
 import { useAuth } from "@/contexts/AuthContext";
+import { ConfirmDeletionPanel } from "@/components/ConfirmDeletionPanel";
 
 export default function Management() {
   const { user } = useAuth();
+  const canInitiateDeletion = user?.canDeleteUsers;
 
   return (
     <div className="min-h-screen bg-muted/40 p-4 sm:p-8">
@@ -37,6 +39,12 @@ export default function Management() {
               <TabsTrigger value="deletions">
                 <Trash2 className="w-4 h-4 mr-2" />
                 Solicitações de Exclusão
+              </TabsTrigger>
+            )}
+            {canInitiateDeletion && user?.position !== 'CEO' && (
+              <TabsTrigger value="confirm_deletions">
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Confirmar Exclusões
               </TabsTrigger>
             )}
           </TabsList>
@@ -77,6 +85,21 @@ export default function Management() {
                 </CardHeader>
                 <CardContent>
                   <DeletionRequestPanel />
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
+          {canInitiateDeletion && user?.position !== 'CEO' && (
+            <TabsContent value="confirm_deletions">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Confirmar Exclusões</CardTitle>
+                  <CardDescription>
+                    Exclusões de usuários que foram aprovadas pelo CEO e aguardam sua confirmação final.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ConfirmDeletionPanel />
                 </CardContent>
               </Card>
             </TabsContent>

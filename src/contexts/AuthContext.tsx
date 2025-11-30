@@ -20,9 +20,11 @@ interface AuthContextType {
   allUsers: User[];
   updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'approvedModules' | 'canApproveUpToLevel' | 'canDeleteUsers'>>) => Promise<void>;
   deletionRequests: DeletionRequest[];
+  requestsToConfirm: DeletionRequest[];
   initiateUserDeletion: (targetUserId: string) => Promise<void>;
   approveUserDeletion: (requestId: string) => Promise<void>;
   rejectUserDeletion: (requestId: string) => Promise<void>;
+  confirmFinalDeletion: (requestId: string) => Promise<void>;
   deleteUserImmediately: (targetUserId: string) => Promise<void>;
 }
 
@@ -41,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [allRequests, setAllRequests] = useState<AccessRequest[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
+  const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
   const loadUsers = useCallback(() => {
     const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
@@ -55,7 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadDeletionRequests = useCallback(() => {
     const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
-    setDeletionRequests(requests.filter(r => r.status === 'pending'));
+    setDeletionRequests(requests.filter(r => r.status === 'pending_ceo_approval'));
+    
+    const currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
+    if (currentUser) {
+      setRequestsToConfirm(requests.filter(r => r.status === 'pending_final_confirmation' && r.requesterId === currentUser.id));
+    }
   }, []);
 
   useEffect(() => {
@@ -72,7 +80,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
   };
 
-  // ... (register, login, logout, requestAccess, approveRequest, rejectRequest, updateProfile functions remain the same)
   const register = async (email: string, password: string, fullName: string, position: Position) => {
     const users = getAllUsersFromStorage();
     
@@ -318,7 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id: Math.random().toString(36).substr(2, 9),
       targetUserId,
       requesterId: user.id,
-      status: "pending",
+      status: "pending_ceo_approval",
       createdAt: new Date().toISOString(),
     };
     requests.push(newRequest);
@@ -326,7 +333,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logAction(user, "INITIATE_USER_DELETION", { targetUserId });
     loadDeletionRequests();
     sonnerToast.info("Solicitação de exclusão enviada", {
-      description: "A exclusão do usuário aguarda aprovação final.",
+      description: "A exclusão do usuário aguarda aprovação do CEO.",
     });
   };
 
@@ -336,12 +343,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const requestIndex = requests.findIndex(r => r.id === requestId);
     if (requestIndex === -1) return;
 
-    const { targetUserId } = requests[requestIndex];
-    await deleteUserImmediately(targetUserId);
-
-    requests[requestIndex].status = 'approved';
+    requests[requestIndex].status = 'pending_final_confirmation';
     localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
+    logAction(user, "APPROVE_DELETION_REQUEST", { requestId, targetUserId: requests[requestIndex].targetUserId });
     loadDeletionRequests();
+    sonnerToast.success("Solicitação de exclusão aprovada", {
+      description: "Aguardando confirmação final do solicitante.",
+    });
   };
 
   const rejectUserDeletion = async (requestId: string) => {
@@ -355,6 +363,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logAction(user, "REJECT_USER_DELETION", { requestId, targetUserId: requests[requestIndex].targetUserId });
     loadDeletionRequests();
     sonnerToast.warning("Exclusão rejeitada");
+  };
+
+  const confirmFinalDeletion = async (requestId: string) => {
+    if (!user) return;
+    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
+    const requestIndex = requests.findIndex(r => r.id === requestId);
+    if (requestIndex === -1) return;
+
+    const request = requests[requestIndex];
+    if (request.requesterId !== user.id || request.status !== 'pending_final_confirmation') {
+      sonnerToast.error("Ação não permitida.");
+      return;
+    }
+
+    await deleteUserImmediately(request.targetUserId);
+
+    requests[requestIndex].status = 'completed';
+    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
+    logAction(user, "CONFIRM_FINAL_DELETION", { requestId, targetUserId: request.targetUserId });
+    loadDeletionRequests();
   };
 
   const deleteUserImmediately = async (targetUserId: string) => {
@@ -387,9 +415,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         allUsers,
         updateUser,
         deletionRequests,
+        requestsToConfirm,
         initiateUserDeletion,
         approveUserDeletion,
         rejectUserDeletion,
+        confirmFinalDeletion,
         deleteUserImmediately,
       }}
     >

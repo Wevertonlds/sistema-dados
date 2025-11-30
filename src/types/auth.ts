@@ -77,7 +77,7 @@ export interface DeletionRequest {
   id: string;
   targetUserId: string;
   requesterId: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending_ceo_approval" | "pending_final_confirmation" | "completed" | "rejected";
   createdAt: string;
 }
 
