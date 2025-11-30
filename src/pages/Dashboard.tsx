@@ -286,7 +286,9 @@ export default function Dashboard() {
                       style={{ width: `${settings.mascotWidth}px`, height: `${settings.mascotHeight}px` }}
                     />
                   ) : (
-                    <Shield className="w-16 h-16 text-muted-foreground mb-4" />
+                    <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center mb-4">
+                      <Shield className="w-10 h-10 text-primary-foreground" />
+                    </div>
                   )}
                   <h3 className="text-lg font-semibold mb-2">
                     Nenhum módulo ativo
