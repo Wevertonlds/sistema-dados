@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Checkbox } from "@/components/ui/checkbox"; // <-- Adicionado
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, ApprovedModules, PermissionLevel } from "@/types/auth";
 import { X, Check, ChevronsUpDown, Trash2 } from "lucide-react";
@@ -142,16 +142,17 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-6xl"> {/* Aumentando o tamanho máximo */}
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
             Altere o cargo, status, lojas e permissões do usuário.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 py-4">
-          {/* Left Column: Settings */}
-          <div className="space-y-6 lg:col-span-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 py-4">
+          {/* Coluna 1: Configurações Básicas */}
+          <div className="space-y-6 col-span-1">
+            <h3 className="text-lg font-semibold">Informações Básicas</h3>
             <div className="space-y-2">
               <Label htmlFor="position">Cargo (Delegação)</Label>
               <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
@@ -228,9 +229,13 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Label htmlFor="status">{isActive ? "Ativo" : "Inativo"}</Label>
               </div>
             </div>
+          </div>
 
-            <div className="space-y-2 border-t pt-6">
-              <Label htmlFor="approval-level">Nível Máximo de Aprovação (Delegação)</Label>
+          {/* Coluna 2: Nível de Aprovação e Permissões Especiais */}
+          <div className="space-y-6 col-span-1">
+            <h3 className="text-lg font-semibold">Delegação e Logs</h3>
+            <div className="space-y-2">
+              <Label htmlFor="approval-level">Nível Máximo de Aprovação</Label>
               <Select
                 value={approvalLevel !== undefined ? String(approvalLevel) : "default"}
                 onValueChange={(v) => {
@@ -274,14 +279,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             )}
           </div>
 
-          {/* Right Column: Permissions Editor */}
-          <div className="space-y-4 lg:col-span-2">
+          {/* Colunas 3 & 4: Permissions Editor (Scrollable) */}
+          <div className="space-y-4 col-span-2">
             <h3 className="text-lg font-semibold">Controle de Acesso por Módulo</h3>
             <p className="text-sm text-muted-foreground">
-                Aqui você pode conceder ou revogar permissões para cada módulo individualmente.
+                Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
             </p>
             <ScrollArea className="h-[350px] rounded-md border p-4">
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {approvedModulesList.length > 0 ? (
                         approvedModulesList.map(([moduleKey, permissions]) => {
                             const module = MODULES[moduleKey as ModuleKey];
@@ -295,14 +300,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                             const grantedLevels = editablePermissions[moduleKey as ModuleKey] || [];
 
                             return (
-                                <div key={moduleKey} className="p-4 rounded-lg border bg-card space-y-3">
+                                <div key={moduleKey} className="p-3 rounded-lg border bg-card space-y-3">
                                     <div className="flex items-center justify-between">
                                         <span className="font-medium text-base">{module.name}</span>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
                                                 <Button variant="link" size="sm" className="text-destructive p-0 h-auto gap-1">
                                                     <X className="w-4 h-4" />
-                                                    Revogar Módulo
+                                                    Revogar
                                                 </Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
@@ -322,7 +327,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    <div className="flex flex-wrap gap-4 pt-2">
+                                    <div className="flex flex-wrap gap-3 pt-2 border-t">
                                         {permissionDetails.levels.map(level => (
                                             <div key={level} className="flex items-center space-x-2">
                                                 <Checkbox
@@ -340,7 +345,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                             );
                         })
                     ) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">Nenhum módulo aprovado para edição.</p>
+                        <p className="text-sm text-muted-foreground text-center py-4 col-span-full">Nenhum módulo aprovado para edição.</p>
                     )}
                 </div>
             </ScrollArea>

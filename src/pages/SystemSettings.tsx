@@ -43,7 +43,7 @@ export default function SystemSettings() {
 
   return (
     <div className="min-h-screen bg-muted/40 p-4 sm:p-8">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-7xl mx-auto">
         <div className="mb-6">
           <Button asChild variant="outline" size="sm" className="gap-2">
             <Link to="/dashboard">
@@ -64,7 +64,8 @@ export default function SystemSettings() {
             {/* Appearance Settings */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Aparência</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Coluna 1: Tema e Cor */}
                 <div className="space-y-4">
                     <div className="space-y-2">
                         <Label>Tema</Label>
@@ -95,6 +96,8 @@ export default function SystemSettings() {
                         </div>
                     </div>
                 </div>
+                
+                {/* Coluna 2: Logo */}
                 <div className="space-y-4">
                     <ImageUpload label="Logo do Sistema" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
                     <div className="space-y-4 pt-2">
@@ -107,6 +110,10 @@ export default function SystemSettings() {
                             <Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(value) => setLogoHeight(value[0])} />
                         </div>
                     </div>
+                </div>
+
+                {/* Coluna 3: Mascote */}
+                <div className="space-y-4">
                     <ImageUpload label="Mascote do Sistema" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
                      <div className="space-y-4 pt-2">
                         <div className="space-y-2">
@@ -127,23 +134,25 @@ export default function SystemSettings() {
             {/* Content Settings */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Conteúdo</h3>
-              <div className="space-y-2">
-                <Label htmlFor="systemName">Nome do Sistema</Label>
-                <Input
-                  id="systemName"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex: Minha Empresa ERP"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="loginSubtitle">Subtítulo da Tela de Login</Label>
-                <Input
-                  id="loginSubtitle"
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="Ex: Gestão Integrada de Processos"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="systemName">Nome do Sistema</Label>
+                  <Input
+                    id="systemName"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ex: Minha Empresa ERP"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="loginSubtitle">Subtítulo da Tela de Login</Label>
+                  <Input
+                    id="loginSubtitle"
+                    value={subtitle}
+                    onChange={(e) => setSubtitle(e.target.value)}
+                    placeholder="Ex: Gestão Integrada de Processos"
+                  />
+                </div>
               </div>
             </div>
 
