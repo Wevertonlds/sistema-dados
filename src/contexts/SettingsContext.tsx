@@ -46,10 +46,10 @@ const defaultSettings: Settings = {
   systemName: "Sistema Corporativo",
   loginSubtitle: "Controle de Acesso Hierárquico",
   primaryColor: availableColors[0],
-  logoUrl: null,
+  logoUrl: "/logo.png",
   mascotUrl: null,
-  logoWidth: 96,
-  logoHeight: 96,
+  logoWidth: 200,
+  logoHeight: 100,
   mascotWidth: 96,
   mascotHeight: 96,
 };
