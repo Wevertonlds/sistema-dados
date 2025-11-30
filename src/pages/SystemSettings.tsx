@@ -10,10 +10,11 @@ import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Palette, Check, Sun, Moon } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
+import { Slider } from "@/components/ui/slider";
 
 export default function SystemSettings() {
   const { user } = useAuth();
-  const { settings, setSystemName, setLoginSubtitle, setPrimaryColor, theme, setTheme, availableColors, setLogoUrl, setMascotUrl } = useSettings();
+  const { settings, setSystemName, setLoginSubtitle, setPrimaryColor, theme, setTheme, availableColors, setLogoUrl, setMascotUrl, setLogoWidth, setLogoHeight, setMascotWidth, setMascotHeight } = useSettings();
 
   const [name, setName] = useState(settings.systemName);
   const [subtitle, setSubtitle] = useState(settings.loginSubtitle);
@@ -96,7 +97,27 @@ export default function SystemSettings() {
                 </div>
                 <div className="space-y-4">
                     <ImageUpload label="Logo do Sistema" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
+                    <div className="space-y-4 pt-2">
+                        <div className="space-y-2">
+                            <Label>Largura da Logo ({settings.logoWidth}px)</Label>
+                            <Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(value) => setLogoWidth(value[0])} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Altura da Logo ({settings.logoHeight}px)</Label>
+                            <Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(value) => setLogoHeight(value[0])} />
+                        </div>
+                    </div>
                     <ImageUpload label="Mascote do Sistema" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
+                     <div className="space-y-4 pt-2">
+                        <div className="space-y-2">
+                            <Label>Largura do Mascote ({settings.mascotWidth}px)</Label>
+                            <Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(value) => setMascotWidth(value[0])} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Altura do Mascote ({settings.mascotHeight}px)</Label>
+                            <Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(value) => setMascotHeight(value[0])} />
+                        </div>
+                    </div>
                 </div>
               </div>
             </div>

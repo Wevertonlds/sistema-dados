@@ -75,11 +75,14 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-24 h-24 bg-primary/10 rounded-2xl mb-4 shadow-lg p-2">
+          <div
+            className="inline-flex items-center justify-center bg-primary/10 rounded-2xl mb-4 shadow-lg p-2 transition-all"
+            style={{ width: `${settings.logoWidth}px`, height: `${settings.logoHeight}px` }}
+          >
             {settings.logoUrl ? (
               <img src={settings.logoUrl} alt="Logo do Sistema" className="max-w-full max-h-full object-contain" />
             ) : (
-              <Building2 className="w-12 h-12 text-primary" />
+              <Building2 className="w-1/2 h-1/2 text-primary" />
             )}
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">

@@ -265,7 +265,12 @@ export default function Dashboard() {
               <Card className="border-dashed">
                 <CardContent className="flex flex-col items-center justify-center py-12">
                   {settings.mascotUrl ? (
-                    <img src={settings.mascotUrl} alt="Mascote do Sistema" className="w-24 h-24 mb-4 object-contain" />
+                    <img
+                      src={settings.mascotUrl}
+                      alt="Mascote do Sistema"
+                      className="mb-4 object-contain transition-all"
+                      style={{ width: `${settings.mascotWidth}px`, height: `${settings.mascotHeight}px` }}
+                    />
                   ) : (
                     <Shield className="w-16 h-16 text-muted-foreground mb-4" />
                   )}

@@ -12,6 +12,10 @@ interface Settings {
   primaryColor: PrimaryColor;
   logoUrl: string | null;
   mascotUrl: string | null;
+  logoWidth: number;
+  logoHeight: number;
+  mascotWidth: number;
+  mascotHeight: number;
 }
 
 interface SettingsContextType {
@@ -21,6 +25,10 @@ interface SettingsContextType {
   setPrimaryColor: (color: PrimaryColor) => void;
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
+  setLogoWidth: (width: number) => void;
+  setLogoHeight: (height: number) => void;
+  setMascotWidth: (width: number) => void;
+  setMascotHeight: (height: number) => void;
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -40,6 +48,10 @@ const defaultSettings: Settings = {
   primaryColor: availableColors[0],
   logoUrl: null,
   mascotUrl: null,
+  logoWidth: 96,
+  logoHeight: 96,
+  mascotWidth: 96,
+  mascotHeight: 96,
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -86,6 +98,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, mascotUrl: url }));
   };
 
+  const setLogoWidth = (width: number) => {
+    setSettings(s => ({ ...s, logoWidth: width }));
+  };
+
+  const setLogoHeight = (height: number) => {
+    setSettings(s => ({ ...s, logoHeight: height }));
+  };
+
+  const setMascotWidth = (width: number) => {
+    setSettings(s => ({ ...s, mascotWidth: width }));
+  };
+
+  const setMascotHeight = (height: number) => {
+    setSettings(s => ({ ...s, mascotHeight: height }));
+  };
+
   return (
     <SettingsContext.Provider
       value={{
@@ -95,6 +123,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setPrimaryColor,
         setLogoUrl,
         setMascotUrl,
+        setLogoWidth,
+        setLogoHeight,
+        setMascotWidth,
+        setMascotHeight,
         theme,
         setTheme,
         availableColors,
