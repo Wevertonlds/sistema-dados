@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (savedUserJson) setUser(JSON.parse(savedUserJson));
 
-    // --- Seeding logic for first run ---
+    // --- Seeding and Migration logic for first run ---
     let storesData = getAllStoresFromStorage();
     if (storesData.length === 0) {
       storesData = INITIAL_STORES.map(store => ({
@@ -128,8 +128,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sonnerToast.info("Usuário Administrador Criado", {
         description: "Use o email 'ceo@farmacia.com' e qualquer senha para o primeiro login.",
       });
+    } else {
+      // --- Migration for existing users to enable chat ---
+      let needsUpdate = false;
+      const updatedUsers = usersData.map(u => {
+        if (u.canUseChat === undefined) {
+          needsUpdate = true;
+          return { ...u, canUseChat: true };
+        }
+        return u;
+      });
+
+      if (needsUpdate) {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers));
+        usersData = updatedUsers;
+      }
     }
-    // --- End Seeding logic ---
+    // --- End Seeding and Migration logic ---
 
     loadStores();
     loadRequests();
@@ -199,14 +214,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
       storeIds,
       canViewSystemLogs: false,
-      canUseChat: false, // Padrão: Chat desativado
+      canUseChat: true, // Padrão: Chat ATIVADO
     };
 
     if (position === "CEO") {
       newUser.needsApproval = false;
       newUser.canDeleteUsers = true;
       newUser.canViewSystemLogs = true;
-      newUser.canUseChat = true; // CEO tem chat por padrão
       // CEO gets all default permissions immediately
       newUser.approvedModules = hierarchy.defaultPermissions.reduce((acc, p) => {
         acc[p.module] = [p.level];
