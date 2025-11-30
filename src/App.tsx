@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
+import { ChatProvider } from "@/contexts/ChatContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -13,6 +14,7 @@ import AuditLog from "./pages/AuditLog";
 import Management from "./pages/Management";
 import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
+import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
 
@@ -22,20 +24,23 @@ const App = () => (
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <AuthProvider>
           <SettingsProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Login />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/audit-log" element={<AuditLog />} />
-                <Route path="/management" element={<Management />} />
-                <Route path="/store-management" element={<StoreManagement />} />
-                <Route path="/system-settings" element={<SystemSettings />} />
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
+            <ChatProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/" element={<Login />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/audit-log" element={<AuditLog />} />
+                  <Route path="/management" element={<Management />} />
+                  <Route path="/store-management" element={<StoreManagement />} />
+                  <Route path="/system-settings" element={<SystemSettings />} />
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+              <ChatWindow />
+            </ChatProvider>
           </SettingsProvider>
         </AuthProvider>
       </ThemeProvider>

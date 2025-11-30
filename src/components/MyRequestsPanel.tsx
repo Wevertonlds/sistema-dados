@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useChat } from "@/contexts/ChatContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +8,12 @@ import { format } from "date-fns";
 import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { User } from "@/types/auth";
+import { Button } from "@/components/ui/button";
+import { MessageSquare } from "lucide-react";
 
 export function MyRequestsPanel() {
   const { user, allRequests, allUsers } = useAuth();
+  const { openChat } = useChat();
 
   const myRequests = useMemo(() => {
     if (!user) return [];
@@ -51,6 +55,10 @@ export function MyRequestsPanel() {
       case "pending": return "Pendente";
       default: return status;
     }
+  };
+
+  const handleOpenChat = (approver: User) => {
+    openChat(approver.id, approver.fullName);
   };
 
   return (
@@ -97,20 +105,39 @@ export function MyRequestsPanel() {
                       </TableCell>
                       <TableCell>
                         {request.status === 'pending' && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="text-sm text-muted-foreground cursor-pointer">
-                                {request.pendingWith.length > 0 ? `Pendente com ${request.pendingWith[0].fullName}` : 'Aguardando aprovador'}
-                                {request.pendingWith.length > 1 && ` e +${request.pendingWith.length - 1}`}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Aprovação necessária por:</p>
-                              <ul className="list-disc pl-4">
-                                {request.pendingWith.map(approver => <li key={approver.id}>{approver.fullName} ({approver.position})</li>)}
-                              </ul>
-                            </TooltipContent>
-                          </Tooltip>
+                          <div className="flex items-center gap-2">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="text-sm text-muted-foreground cursor-pointer">
+                                  {request.pendingWith.length > 0 ? `Pendente com ${request.pendingWith[0].fullName}` : 'Aguardando aprovador'}
+                                  {request.pendingWith.length > 1 && ` e +${request.pendingWith.length - 1}`}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Aprovação necessária por:</p>
+                                <ul className="list-disc pl-4">
+                                  {request.pendingWith.map(approver => <li key={approver.id}>{approver.fullName} ({approver.position})</li>)}
+                                </ul>
+                              </TooltipContent>
+                            </Tooltip>
+                            {request.pendingWith.length > 0 && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            className="h-7 w-7 text-primary"
+                                            onClick={() => handleOpenChat(request.pendingWith[0])}
+                                        >
+                                            <MessageSquare className="w-4 h-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Iniciar Chat com {request.pendingWith[0].fullName}
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                          </div>
                         )}
                         {request.status === 'approved' && `Aprovado por ${request.approver?.fullName || 'N/A'}`}
                         {request.status === 'rejected' && `Rejeitado por ${request.approver?.fullName || 'N/A'}`}
