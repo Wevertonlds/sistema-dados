@@ -37,11 +37,6 @@ function getPresenceStatus(userId: string): PresenceStatus {
   return presenceMap[userId] || "offline";
 }
 
-function setPresenceStatus(userId: string, status: PresenceStatus) {
-  const presenceMap = JSON.parse(localStorage.getItem(PRESENCE_KEY) || "{}");
-  presenceMap[userId] = status;
-  localStorage.setItem(PRESENCE_KEY, JSON.stringify(presenceMap));
-}
 // ---------------------------
 
 export function ChatProvider({ children }: { children: ReactNode }) {
@@ -126,7 +121,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       senderName: user.fullName,
       text: text.trim(),
       timestamp: new Date().toISOString(),
-      read: true, // Sender always reads their own message
+      read: false, // A mensagem é não lida para o destinatário
     };
 
     const sessions = getChatSessionsFromStorage();
@@ -150,11 +145,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (!user) return 0;
     const sessions = getChatSessionsFromStorage();
     return sessions.reduce((total, session) => {
-      const unreadInSession = session.messages.filter(
-        msg => msg.senderId !== user.id && !msg.read
-      ).length;
-      return total + unreadInSession;
+      // Considera apenas sessões onde o usuário atual é um dos participantes
+      if (session.userId1 === user.id || session.userId2 === user.id) {
+        const unreadInSession = session.messages.filter(
+          msg => msg.senderId !== user.id && !msg.read
+        ).length;
+        return total + unreadInSession;
+      }
+      return total;
     }, 0);
+  // A dependência `refreshKey` força o recálculo quando necessário
   }, [user, refreshKey]);
 
   // Periodically refresh active session from storage to simulate real-time updates
@@ -164,22 +164,45 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const interval = setInterval(() => {
       const updatedSession = loadSession(activeChatSession.userId1, activeChatSession.userId2);
       if (updatedSession) {
-        // Check if there are new unread messages
         const currentMessages = activeChatSession.messages.length;
         const newMessages = updatedSession.messages.length;
 
         if (newMessages > currentMessages) {
-            // If chat is open, mark new messages as read immediately
             const sessionWithRead = markMessagesAsRead(updatedSession);
             setActiveChatSession(sessionWithRead);
         } else {
             setActiveChatSession(updatedSession);
         }
       }
-    }, 2000); // Refresh every 2 seconds
+    }, 2000);
 
     return () => clearInterval(interval);
   }, [activeChatSession, user, loadSession, markMessagesAsRead]);
+
+  // --- NOVO: Verificação global de notificações ---
+  useEffect(() => {
+    if (!user) return;
+
+    const notificationInterval = setInterval(() => {
+      const sessions = getChatSessionsFromStorage();
+      const currentUnread = sessions.reduce((total, session) => {
+        if (session.userId1 === user.id || session.userId2 === user.id) {
+          const unreadInSession = session.messages.filter(
+            msg => msg.senderId !== user.id && !msg.read
+          ).length;
+          return total + unreadInSession;
+        }
+        return total;
+      }, 0);
+
+      // Se a contagem de não lidos no storage for diferente da contagem em tela, força a atualização
+      if (currentUnread !== unreadCount) {
+        setRefreshKey(prev => prev + 1);
+      }
+    }, 3000); // Verifica a cada 3 segundos
+
+    return () => clearInterval(notificationInterval);
+  }, [user, unreadCount]);
 
 
   return (
