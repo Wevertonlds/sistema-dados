@@ -76,15 +76,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (savedUserJson) {
-      const userObject = JSON.parse(savedUserJson);
-      
-      // Simple migration for existing CEO user to grant notification permission
-      if (userObject.position === 'CEO' && typeof userObject.canViewSystemLogs === 'undefined') {
-        userObject.canViewSystemLogs = true;
-        
+      let userObject = JSON.parse(savedUserJson);
+      let needsUpdate = false;
+
+      // Migration for existing CEO user
+      if (userObject.position === 'CEO') {
+        // Grant notification permission if not set
+        if (typeof userObject.canViewSystemLogs === 'undefined') {
+          userObject.canViewSystemLogs = true;
+          needsUpdate = true;
+        }
+
+        // Grant all module permissions if not set
+        const hasModules = userObject.approvedModules && Object.keys(userObject.approvedModules).length > 0;
+        if (!hasModules) {
+          const allPermissions: PermissionLevel[] = ["read", "insert", "edit", "delete"];
+          userObject.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+            acc[key as ModuleKey] = allPermissions;
+            return acc;
+          }, {} as ApprovedModules);
+          userObject.needsApproval = false; // Ensure this is also set
+          needsUpdate = true;
+        }
+      }
+
+      if (needsUpdate) {
         // Update the user in the main users list as well
         const allUsersList = getAllUsersFromStorage();
-        const userIndex = allUsersList.findIndex(u => u.id === userObject.id);
+        const userIndex = allUsersList.findIndex((u: User) => u.id === userObject.id);
         if (userIndex !== -1) {
           allUsersList[userIndex] = userObject;
           localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(allUsersList));
