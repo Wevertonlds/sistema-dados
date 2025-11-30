@@ -91,6 +91,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (savedUserJson) setUser(JSON.parse(savedUserJson));
+
+    // --- Seeding logic for first run ---
+    let storesData = getAllStoresFromStorage();
+    if (storesData.length === 0) {
+      storesData = INITIAL_STORES.map(store => ({
+        ...store,
+        id: Math.random().toString(36).substr(2, 9),
+      }));
+      localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
+    }
+
+    let usersData = getAllUsersFromStorage();
+    if (usersData.length === 0) {
+      const hierarchy = getHierarchyByPosition("CEO");
+      const ceoUser: User = {
+        id: 'ceo-default-user',
+        email: 'ceo@farmacia.com',
+        fullName: 'Admin CEO',
+        position: 'CEO',
+        hierarchyLevel: hierarchy.level,
+        isActive: true,
+        needsApproval: false,
+        approvedModules: hierarchy.defaultPermissions.reduce((acc, p) => {
+          acc[p.module] = [p.level];
+          return acc;
+        }, {} as ApprovedModules),
+        createdAt: new Date().toISOString(),
+        storeIds: storesData.map(s => s.id),
+        canDeleteUsers: true,
+        canViewSystemLogs: true,
+        canUseChat: true,
+      };
+      usersData.push(ceoUser);
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
+      sonnerToast.info("Usuário Administrador Criado", {
+        description: "Use o email 'ceo@farmacia.com' e qualquer senha para o primeiro login.",
+      });
+    }
+    // --- End Seeding logic ---
+
     loadStores();
     loadRequests();
     loadUsers();
