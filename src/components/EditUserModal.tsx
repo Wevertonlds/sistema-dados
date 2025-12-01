@@ -162,7 +162,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl">
+      <DialogContent className="max-w-screen-2xl">
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
           <DialogDescription>
@@ -364,7 +364,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         </AlertDialog>
                                     </div>
                                     
-                                    <div className="flex flex-nowrap gap-4 pt-2 border-t">
+                                    <div className="flex flex-wrap gap-4 pt-2 border-t">
                                         {permissionDetails.levels.map(level => (
                                             <div key={level} className="flex items-center space-x-2 shrink-0">
                                                 <Checkbox
