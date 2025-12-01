@@ -20,11 +20,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+} from "@/components/ui/resizable";
 import { FolderPlus, Upload, MoreVertical, Trash2, Edit, Share2 } from "lucide-react";
 import { FileIcon } from "@/components/FileIcon";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
 import { DocItem } from "@/types/documentation";
+import { FolderTree } from "@/components/FolderTree";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -81,97 +87,106 @@ export default function Documentation() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link to="/documentation">Início</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              {folderPath.map((folder, index) => (
-                <React.Fragment key={folder.id}>
-                  <BreadcrumbSeparator />
+      <ResizablePanelGroup direction="horizontal" className="rounded-lg border flex-1">
+        <ResizablePanel defaultSize={25} minSize={20} className="bg-muted/40">
+          <FolderTree />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={75}>
+          <Card className="h-full border-0 shadow-none rounded-none">
+            <CardHeader>
+              <Breadcrumb>
+                <BreadcrumbList>
                   <BreadcrumbItem>
-                    {index === folderPath.length - 1 ? (
-                      <BreadcrumbPage>{folder.name}</BreadcrumbPage>
-                    ) : (
-                      <BreadcrumbLink asChild>
-                        <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
-                      </BreadcrumbLink>
-                    )}
+                    <BreadcrumbLink asChild>
+                      <Link to="/documentation">Início</Link>
+                    </BreadcrumbLink>
                   </BreadcrumbItem>
-                </React.Fragment>
-              ))}
-            </BreadcrumbList>
-          </Breadcrumb>
-          <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Proprietário</TableHead>
-                  <TableHead>Modificado em</TableHead>
-                  <TableHead>Tamanho</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[...folders, ...files].map(item => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-3">
-                        <FileIcon item={item} />
-                        {item.type === 'folder' ? (
-                          <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
-                            {item.name}
-                          </Link>
+                  {folderPath.map((folder, index) => (
+                    <React.Fragment key={folder.id}>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        {index === folderPath.length - 1 ? (
+                          <BreadcrumbPage>{folder.name}</BreadcrumbPage>
                         ) : (
-                          <span>{item.name}</span>
+                          <BreadcrumbLink asChild>
+                            <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
+                          </BreadcrumbLink>
                         )}
-                      </div>
-                    </TableCell>
-                    <TableCell>{findOwnerName(item.ownerId)}</TableCell>
-                    <TableCell>{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
-                    <TableCell>{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
-                            <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Edit className="w-4 h-4 mr-2" /> Renomear
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onClick={() => deleteItem(item.id)}>
-                            <Trash2 className="w-4 h-4 mr-2" /> Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {items.length === 0 && (
+                      </BreadcrumbItem>
+                    </React.Fragment>
+                  ))}
+                </BreadcrumbList>
+              </Breadcrumb>
+              <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center">
-                            Esta pasta está vazia.
-                        </TableCell>
+                      <TableHead>Nome</TableHead>
+                      <TableHead>Proprietário</TableHead>
+                      <TableHead>Modificado em</TableHead>
+                      <TableHead>Tamanho</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
                     </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {[...folders, ...files].map(item => (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-3">
+                            <FileIcon item={item} />
+                            {item.type === 'folder' ? (
+                              <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
+                                {item.name}
+                              </Link>
+                            ) : (
+                              <span>{item.name}</span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{findOwnerName(item.ownerId)}</TableCell>
+                        <TableCell>{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                        <TableCell>{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <MoreVertical className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
+                                <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                <Edit className="w-4 h-4 mr-2" /> Renomear
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-destructive" onClick={() => deleteItem(item.id)}>
+                                <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {items.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={5} className="h-24 text-center">
+                                Esta pasta está vazia.
+                            </TableCell>
+                        </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+
       <CreateFolderModal
         open={isCreateFolderModalOpen}
         onClose={() => setCreateFolderModalOpen(false)}
