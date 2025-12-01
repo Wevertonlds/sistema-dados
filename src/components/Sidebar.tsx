@@ -12,6 +12,7 @@ import {
   Settings,
   Shield,
   Store,
+  Folder,
 } from "lucide-react";
 
 const NavLink = ({ to, icon: Icon, children }: { to: string; icon: React.ElementType; children: React.ReactNode }) => {
@@ -40,6 +41,7 @@ export function Sidebar() {
 
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
   const canManageModules = user.canManageModules;
+  const canAccessDocumentation = user.approvedModules.documentation;
 
   return (
     <div className="hidden border-r bg-muted/40 md:block">
@@ -67,6 +69,11 @@ export function Sidebar() {
             <NavLink to="/dashboard" icon={Gauge}>
               Dashboard
             </NavLink>
+            {canAccessDocumentation && (
+              <NavLink to="/documentation" icon={Folder}>
+                Documentação
+              </NavLink>
+            )}
             {canManage && (
               <NavLink to="/management" icon={Settings}>
                 Gerenciamento

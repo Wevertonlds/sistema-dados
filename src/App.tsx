@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { ChatProvider } from "@/contexts/ChatContext";
+import { DocumentationProvider } from "@/contexts/DocumentationContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
@@ -16,6 +17,7 @@ import Management from "./pages/Management";
 import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
 import ModuleManagement from "./pages/ModuleManagement";
+import Documentation from "./pages/Documentation";
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -27,26 +29,29 @@ const App = () => (
         <AuthProvider>
           <SettingsProvider>
             <ChatProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<Login />} />
-                  
-                  {/* Rotas Protegidas com o novo Layout */}
-                  <Route element={<ProtectedLayout />}>
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/audit-log" element={<AuditLog />} />
-                    <Route path="/management" element={<Management />} />
-                    <Route path="/store-management" element={<StoreManagement />} />
-                    <Route path="/system-settings" element={<SystemSettings />} />
-                    <Route path="/module-management" element={<ModuleManagement />} />
-                  </Route>
+              <DocumentationProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                  <Routes>
+                    <Route path="/" element={<Login />} />
+                    
+                    {/* Rotas Protegidas com o novo Layout */}
+                    <Route element={<ProtectedLayout />}>
+                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/audit-log" element={<AuditLog />} />
+                      <Route path="/management" element={<Management />} />
+                      <Route path="/store-management" element={<StoreManagement />} />
+                      <Route path="/system-settings" element={<SystemSettings />} />
+                      <Route path="/module-management" element={<ModuleManagement />} />
+                      <Route path="/documentation" element={<Documentation />} />
+                    </Route>
 
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </BrowserRouter>
-              <ChatWindow />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </BrowserRouter>
+                <ChatWindow />
+              </DocumentationProvider>
             </ChatProvider>
           </SettingsProvider>
         </AuthProvider>

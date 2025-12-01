@@ -22,4 +22,10 @@ export const PERMISSIONS: Permission[] = [
     description: "Permite alterar cargos e status de outros usuários.",
     levels: ["VIEW", "EDIT", "FULL"],
   },
+  {
+    key: "manage_documents",
+    name: "Gerenciar Documentos",
+    description: "Permite criar, editar, excluir e gerenciar permissões de arquivos e pastas.",
+    levels: ["VIEW", "UPLOAD", "DOWNLOAD", "EDIT", "DELETE", "FULL"],
+  },
 ];

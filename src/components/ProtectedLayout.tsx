@@ -14,6 +14,7 @@ import {
   FileText,
   Cog,
   LogOut,
+  Folder,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ export function ProtectedLayout() {
 
   const canManage = user.hierarchyLevel <= 2;
   const canManageModules = user.canManageModules;
+  const canAccessDocumentation = user.approvedModules.documentation;
   const requestsToApprove = pendingRequests.filter(request => {
     const requester = allUsers.find(u => u.id === request.userId);
     if (!requester) return false;
@@ -105,6 +107,7 @@ export function ProtectedLayout() {
               </div>
               <nav className="grid gap-2 text-lg font-medium mt-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
+                {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
                 {canManageModules && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}

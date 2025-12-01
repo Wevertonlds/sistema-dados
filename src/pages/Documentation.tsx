@@ -1,0 +1,160 @@
+import { useState, useMemo } from "react";
+import { useSearchParams, Link } from "react-router-dom";
+import { useDocumentation } from "@/contexts/DocumentationContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FolderPlus, Upload, MoreVertical, Trash2, Edit } from "lucide-react";
+import { FileIcon } from "@/components/FileIcon";
+import { CreateFolderModal } from "@/components/CreateFolderModal";
+
+function formatBytes(bytes: number, decimals = 2) {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+}
+
+export default function Documentation() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { getItemsInFolder, getFolderPath, deleteItem } = useDocumentation();
+  const { allUsers } = useAuth();
+  const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
+
+  const currentFolderId = searchParams.get("folderId") || null;
+
+  const items = getItemsInFolder(currentFolderId);
+  const folderPath = getFolderPath(currentFolderId);
+  const currentFolder = currentFolderId ? folderPath[folderPath.length - 1] : null;
+
+  const folders = items.filter(item => item.type === 'folder');
+  const files = items.filter(item => item.type === 'file');
+
+  const findOwnerName = (ownerId: string) => {
+    return allUsers.find(u => u.id === ownerId)?.fullName || "Desconhecido";
+  };
+
+  return (
+    <>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Documentação</h1>
+          <p className="text-muted-foreground">Gerencie seus arquivos e pastas.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)}>
+            <FolderPlus className="w-4 h-4 mr-2" />
+            Nova Pasta
+          </Button>
+          <Button>
+            <Upload className="w-4 h-4 mr-2" />
+            Carregar Arquivo
+          </Button>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/documentation">Raiz</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              {folderPath.map((folder, index) => (
+                <BreadcrumbSeparator key={folder.id}>
+                  /
+                </BreadcrumbSeparator>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
+          <CardTitle className="mt-2">{currentFolder?.name || "Documentos"}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Proprietário</TableHead>
+                  <TableHead>Modificado em</TableHead>
+                  <TableHead>Tamanho</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...folders, ...files].map(item => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-3">
+                        <FileIcon item={item} />
+                        {item.type === 'folder' ? (
+                          <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <span>{item.name}</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>{findOwnerName(item.ownerId)}</TableCell>
+                    <TableCell>{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                    <TableCell>{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem>
+                            <Edit className="w-4 h-4 mr-2" /> Renomear
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onClick={() => deleteItem(item.id)}>
+                            <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {items.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                            Esta pasta está vazia.
+                        </TableCell>
+                    </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+      <CreateFolderModal
+        open={isCreateFolderModalOpen}
+        onClose={() => setCreateFolderModalOpen(false)}
+        parentId={currentFolderId}
+      />
+    </>
+  );
+}
