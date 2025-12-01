@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import { DocItem } from "@/types/documentation";
+import { DocItem, AccessControl } from "@/types/documentation";
 import { toast as sonnerToast } from "sonner";
 
 interface DocumentationContextType {
@@ -11,6 +11,7 @@ interface DocumentationContextType {
   createFolder: (name: string, parentId: string | null) => void;
   renameItem: (itemId: string, newName: string) => void;
   deleteItem: (itemId: string) => void;
+  updateAccess: (itemId: string, newAcl: AccessControl[]) => void;
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
@@ -36,6 +37,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           ownerId: "ceo-default-user",
+          accessControlList: [],
         };
         setItems([initialFolder]);
         localStorage.setItem(STORAGE_KEY, JSON.stringify([initialFolder]));
@@ -81,6 +83,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       ownerId: user.id,
+      accessControlList: [],
     };
     saveItems([...items, newFolder]);
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
@@ -115,6 +118,14 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     sonnerToast.warning("Item excluído com sucesso.");
   };
 
+  const updateAccess = (itemId: string, newAcl: AccessControl[]) => {
+    const updatedItems = items.map(item =>
+      item.id === itemId ? { ...item, accessControlList: newAcl, updatedAt: new Date().toISOString() } : item
+    );
+    saveItems(updatedItems);
+    sonnerToast.success("Permissões de acesso atualizadas.");
+  };
+
   return (
     <DocumentationContext.Provider
       value={{
@@ -125,6 +136,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         createFolder,
         renameItem,
         deleteItem,
+        updateAccess,
       }}
     >
       {children}

@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useDocumentation } from "@/contexts/DocumentationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Breadcrumb,
@@ -20,9 +20,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FolderPlus, Upload, MoreVertical, Trash2, Edit } from "lucide-react";
+import { FolderPlus, Upload, MoreVertical, Trash2, Edit, Share2 } from "lucide-react";
 import { FileIcon } from "@/components/FileIcon";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
+import { ManageAccessModal } from "@/components/ManageAccessModal";
+import { DocItem } from "@/types/documentation";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -34,10 +36,12 @@ function formatBytes(bytes: number, decimals = 2) {
 }
 
 export default function Documentation() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const { getItemsInFolder, getFolderPath, deleteItem } = useDocumentation();
   const { allUsers } = useAuth();
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
+  const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
 
   const currentFolderId = searchParams.get("folderId") || null;
 
@@ -51,6 +55,14 @@ export default function Documentation() {
   const findOwnerName = (ownerId: string) => {
     return allUsers.find(u => u.id === ownerId)?.fullName || "Desconhecido";
   };
+
+  const handleOpenAccessModal = (item: DocItem) => {
+    setSelectedItem(item);
+    setIsManageAccessModalOpen(true);
+  };
+
+  const pathForBreadcrumb = folderPath.slice(0, -1);
+  const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
 
   return (
     <>
@@ -80,14 +92,19 @@ export default function Documentation() {
                   <Link to="/documentation">Raiz</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              {folderPath.map((folder, index) => (
-                <BreadcrumbSeparator key={folder.id}>
-                  /
-                </BreadcrumbSeparator>
+              {pathForBreadcrumb.map((folder) => (
+                <React.Fragment key={folder.id}>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink asChild>
+                      <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                </React.Fragment>
               ))}
             </BreadcrumbList>
           </Breadcrumb>
-          <CardTitle className="mt-2">{currentFolder?.name || "Documentos"}</CardTitle>
+          <CardTitle className="mt-2">{currentFolderForTitle?.name || "Documentos"}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
@@ -127,6 +144,9 @@ export default function Documentation() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
+                          <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
+                            <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
+                          </DropdownMenuItem>
                           <DropdownMenuItem>
                             <Edit className="w-4 h-4 mr-2" /> Renomear
                           </DropdownMenuItem>
@@ -154,6 +174,11 @@ export default function Documentation() {
         open={isCreateFolderModalOpen}
         onClose={() => setCreateFolderModalOpen(false)}
         parentId={currentFolderId}
+      />
+      <ManageAccessModal
+        item={selectedItem}
+        open={isManageAccessModalOpen}
+        onClose={() => setIsManageAccessModalOpen(false)}
       />
     </>
   );
