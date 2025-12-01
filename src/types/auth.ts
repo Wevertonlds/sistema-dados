@@ -40,14 +40,29 @@ export interface User {
   canUseChat?: boolean;
   canManageModules?: boolean;
 
-  // Novos campos de RH
+  // Campos de RH expandidos
   phone?: string;
-  address?: string; // Simplificado por enquanto
+  address?: {
+    cep: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+  };
   hireDate?: string;
   department?: string;
   emergencyContact?: { name: string; phone: string };
-  personalFolderId?: string; // ID da pasta de documentos no sistema de documentação
+  personalFolderId?: string;
   employmentHistory?: HistoryEntry[];
+  salary?: number;
+  healthInfo?: {
+    hasChronicDisease: boolean;
+    diseaseDescription: string;
+    isPcd: boolean;
+    pcdDescription: string;
+  };
 }
 
 export interface AccessRequest {
