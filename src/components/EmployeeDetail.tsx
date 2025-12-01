@@ -2,9 +2,8 @@ import { User } from "@/types/auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { User as UserIcon, FileText, History } from "lucide-react";
 import { EmployeeProfileTab } from "./EmployeeProfileTab";
-// Placeholder for future components
-// import { EmployeeDocumentsTab } from "./EmployeeDocumentsTab";
-// import { EmployeeHistoryTab } from "./EmployeeHistoryTab";
+import { EmployeeDocumentsTab } from "./EmployeeDocumentsTab";
+import { EmployeeHistoryTab } from "./EmployeeHistoryTab";
 
 interface EmployeeDetailProps {
   employee: User;
@@ -19,11 +18,11 @@ export function EmployeeDetail({ employee }: EmployeeDetailProps) {
             <UserIcon className="w-4 h-4 mr-2" />
             Perfil
           </TabsTrigger>
-          <TabsTrigger value="documents" disabled>
+          <TabsTrigger value="documents">
             <FileText className="w-4 h-4 mr-2" />
             Documentos
           </TabsTrigger>
-          <TabsTrigger value="history" disabled>
+          <TabsTrigger value="history">
             <History className="w-4 h-4 mr-2" />
             Histórico Funcional
           </TabsTrigger>
@@ -32,12 +31,10 @@ export function EmployeeDetail({ employee }: EmployeeDetailProps) {
           <EmployeeProfileTab employee={employee} />
         </TabsContent>
         <TabsContent value="documents" className="flex-1 mt-6">
-          {/* Placeholder for EmployeeDocumentsTab */}
-          <p>Área de Documentos em construção.</p>
+          <EmployeeDocumentsTab employee={employee} />
         </TabsContent>
         <TabsContent value="history" className="flex-1 mt-6">
-          {/* Placeholder for EmployeeHistoryTab */}
-          <p>Área de Histórico Funcional em construção.</p>
+          <EmployeeHistoryTab employee={employee} />
         </TabsContent>
       </Tabs>
     </div>

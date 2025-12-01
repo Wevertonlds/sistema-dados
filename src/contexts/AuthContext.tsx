@@ -20,7 +20,7 @@ interface AuthContextType {
   approveRequest: (requestId: string, approvedModules: ApprovedModules) => void;
   rejectRequest: (requestId: string) => void;
   allUsers: User[];
-  updateUser: (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat' | 'canManageModules' | 'approvedModules'>>) => Promise<void>;
+  updateUser: (userId: string, data: Partial<User>) => Promise<void>;
   revokeModuleAccess: (userId: string, moduleKey: ModuleKey) => Promise<void>;
   updateModulePermissions: (userId: string, moduleKey: ModuleKey, permissions: string[]) => Promise<void>;
   deletionRequests: DeletionRequest[];
@@ -416,7 +416,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
   };
 
-  const updateUser = async (userId: string, data: Partial<Pick<User, 'position' | 'isActive' | 'canApproveUpToLevel' | 'canDeleteUsers' | 'canViewSystemLogs' | 'storeIds' | 'canUseChat' | 'canManageModules' | 'approvedModules'>>) => {
+  const updateUser = async (userId: string, data: Partial<User>) => {
     if (!user) return;
     const users = getAllUsersFromStorage();
     const userIndex = users.findIndex((u) => u.id === userId);
