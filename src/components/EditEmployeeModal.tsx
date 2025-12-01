@@ -104,7 +104,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl h-[90vh]">
+      <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Editar Perfil de {employee.fullName}</DialogTitle>
           <DialogDescription>
@@ -112,7 +112,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col h-full">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
             <ScrollArea className="flex-1 pr-6">
               <div className="space-y-6 py-4">
                 {/* Informações Pessoais e Profissionais */}
