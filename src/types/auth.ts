@@ -1,6 +1,7 @@
 import { Store } from "@/lib/stores";
 import { PermissionLevel, Permission } from "@/lib/permissions";
 import { ModuleKey, Module } from "@/lib/hierarchy";
+import { HistoryEntry } from "./hr";
 
 export type { ModuleKey };
 export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
@@ -19,7 +20,7 @@ export type ApprovedModules = Partial<Record<ModuleKey, PermissionLevel[]>>;
 
 export interface RequestedModule {
   moduleKey: ModuleKey;
-  permissionLevels: PermissionLevel[]; // Alterado de permissionLevel para permissionLevels
+  permissionLevels: PermissionLevel[];
 }
 
 export interface User {
@@ -38,6 +39,15 @@ export interface User {
   canViewSystemLogs?: boolean;
   canUseChat?: boolean;
   canManageModules?: boolean;
+
+  // Novos campos de RH
+  phone?: string;
+  address?: string; // Simplificado por enquanto
+  hireDate?: string;
+  department?: string;
+  emergencyContact?: { name: string; phone: string };
+  personalFolderId?: string; // ID da pasta de documentos no sistema de documentação
+  employmentHistory?: HistoryEntry[];
 }
 
 export interface AccessRequest {
