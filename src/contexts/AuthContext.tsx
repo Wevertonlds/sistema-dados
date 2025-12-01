@@ -12,6 +12,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
+  createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
@@ -244,6 +245,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     sonnerToast.success("Cadastro realizado!", {
       description: "Faça login para solicitar acesso aos módulos.",
+    });
+  };
+
+  const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => {
+    if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
+
+    const users = getAllUsersFromStorage();
+    if (users.some(u => u.email === data.email)) {
+      sonnerToast.error("Erro ao criar colaborador", { description: "Este email já está em uso." });
+      throw new Error("Email já cadastrado");
+    }
+
+    const hierarchy = getHierarchyByPosition(data.position);
+    const newEmployee: User = {
+      ...data,
+      id: Math.random().toString(36).substr(2, 9),
+      createdAt: new Date().toISOString(),
+      isActive: true,
+      needsApproval: true,
+      approvedModules: {},
+      hierarchyLevel: hierarchy.level,
+      canViewSystemLogs: false,
+      canUseChat: true,
+      canManageModules: false,
+    };
+
+    users.push(newEmployee);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    logAction(user, "CREATE_EMPLOYEE", { newEmployeeEmail: newEmployee.email, newEmployeePosition: newEmployee.position });
+    loadUsers();
+    sonnerToast.success("Colaborador criado com sucesso!", {
+      description: `${newEmployee.fullName} agora pode acessar o sistema com as credenciais fornecidas.`,
     });
   };
 
@@ -587,6 +620,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        createEmployee,
         requestAccess,
         updateProfile,
         pendingRequests,
