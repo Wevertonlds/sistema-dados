@@ -37,7 +37,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getItemsInFolder, getFolderPath, deleteItem } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem } = useDocumentation();
   const { allUsers } = useAuth();
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
@@ -45,9 +45,8 @@ export default function Documentation() {
 
   const currentFolderId = searchParams.get("folderId") || null;
 
-  const items = getItemsInFolder(currentFolderId);
+  const items = getAccessibleItemsForUserInFolder(currentFolderId);
   const folderPath = getFolderPath(currentFolderId);
-  const currentFolder = currentFolderId ? folderPath[folderPath.length - 1] : null;
 
   const folders = items.filter(item => item.type === 'folder');
   const files = items.filter(item => item.type === 'file');
@@ -61,7 +60,6 @@ export default function Documentation() {
     setIsManageAccessModalOpen(true);
   };
 
-  const pathForBreadcrumb = folderPath.slice(0, -1);
   const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
 
   return (
@@ -89,10 +87,10 @@ export default function Documentation() {
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/documentation">Raiz</Link>
+                  <Link to="/documentation">Meus Documentos</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              {pathForBreadcrumb.map((folder) => (
+              {folderPath.map((folder) => (
                 <React.Fragment key={folder.id}>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
@@ -104,7 +102,7 @@ export default function Documentation() {
               ))}
             </BreadcrumbList>
           </Breadcrumb>
-          <CardTitle className="mt-2">{currentFolderForTitle?.name || "Documentos"}</CardTitle>
+          <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">

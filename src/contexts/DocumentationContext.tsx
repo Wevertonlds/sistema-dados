@@ -2,16 +2,17 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import { useAuth } from "./AuthContext";
 import { DocItem, AccessControl } from "@/types/documentation";
 import { toast as sonnerToast } from "sonner";
+import { User } from "@/types/auth";
 
 interface DocumentationContextType {
   items: DocItem[];
   getItem: (id: string) => DocItem | undefined;
-  getItemsInFolder: (folderId: string | null) => DocItem[];
+  getAccessibleItemsForUserInFolder: (folderId: string | null) => DocItem[];
   getFolderPath: (itemId: string | null) => DocItem[];
   createFolder: (name: string, parentId: string | null) => void;
   renameItem: (itemId: string, newName: string) => void;
   deleteItem: (itemId: string) => void;
-  updateAccess: (itemId: string, newAcl: AccessControl[]) => void;
+  updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
@@ -19,7 +20,7 @@ const DocumentationContext = createContext<DocumentationContextType | undefined>
 const STORAGE_KEY = "documentation_items";
 
 export function DocumentationProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, allUsers, updateUser } = useAuth();
   const [items, setItems] = useState<DocItem[]>([]);
 
   useEffect(() => {
@@ -28,7 +29,6 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       if (savedItems) {
         setItems(JSON.parse(savedItems));
       } else {
-        // Seed with initial data if nothing is in storage
         const initialFolder: DocItem = {
           id: "root_folder_1",
           name: "Documentos da Empresa",
@@ -53,37 +53,60 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedItems));
   };
 
+  const hasAccess = useCallback((item: DocItem, userId: string): boolean => {
+    if (!userId) return false;
+    if (item.ownerId === userId) return true;
+    return item.accessControlList?.some(acl => acl.userId === userId) || false;
+  }, []);
+
+  const getAccessibleItemsForUserInFolder = useCallback((folderId: string | null): DocItem[] => {
+    if (!user) return [];
+
+    const accessibleItems = items.filter(item => hasAccess(item, user.id));
+    const accessibleItemIds = new Set(accessibleItems.map(i => i.id));
+
+    const itemsInFolder = accessibleItems.filter(item => {
+      // Item está diretamente na pasta atual
+      if (item.parentId === folderId) return true;
+      
+      // Condição de "raiz virtual": item está em outra pasta, mas a pasta pai não é acessível
+      if (folderId === null && item.parentId !== null && !accessibleItemIds.has(item.parentId)) {
+        return true;
+      }
+      
+      return false;
+    });
+
+    return itemsInFolder.sort((a, b) => a.name.localeCompare(b.name));
+  }, [items, user, hasAccess]);
+
   const getItem = useCallback((id: string) => items.find(item => item.id === id), [items]);
 
-  const getItemsInFolder = useCallback((folderId: string | null) => {
-    return items.filter(item => item.parentId === folderId).sort((a, b) => a.name.localeCompare(b.name));
-  }, [items]);
-
   const getFolderPath = useCallback((itemId: string | null): DocItem[] => {
-    if (!itemId) return [];
+    if (!itemId || !user) return [];
+    
     const path: DocItem[] = [];
     let currentItem = items.find(item => item.id === itemId);
+    
     while (currentItem) {
-      path.unshift(currentItem);
+      if (hasAccess(currentItem, user.id)) {
+        path.unshift(currentItem);
+      } else {
+        // Se o usuário não tem acesso a uma pasta pai, paramos o caminho aqui.
+        break;
+      }
       currentItem = items.find(item => item.id === currentItem?.parentId);
     }
     return path;
-  }, [items]);
+  }, [items, user, hasAccess]);
 
   const createFolder = (name: string, parentId: string | null) => {
-    if (!user) {
-      sonnerToast.error("Você precisa estar logado para criar uma pasta.");
-      return;
-    }
+    if (!user) return;
     const newFolder: DocItem = {
       id: Math.random().toString(36).substr(2, 9),
-      name,
-      type: "folder",
-      parentId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      ownerId: user.id,
-      accessControlList: [],
+      name, type: "folder", parentId,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      ownerId: user.id, accessControlList: [],
     };
     saveItems([...items, newFolder]);
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
@@ -98,31 +121,36 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteItem = (itemId: string) => {
-    // Recursive deletion for folders
     const itemsToDelete = new Set<string>([itemId]);
     const queue = [itemId];
-
     while (queue.length > 0) {
-      const currentId = queue.shift();
-      const children = items.filter(item => item.parentId === currentId);
-      for (const child of children) {
-        itemsToDelete.add(child.id);
-        if (child.type === 'folder') {
-          queue.push(child.id);
+      const currentId = queue.shift()!;
+      items.forEach(item => {
+        if (item.parentId === currentId) {
+          itemsToDelete.add(item.id);
+          if (item.type === 'folder') queue.push(item.id);
         }
-      }
+      });
     }
-
-    const updatedItems = items.filter(item => !itemsToDelete.has(item.id));
-    saveItems(updatedItems);
+    saveItems(items.filter(item => !itemsToDelete.has(item.id)));
     sonnerToast.warning("Item excluído com sucesso.");
   };
 
-  const updateAccess = (itemId: string, newAcl: AccessControl[]) => {
+  const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {
     const updatedItems = items.map(item =>
       item.id === itemId ? { ...item, accessControlList: newAcl, updatedAt: new Date().toISOString() } : item
     );
     saveItems(updatedItems);
+
+    // Lógica para conceder módulo automaticamente
+    for (const entry of newAcl) {
+      const targetUser = allUsers.find(u => u.id === entry.userId);
+      if (targetUser && !targetUser.approvedModules.documentation) {
+        const newApprovedModules = { ...targetUser.approvedModules, documentation: ['VIEW'] as const };
+        await updateUser(targetUser.id, { approvedModules: newApprovedModules });
+        sonnerToast.info(`Módulo de Documentação ativado para ${targetUser.fullName}.`);
+      }
+    }
     sonnerToast.success("Permissões de acesso atualizadas.");
   };
 
@@ -131,7 +159,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       value={{
         items,
         getItem,
-        getItemsInFolder,
+        getAccessibleItemsForUserInFolder,
         getFolderPath,
         createFolder,
         renameItem,
