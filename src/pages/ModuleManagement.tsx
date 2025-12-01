@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Package, Key, MoreVertical } from "lucide-react";
-import { MODULES } from "@/lib/hierarchy";
+import { MODULES, Module } from "@/lib/hierarchy";
 import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
 import {
   DropdownMenu,
@@ -13,6 +14,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { User } from "@/types/auth";
+import { SelectUserForPermissionsModal } from "@/components/SelectUserForPermissionsModal";
+import { EditUserModal } from "@/components/EditUserModal";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
@@ -27,6 +31,10 @@ const PERMISSION_LABELS: Record<PermissionLevel, string> = {
 export default function ModuleManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  const [isSelectUserModalOpen, setIsSelectUserModalOpen] = useState(false);
+  const [selectedUserForEditing, setSelectedUserForEditing] = useState<User | null>(null);
+  const [contextModule, setContextModule] = useState<Module | null>(null);
 
   if (!user?.canManageModules) {
     return (
@@ -46,9 +54,20 @@ export default function ModuleManagement() {
 
   const allModules = Object.values(MODULES);
 
-  const handleManagePermissions = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Impede que o clique na linha seja acionado
-    navigate("/management");
+  const handleManagePermissionsClick = (e: React.MouseEvent, module: Module) => {
+    e.stopPropagation();
+    setContextModule(module);
+    setIsSelectUserModalOpen(true);
+  };
+
+  const handleUserSelected = (userToEdit: User) => {
+    setIsSelectUserModalOpen(false);
+    setSelectedUserForEditing(userToEdit);
+  };
+
+  const handleCloseEditModal = () => {
+    setSelectedUserForEditing(null);
+    setContextModule(null);
   };
 
   return (
@@ -114,7 +133,7 @@ export default function ModuleManagement() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem onClick={handleManagePermissions}>
+                            <DropdownMenuItem onClick={(e) => handleManagePermissionsClick(e, module)}>
                               Gerenciar Permissões
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -128,6 +147,26 @@ export default function ModuleManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {contextModule && (
+        <SelectUserForPermissionsModal
+          open={isSelectUserModalOpen}
+          onClose={() => {
+            setIsSelectUserModalOpen(false);
+            setContextModule(null);
+          }}
+          onSelectUser={handleUserSelected}
+          moduleName={contextModule.name}
+        />
+      )}
+
+      {selectedUserForEditing && (
+        <EditUserModal
+          user={selectedUserForEditing}
+          open={!!selectedUserForEditing}
+          onClose={handleCloseEditModal}
+        />
+      )}
     </>
   );
 }
