@@ -87,16 +87,20 @@ export default function Documentation() {
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/documentation">Meus Documentos</Link>
+                  <Link to="/documentation">Início</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              {folderPath.map((folder) => (
+              {folderPath.map((folder, index) => (
                 <React.Fragment key={folder.id}>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink asChild>
-                      <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
-                    </BreadcrumbLink>
+                    {index === folderPath.length - 1 ? (
+                      <BreadcrumbPage>{folder.name}</BreadcrumbPage>
+                    ) : (
+                      <BreadcrumbLink asChild>
+                        <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
+                      </BreadcrumbLink>
+                    )}
                   </BreadcrumbItem>
                 </React.Fragment>
               ))}
