@@ -7,7 +7,7 @@ import { EmployeeDetail } from "@/components/EmployeeDetail";
 import { Shield } from "lucide-react";
 
 export default function HumanResources() {
-  const { allUsers } = useAuth();
+  const { allUsers, stores } = useAuth();
   const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null);
 
   return (
@@ -20,6 +20,7 @@ export default function HumanResources() {
         <ResizablePanel defaultSize={30} minSize={25}>
           <EmployeeList
             employees={allUsers}
+            stores={stores}
             selectedEmployee={selectedEmployee}
             onSelectEmployee={setSelectedEmployee}
           />
