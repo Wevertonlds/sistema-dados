@@ -104,7 +104,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[90vh]">
+      <DialogContent className="max-w-6xl h-[90vh]">
         <DialogHeader>
           <DialogTitle>Editar Perfil de {employee.fullName}</DialogTitle>
           <DialogDescription>
