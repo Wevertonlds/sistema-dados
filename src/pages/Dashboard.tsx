@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
-import { ModuleKey } from "@/types/auth";
+import { ModuleKey, PermissionLevel } from "@/types/auth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -37,19 +37,24 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, navigate, user]);
 
-  const approvedModuleKeys = useMemo(() => Object.keys(user?.approvedModules || {}) as ModuleKey[], [user]);
+  const modulesToShow = useMemo(() => {
+    if (user?.position === 'CEO') {
+      return Object.keys(MODULES) as ModuleKey[];
+    }
+    return Object.keys(user?.approvedModules || {}) as ModuleKey[];
+  }, [user]);
 
   const filteredModules = useMemo(() => {
     if (!searchTerm) {
-      return approvedModuleKeys;
+      return modulesToShow;
     }
-    return approvedModuleKeys.filter(key => {
+    return modulesToShow.filter(key => {
       const module = MODULES[key];
       if (!module) return false;
       return module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
              module.description.toLowerCase().includes(searchTerm.toLowerCase());
     });
-  }, [approvedModuleKeys, searchTerm]);
+  }, [modulesToShow, searchTerm]);
 
   const totalPages = Math.ceil(filteredModules.length / ITEMS_PER_PAGE);
 
@@ -62,7 +67,7 @@ export default function Dashboard() {
 
   if (!user) return null;
 
-  const hasApprovedModules = approvedModuleKeys.length > 0;
+  const hasVisibleModules = modulesToShow.length > 0;
 
   const userHierarchy = getHierarchyByPosition(user.position);
   const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
@@ -122,10 +127,10 @@ export default function Dashboard() {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">
-                Módulos Ativos
+                {user.position === 'CEO' ? "Catálogo de Módulos" : "Módulos Ativos"}
               </h2>
               <p className="text-muted-foreground">
-                Módulos e permissões que você pode acessar
+                {user.position === 'CEO' ? "Visão geral de todos os módulos do sistema." : "Módulos e permissões que você pode acessar"}
               </p>
             </div>
             <div className="relative w-full md:w-72">
@@ -142,13 +147,13 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {hasApprovedModules ? (
+          {hasVisibleModules ? (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {paginatedModules.map((moduleKey) => {
                   const module = MODULES[moduleKey];
                   if (!module) return null;
-                  const permissions = user.approvedModules[moduleKey] || [];
+                  const permissions = user.position === 'CEO' ? ['FULL'] as PermissionLevel[] : (user.approvedModules[moduleKey] || []);
                   
                   return (
                     <Card
