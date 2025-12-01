@@ -175,7 +175,12 @@ export default function Dashboard() {
                             {permissions.map(p => <Badge key={p} variant="secondary">{p}</Badge>)}
                           </div>
                         </div>
-                        <Button variant="outline" className="w-full mt-4" size="sm">
+                        <Button
+                          variant="outline"
+                          className="w-full mt-4"
+                          size="sm"
+                          onClick={() => navigate(`/${moduleKey}`)}
+                        >
                           Acessar Módulo
                         </Button>
                       </CardContent>
