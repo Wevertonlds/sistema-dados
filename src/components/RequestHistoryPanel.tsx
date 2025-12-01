@@ -29,6 +29,19 @@ export function RequestHistoryPanel() {
     }
   };
 
+  const getStatusLabel = (status: AccessRequest["status"]) => {
+    switch (status) {
+      case "approved":
+        return "Aprovada";
+      case "rejected":
+        return "Rejeitada";
+      case "pending":
+        return "Pendente";
+      default:
+        return status;
+    }
+  };
+
   return (
     <div className="rounded-md border overflow-x-auto">
       <Table>
@@ -47,7 +60,7 @@ export function RequestHistoryPanel() {
                 <TableCell className="whitespace-nowrap">{request.requester?.fullName || "Usuário não encontrado"}</TableCell>
                 <TableCell className="whitespace-nowrap">{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
                 <TableCell>
-                  <Badge variant={getStatusVariant(request.status)}>{request.status}</Badge>
+                  <Badge variant={getStatusVariant(request.status)}>{getStatusLabel(request.status)}</Badge>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{request.approver?.fullName || "N/A"}</TableCell>
               </TableRow>
