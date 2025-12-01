@@ -39,7 +39,8 @@ export function EmployeeList({ employees, stores, selectedEmployee, onSelectEmpl
   const filteredEmployees = useMemo(() => employees.filter(
     (e) =>
       e.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.position.toLowerCase().includes(searchTerm.toLowerCase())
+      e.position.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (e.department || "").toLowerCase().includes(searchTerm.toLowerCase())
   ), [employees, searchTerm]);
 
   const employeesByPosition = useMemo(() => {
@@ -66,13 +67,26 @@ export function EmployeeList({ employees, stores, selectedEmployee, onSelectEmpl
     return grouped;
   }, [filteredEmployees]);
 
+  const { employeesByDepartment, departmentNames } = useMemo(() => {
+    const grouped = new Map<string, User[]>();
+    filteredEmployees.forEach(emp => {
+      const department = emp.department || "Sem Departamento";
+      if (!grouped.has(department)) {
+        grouped.set(department, []);
+      }
+      grouped.get(department)!.push(emp);
+    });
+    const names = Array.from(grouped.keys()).sort();
+    return { employeesByDepartment: grouped, departmentNames: names };
+  }, [filteredEmployees]);
+
   return (
     <div className="flex flex-col h-full bg-muted/40">
       <div className="p-4 border-b">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nome ou cargo..."
+            placeholder="Buscar por nome, cargo, depto..."
             className="pl-8"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -81,10 +95,11 @@ export function EmployeeList({ employees, stores, selectedEmployee, onSelectEmpl
       </div>
       <Tabs defaultValue="all" className="flex-1 flex flex-col overflow-hidden">
         <div className="px-2 pt-2">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="all">Todos</TabsTrigger>
             <TabsTrigger value="position">Por Cargo</TabsTrigger>
             <TabsTrigger value="store">Por Loja</TabsTrigger>
+            <TabsTrigger value="department">Por Depto.</TabsTrigger>
           </TabsList>
         </div>
         <ScrollArea className="flex-1">
@@ -129,6 +144,29 @@ export function EmployeeList({ employees, stores, selectedEmployee, onSelectEmpl
                 return (
                   <AccordionItem value={store.id} key={store.id}>
                     <AccordionTrigger className="px-2 hover:no-underline">{store.name} ({emps.length})</AccordionTrigger>
+                    <AccordionContent className="pl-4">
+                      {emps.map(employee => (
+                        <EmployeeItem 
+                          key={employee.id}
+                          employee={employee}
+                          selectedEmployee={selectedEmployee}
+                          onSelectEmployee={onSelectEmployee}
+                        />
+                      ))}
+                    </AccordionContent>
+                  </AccordionItem>
+                );
+              })}
+            </Accordion>
+          </TabsContent>
+          <TabsContent value="department" className="mt-0">
+            <Accordion type="multiple" className="w-full p-2">
+              {departmentNames.map(department => {
+                const emps = employeesByDepartment.get(department);
+                if (!emps || emps.length === 0) return null;
+                return (
+                  <AccordionItem value={department} key={department}>
+                    <AccordionTrigger className="px-2 hover:no-underline">{department} ({emps.length})</AccordionTrigger>
                     <AccordionContent className="pl-4">
                       {emps.map(employee => (
                         <EmployeeItem 
