@@ -19,7 +19,7 @@ export type ApprovedModules = Partial<Record<ModuleKey, PermissionLevel[]>>;
 
 export interface RequestedModule {
   moduleKey: ModuleKey;
-  permissionLevel: PermissionLevel;
+  permissionLevels: PermissionLevel[]; // Alterado de permissionLevel para permissionLevels
 }
 
 export interface User {
@@ -37,7 +37,7 @@ export interface User {
   canDeleteUsers?: boolean;
   canViewSystemLogs?: boolean;
   canUseChat?: boolean;
-  canManageModules?: boolean; // NOVA PERMISSÃO
+  canManageModules?: boolean;
 }
 
 export interface AccessRequest {

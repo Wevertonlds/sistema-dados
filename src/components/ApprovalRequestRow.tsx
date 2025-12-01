@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccessRequest, User, ApprovedModules, PermissionLevel, ModuleKey } from "@/types/auth";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -9,9 +9,7 @@ import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-// Mapeamento de níveis de permissão para rótulos em Português
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
     INSERT: "Inserir",
@@ -29,12 +27,11 @@ interface ApprovalRequestRowProps {
 export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
   const { approveRequest, rejectRequest } = useAuth();
 
-  // Estado para armazenar as permissões que o aprovador *decide* conceder
   const [approvedModules, setApprovedModules] = useState<ApprovedModules>(() => {
     const map: ApprovedModules = {};
     request.requestedModules.forEach(req => {
-      // Inicialmente, concedemos apenas o nível solicitado
-      map[req.moduleKey] = [req.permissionLevel];
+      // Inicializa com todas as permissões que foram solicitadas
+      map[req.moduleKey] = req.permissionLevels;
     });
     return map;
   });
@@ -46,18 +43,15 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
 
       if (isChecked) {
         if (!currentLevels.includes(level)) {
-          // Adiciona a permissão e garante que o módulo esteja no mapa
           currentLevels = [...currentLevels, level].sort();
         }
       } else {
-        // Remove a permissão
         currentLevels = currentLevels.filter(l => l !== level);
       }
 
       if (currentLevels.length > 0) {
         newModules[moduleKey] = currentLevels;
       } else {
-        // Se nenhuma permissão for concedida para o módulo, remove o módulo do mapa de aprovação
         delete newModules[moduleKey];
       }
       return newModules;
@@ -65,7 +59,6 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
   };
 
   const handleApprove = () => {
-    // Aprovamos apenas os módulos que têm pelo menos uma permissão selecionada em approvedModules
     const finalApprovedModules: ApprovedModules = {};
     for (const key in approvedModules) {
         if (approvedModules[key as ModuleKey] && approvedModules[key as ModuleKey]!.length > 0) {

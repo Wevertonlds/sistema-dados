@@ -10,9 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
 import { RequestedModule, ModuleKey } from "@/types/auth";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-// Mapeamento de níveis de permissão para rótulos em Português
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
     INSERT: "Inserir",
@@ -25,7 +23,6 @@ const PERMISSION_LABELS: Record<PermissionLevel, string> = {
 
 export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, requestAccess } = useAuth();
-  // O estado agora armazena um array de PermissionLevel para cada ModuleKey
   const [selectedPermissions, setSelectedPermissions] = useState<Map<ModuleKey, PermissionLevel[]>>(new Map());
   const [justification, setJustification] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,8 +36,7 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
         .filter(([, levels]) => levels.length > 0)
         .map(([moduleKey, levels]) => ({
             moduleKey,
-            // Para a API, enviamos o nível mais alto solicitado (ou o primeiro, se houver múltiplos)
-            permissionLevel: levels[levels.length - 1] || "VIEW", 
+            permissionLevels: levels, // Corrigido para enviar o array completo
         }));
 
     if (requestedModulesForApi.length === 0) {
@@ -65,7 +61,7 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
 
       if (isChecked) {
         if (!currentLevels.includes(level)) {
-          currentLevels = [...currentLevels, level].sort(); // Adiciona e ordena
+          currentLevels = [...currentLevels, level].sort();
         }
       } else {
         currentLevels = currentLevels.filter(l => l !== level);
@@ -103,7 +99,6 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
                   const permissionKey = module.permissions[0]?.key;
                   const permission = PERMISSIONS.find(p => p.key === permissionKey);
                   const selectedLevels = selectedPermissions.get(module.key) || [];
-                  const isModuleSelected = selectedLevels.length > 0;
 
                   if (!permission) return null;
 
