@@ -106,7 +106,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
+      <DialogContent className="max-w-xs sm:max-w-lg md:max-w-3xl lg:max-w-6xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Editar Perfil de {employee.fullName}</DialogTitle>
           <DialogDescription>
@@ -122,7 +122,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Informações Gerais</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="fullName" render={({ field }) => (
-                      <FormItem className="lg:col-span-2">
+                      <FormItem className="md:col-span-2 lg:col-span-2">
                         <FormLabel>Nome Completa</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
@@ -169,7 +169,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
                 {/* Endereço */}
                 <section>
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Endereço</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="address.cep" render={({ field }) => (
                       <FormItem>
                         <FormLabel>CEP</FormLabel>
@@ -183,7 +183,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="address.street" render={({ field }) => (
-                      <FormItem className="md:col-span-3">
+                      <FormItem className="md:col-span-2 lg:col-span-3">
                         <FormLabel>Rua / Logradouro</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />

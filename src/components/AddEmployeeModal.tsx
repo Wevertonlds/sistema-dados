@@ -120,7 +120,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
+      <DialogContent className="max-w-xs sm:max-w-lg md:max-w-3xl lg:max-w-6xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Admitir Novo Colaborador</DialogTitle>
           <DialogDescription>
@@ -155,9 +155,9 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                 {/* Informações Profissionais */}
                 <section>
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Informações Profissionais</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="fullName" render={({ field }) => (
-                      <FormItem className="lg:col-span-2">
+                      <FormItem className="md:col-span-2 lg:col-span-2">
                         <FormLabel>Nome Completo</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
@@ -204,7 +204,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="storeIds" render={({ field }) => (
-                      <FormItem className="md:col-span-3 lg:col-span-4">
+                      <FormItem className="md:col-span-2 lg:col-span-4">
                         <FormLabel>Loja(s)</FormLabel>
                         <Popover open={openStoreSelector} onOpenChange={setOpenStoreSelector}>
                           <PopoverTrigger asChild>
@@ -247,7 +247,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                 {/* Endereço */}
                 <section>
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Endereço</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="address.cep" render={({ field }) => (
                       <FormItem>
                         <FormLabel>CEP</FormLabel>
@@ -261,7 +261,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="address.street" render={({ field }) => (
-                      <FormItem className="md:col-span-3">
+                      <FormItem className="md:col-span-2 lg:col-span-3">
                         <FormLabel>Rua / Logradouro</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />

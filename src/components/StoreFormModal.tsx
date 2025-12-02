@@ -69,7 +69,7 @@ export function StoreFormModal({ store, open, onClose }: StoreFormModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md md:max-w-3xl h-[90vh] flex flex-col">
+      <DialogContent className="max-w-xs sm:max-w-lg md:max-w-3xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{store ? "Editar Loja" : "Adicionar Nova Loja"}</DialogTitle>
           <DialogDescription>
