@@ -60,7 +60,7 @@ export function UserManagementPanel() {
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.position}</TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-1 min-w-[120px]">
+                    <div className="flex flex-wrap gap-1">
                       {userStores.map(storeName => <Badge key={storeName} variant="outline">{storeName}</Badge>)}
                     </div>
                   </TableCell>

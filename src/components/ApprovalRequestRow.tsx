@@ -80,7 +80,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
         <div className="text-sm text-muted-foreground hidden md:inline">{request.requester.email}</div>
       </TableCell>
       <TableCell className="hidden sm:table-cell whitespace-nowrap">{request.requester.position}</TableCell>
-      <TableCell className="min-w-[300px]">
+      <TableCell>
         <div className="flex flex-col gap-4">
           <p className="font-medium mb-2">Módulos e Permissões:</p>
           <div className="flex flex-col gap-3">
@@ -100,7 +100,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
                   
                   <div className="flex flex-wrap gap-4">
                     {permission.levels.map(level => (
-                        <div key={level} className="flex items-center space-x-2 shrink-0">
+                        <div key={level} className="flex items-center space-x-2">
                             <Checkbox
                                 id={`${request.id}-${req.moduleKey}-${level}`}
                                 checked={grantedLevels.includes(level)}
