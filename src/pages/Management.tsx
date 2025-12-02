@@ -52,7 +52,7 @@ export default function Management() {
                 Visualize todas as solicitações de acesso, incluindo as aprovadas e rejeitadas.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="min-w-0">
               <RequestHistoryPanel />
             </CardContent>
           </Card>
@@ -65,7 +65,7 @@ export default function Management() {
                 Edite cargos, status e permissões de todos os usuários do sistema.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="min-w-0">
               <UserManagementPanel />
             </CardContent>
           </Card>
@@ -79,7 +79,7 @@ export default function Management() {
                   Ative ou desative o acesso ao sistema de chat para usuários individuais.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-w-0">
                 <ChatManagementPanel />
               </CardContent>
             </Card>
@@ -94,7 +94,7 @@ export default function Management() {
                   Aprove ou rejeite as solicitações para excluir usuários permanentemente.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-w-0">
                 <DeletionRequestPanel />
               </CardContent>
             </Card>
@@ -106,7 +106,7 @@ export default function Management() {
                   Visualize todas as solicitações de exclusão, incluindo as concluídas e rejeitadas.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-w-0">
                 <DeletionRequestHistoryPanel />
               </CardContent>
             </Card>
@@ -121,7 +121,7 @@ export default function Management() {
                   Exclusões de usuários que foram aprovadas pelo CEO e aguardam sua confirmação final.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-w-0">
                 <ConfirmDeletionPanel />
               </CardContent>
             </Card>
@@ -133,7 +133,7 @@ export default function Management() {
                   Visualize todas as solicitações de exclusão que você iniciou.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-w-0">
                 <DeletionRequestHistoryPanel />
               </CardContent>
             </Card>
