@@ -41,8 +41,8 @@ export function ConfirmDeletionPanel() {
             requestsWithDetails.map(request => (
               <TableRow key={request.id}>
                 <TableCell>{request.targetUser?.fullName}</TableCell>
-                <TableCell className="whitespace-nowrap">{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
-                <TableCell className="text-right whitespace-nowrap">
+                <TableCell>{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                <TableCell className="text-right">
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button size="sm" className="gap-2">

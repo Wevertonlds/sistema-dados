@@ -56,7 +56,7 @@ export function UserManagementPanel() {
               const userStores = user.storeIds?.map(id => stores.find(s => s.id === id)?.name).filter(Boolean) || [];
               return (
                 <TableRow key={user.id}>
-                  <TableCell className="whitespace-nowrap">{user.fullName}</TableCell>
+                  <TableCell>{user.fullName}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.position}</TableCell>
                   <TableCell>

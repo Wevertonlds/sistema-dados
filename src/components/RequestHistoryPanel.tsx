@@ -57,12 +57,12 @@ export function RequestHistoryPanel() {
           {requestsWithDetails.length > 0 ? (
             requestsWithDetails.map(request => (
               <TableRow key={request.id}>
-                <TableCell className="whitespace-nowrap">{request.requester?.fullName || "Usuário não encontrado"}</TableCell>
-                <TableCell className="whitespace-nowrap">{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                <TableCell>{request.requester?.fullName || "Usuário não encontrado"}</TableCell>
+                <TableCell>{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
                 <TableCell>
                   <Badge variant={getStatusVariant(request.status)}>{getStatusLabel(request.status)}</Badge>
                 </TableCell>
-                <TableCell className="whitespace-nowrap">{request.approver?.fullName || "N/A"}</TableCell>
+                <TableCell>{request.approver?.fullName || "N/A"}</TableCell>
               </TableRow>
             ))
           ) : (

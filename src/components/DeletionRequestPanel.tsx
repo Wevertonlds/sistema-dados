@@ -33,8 +33,8 @@ export function DeletionRequestPanel() {
               <TableRow key={request.id}>
                 <TableCell>{request.targetUser?.fullName}</TableCell>
                 <TableCell>{request.requester?.fullName}</TableCell>
-                <TableCell className="whitespace-nowrap">{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
-                <TableCell className="text-right whitespace-nowrap">
+                <TableCell>{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                <TableCell className="text-right">
                   <div className="flex gap-2 justify-end">
                     <Button size="icon" variant="outline" className="text-success hover:text-success" onClick={() => approveUserDeletion(request.id)}>
                       <Check className="w-4 h-4" />

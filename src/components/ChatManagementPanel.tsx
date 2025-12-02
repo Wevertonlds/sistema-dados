@@ -31,7 +31,7 @@ export function ChatManagementPanel() {
           {usersToList.length > 0 ? (
             usersToList.map((user) => (
               <TableRow key={user.id}>
-                <TableCell className="whitespace-nowrap">{user.fullName}</TableCell>
+                <TableCell>{user.fullName}</TableCell>
                 <TableCell>{user.position}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end space-x-2">
