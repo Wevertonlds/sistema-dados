@@ -20,8 +20,6 @@ export default function SystemSettings() {
     setSystemName, 
     setLoginSubtitle, 
     setPrimaryColor, 
-    setSecondaryColor, 
-    setAccentColor, 
     setLoginBackgroundColor,
     theme, 
     setTheme, 
@@ -123,18 +121,6 @@ export default function SystemSettings() {
                     label="Cor de Fundo do Login" 
                     currentColor={settings.loginBackgroundColor} 
                     onSelectColor={setLoginBackgroundColor} 
-                  />
-                  
-                  <ColorSelector 
-                    label="Cor Secundária" 
-                    currentColor={settings.secondaryColor} 
-                    onSelectColor={setSecondaryColor} 
-                  />
-                  
-                  <ColorSelector 
-                    label="Cor de Destaque (Accent)" 
-                    currentColor={settings.accentColor} 
-                    onSelectColor={setAccentColor} 
                   />
               </div>
               

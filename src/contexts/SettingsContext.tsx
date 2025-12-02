@@ -11,9 +11,7 @@ interface Settings {
   systemName: string;
   loginSubtitle: string;
   primaryColor: PrimaryColor;
-  secondaryColor: PrimaryColor;
-  accentColor: PrimaryColor;
-  loginBackgroundColor: PrimaryColor; // NOVO
+  loginBackgroundColor: PrimaryColor;
   logoUrl: string | null;
   mascotUrl: string | null;
   logoWidth: number;
@@ -28,9 +26,7 @@ interface SettingsContextType {
   setSystemName: (name: string) => void;
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
-  setSecondaryColor: (color: PrimaryColor) => void;
-  setAccentColor: (color: PrimaryColor) => void;
-  setLoginBackgroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
+  setLoginBackgroundColor: (color: PrimaryColor) => void;
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
@@ -56,9 +52,7 @@ const defaultSettings: Settings = {
   systemName: "Sistema Corporativo",
   loginSubtitle: "Controle de Acesso Hierárquico",
   primaryColor: availableColors[0],
-  secondaryColor: availableColors[5],
-  accentColor: availableColors[0],
-  loginBackgroundColor: availableColors[0], // Padrão: Azul
+  loginBackgroundColor: availableColors[0],
   logoUrl: "/logo.png",
   mascotUrl: null,
   logoWidth: 200,
@@ -77,7 +71,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
-      const { quoteText, quoteAuthor, ...restSettings } = parsedSettings;
+      // Ensure we only keep valid keys and merge with defaults
+      const { secondaryColor, accentColor, ...restSettings } = parsedSettings;
       return { ...defaultSettings, ...restSettings };
     } catch (error) {
       return defaultSettings;
@@ -102,10 +97,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     // Aplica as cores dinamicamente
     document.documentElement.style.setProperty("--primary", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--ring", settings.primaryColor.hsl);
-    document.documentElement.style.setProperty("--secondary", settings.secondaryColor.hsl);
-    document.documentElement.style.setProperty("--accent", settings.accentColor.hsl);
-    document.documentElement.style.setProperty("--login-background", settings.loginBackgroundColor.hsl); // NOVO
-  }, [settings.primaryColor, settings.secondaryColor, settings.accentColor, settings.loginBackgroundColor]);
+    // Define secondary e accent para usar a cor primária como fallback/base
+    document.documentElement.style.setProperty("--secondary", settings.primaryColor.hsl);
+    document.documentElement.style.setProperty("--accent", settings.primaryColor.hsl);
+    document.documentElement.style.setProperty("--login-background", settings.loginBackgroundColor.hsl);
+  }, [settings.primaryColor, settings.loginBackgroundColor]);
 
   const setSystemName = (name: string) => {
     setSettings(s => ({ ...s, systemName: name }));
@@ -117,14 +113,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const setPrimaryColor = (color: PrimaryColor) => {
     setSettings(s => ({ ...s, primaryColor: color }));
-  };
-  
-  const setSecondaryColor = (color: PrimaryColor) => {
-    setSettings(s => ({ ...s, secondaryColor: color }));
-  };
-  
-  const setAccentColor = (color: PrimaryColor) => {
-    setSettings(s => ({ ...s, accentColor: color }));
   };
   
   const setLoginBackgroundColor = (color: PrimaryColor) => {
@@ -163,8 +151,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setSystemName,
         setLoginSubtitle,
         setPrimaryColor,
-        setSecondaryColor,
-        setAccentColor,
         setLoginBackgroundColor,
         setLogoUrl,
         setMascotUrl,
