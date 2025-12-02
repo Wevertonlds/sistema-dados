@@ -157,7 +157,7 @@ function StoreOverview() {
                             </TableCell>
                             <TableCell>{log.actorName}</TableCell>
                             <TableCell>
-                              <Badge variant="secondary">{log.action}</Badge>
+                              <Badge variant="default">{log.action}</Badge>
                             </TableCell>
                           </TableRow>
                         ))
@@ -177,7 +177,7 @@ function StoreOverview() {
                       <div key={log.id} className="p-2 border-b text-sm">
                         <div className="flex justify-between items-center">
                           <span className="font-medium">{log.actorName}</span>
-                          <Badge variant="secondary">{log.action}</Badge>
+                          <Badge variant="default">{log.action}</Badge>
                         </div>
                         <p className="text-muted-foreground text-xs mt-1">{format(new Date(log.timestamp), "dd/MM/yyyy HH:mm")}</p>
                       </div>
