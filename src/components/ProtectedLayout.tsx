@@ -54,6 +54,7 @@ export function ProtectedLayout() {
   const canManageModules = user.canManageModules;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
+  const canViewLogs = user.canViewSystemLogs; // Nova permissão
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -99,7 +100,7 @@ export function ProtectedLayout() {
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
                 {canManageModules && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
-                <MobileNavLink to="/audit-log" icon={FileText} onLinkClick={handleLinkClick}>Logs de Auditoria</MobileNavLink>
+                {canViewLogs && <MobileNavLink to="/audit-log" icon={FileText} onLinkClick={handleLinkClick}>Logs de Auditoria</MobileNavLink>}
                 {user.position === 'CEO' && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
               <div className="mt-auto border-t p-4 bg-muted/40">

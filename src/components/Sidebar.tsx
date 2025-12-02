@@ -44,6 +44,7 @@ export function Sidebar() {
   const canManageModules = user.canManageModules;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
+  const canViewLogs = user.canViewSystemLogs; // Nova permissão
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -99,9 +100,11 @@ export function Sidebar() {
                 Módulos
               </NavLink>
             )}
-            <NavLink to="/audit-log" icon={FileText}>
-              Logs de Auditoria
-            </NavLink>
+            {canViewLogs && (
+              <NavLink to="/audit-log" icon={FileText}>
+                Logs de Auditoria
+              </NavLink>
+            )}
             {user.position === 'CEO' && (
               <NavLink to="/system-settings" icon={Cog}>
                 Configurações
