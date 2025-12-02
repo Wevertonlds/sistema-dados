@@ -152,28 +152,23 @@ export default function Login() {
           </form>
         </Card>
 
-        {/* Botão de Suporte WhatsApp (Flutuante) */}
-        {settings.whatsappNumber && (
-            <a 
-                href={whatsappLink} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="absolute top-4 right-4 z-20"
-            >
-                <Button 
-                    variant="default" 
-                    size="icon" 
-                    className="rounded-full h-12 w-12 bg-green-500 hover:bg-green-600 shadow-lg"
-                    title="Suporte via WhatsApp"
-                >
-                    <MessageSquare className="w-6 h-6 text-white" />
-                </Button>
-            </a>
-        )}
-
         {/* Footer Right */}
         <div className="absolute bottom-4 text-white/80 text-xs text-center z-10">
-          {settings.systemName} © 2025 • Suporte 24h: (11) 99999-8888
+          <div className="flex items-center justify-center gap-1">
+            {settings.systemName} © 2025 • Suporte 24h:
+            {settings.whatsappNumber && (
+                <a 
+                    href={whatsappLink} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-white/80 hover:text-white transition-colors"
+                    title="Suporte via WhatsApp"
+                >
+                    <MessageSquare className="w-4 h-4 text-green-400" />
+                    {settings.whatsappNumber}
+                </a>
+            )}
+          </div>
         </div>
       </div>
     </div>
