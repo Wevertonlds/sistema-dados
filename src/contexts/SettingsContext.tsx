@@ -71,10 +71,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
-      // Ensure we only keep valid keys and merge with defaults
+      
+      // Remove chaves antigas (secondaryColor, accentColor) se existirem no localStorage
       const { secondaryColor, accentColor, ...restSettings } = parsedSettings;
+      
+      // Garante que o objeto final tenha a estrutura correta, mesclando com defaults
       return { ...defaultSettings, ...restSettings };
     } catch (error) {
+      console.error("Failed to load settings from storage, using defaults.", error);
       return defaultSettings;
     }
   });
@@ -98,8 +102,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty("--primary", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--ring", settings.primaryColor.hsl);
     // Define secondary e accent para usar a cor primária como fallback/base
-    document.documentElement.style.setProperty("--secondary", settings.primaryColor.hsl);
-    document.documentElement.style.setProperty("--accent", settings.primaryColor.hsl);
+    // Estes valores são definidos no CSS, mas garantimos que o contexto não os sobrescreva com valores inexistentes.
+    // O CSS base já define --secondary e --accent com valores fixos ou baseados em --primary.
     document.documentElement.style.setProperty("--login-background", settings.loginBackgroundColor.hsl);
   }, [settings.primaryColor, settings.loginBackgroundColor]);
 
