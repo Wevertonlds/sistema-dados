@@ -29,12 +29,6 @@ export default function Login() {
     }
   };
 
-  // Placeholder para 'Esqueceu a senha?'
-  const handleForgotPassword = (e: React.MouseEvent) => {
-    e.preventDefault();
-    alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
-  };
-  
   // Componente SVG para o logo central (adaptado do exemplo)
   const LogoSvg = () => (
     <svg className="w-48 h-48 md:w-64 md:h-64" viewBox="0 0 200 200">
@@ -128,24 +122,17 @@ export default function Login() {
             </CardContent>
             
             <CardFooter className="flex flex-col gap-2 pt-6 px-0">
-                <div className="flex justify-end w-full text-xs">
-                    <a 
-                      href="#" 
-                      onClick={handleForgotPassword} 
-                      className="text-primary hover:underline"
-                    >
-                      Esqueceu a senha?
-                    </a>
-                </div>
+                {/* Removendo o link 'Esqueceu a senha?' */}
                 
-                {/* Logo da Empresa abaixo do link de recuperação */}
+                {/* Logo da Empresa */}
                 <div className="mt-4 w-full flex justify-center">
                     {settings.logoUrl ? (
                         <img 
                             src={settings.logoUrl} 
                             alt="Logo da Empresa" 
                             className="object-contain"
-                            style={{ height: '60px', width: 'auto' }}
+                            // Aumentando o tamanho da logo para 80px de altura
+                            style={{ height: '80px', width: 'auto' }}
                         />
                     ) : (
                         <p className="text-sm text-muted-foreground">Logo da Empresa</p>
