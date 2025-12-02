@@ -34,6 +34,12 @@ export default function Login() {
     e.preventDefault();
     alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
   };
+  
+  // Placeholder para 'Criar Conta'
+  const handleRegister = (e: React.MouseEvent) => {
+    e.preventDefault();
+    navigate("/register");
+  };
 
   // Componente SVG para o logo central (adaptado do exemplo)
   const LogoSvg = () => (
@@ -128,7 +134,14 @@ export default function Login() {
             </CardContent>
             
             <CardFooter className="flex flex-col gap-2 pt-6 px-0">
-                <div className="text-xs text-muted-foreground w-full text-right">
+                <div className="flex justify-between w-full text-xs">
+                    <a 
+                      href="#" 
+                      onClick={handleRegister} 
+                      className="text-primary font-medium hover:underline"
+                    >
+                      Criar Conta
+                    </a>
                     <a 
                       href="#" 
                       onClick={handleForgotPassword} 
@@ -136,9 +149,6 @@ export default function Login() {
                     >
                       Esqueceu a senha?
                     </a>
-                </div>
-                <div className="demo-cred w-full mt-4 p-3 bg-primary/10 rounded-lg text-primary font-medium text-sm">
-                    Demo → usuário: <strong>ceo@farmacia.com</strong> | senha: <strong>qualquer coisa</strong>
                 </div>
             </CardFooter>
           </form>
