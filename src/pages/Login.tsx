@@ -2,11 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import { Building2, ShieldCheck } from "lucide-react";
+import { User as UserIcon, Lock, LogIn } from "lucide-react";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -30,90 +29,125 @@ export default function Login() {
     }
   };
 
-  // Função placeholder para 'Esqueceu a senha?'
+  // Placeholder para 'Esqueceu a senha?'
   const handleForgotPassword = (e: React.MouseEvent) => {
     e.preventDefault();
     alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
   };
 
+  // Componente SVG para o logo central (adaptado do exemplo)
+  const LogoSvg = () => (
+    <svg className="w-48 h-48 md:w-64 md:h-64" viewBox="0 0 200 200">
+      <rect x="90" y="30" width="20" height="140" rx="10" fill="currentColor" className="text-primary"/>
+      <rect x="30" y="90" width="140" height="20" rx="10" fill="currentColor" className="text-primary"/>
+      <circle cx="100" cy="100" r="48" fill="none" stroke="currentColor" strokeWidth="14" className="text-primary"/>
+      <circle cx="100" cy="100" r="28" fill="none" stroke="white" strokeWidth="7"/>
+    </svg>
+  );
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
-      <div className="w-full max-w-sm">
-        {/* Títulos no Topo */}
-        <div className="text-center mb-8">
-          <div className="flex justify-center items-center mb-4">
-            {settings.logoUrl ? (
-              <img 
-                src={settings.logoUrl} 
-                alt="Logo do Sistema" 
-                className="object-contain"
-                style={{ height: `${settings.logoHeight}px` }}
-              />
-            ) : (
-              <Building2 className="w-12 h-12 text-primary" />
-            )}
-          </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">
-            {settings.systemName}
+    <div className="container flex h-screen w-full flex-col md:flex-row">
+
+      {/* LADO ESQUERDO (Branding) */}
+      <div className="left-side flex flex-col justify-between bg-white relative flex-1 p-8 md:p-0">
+        
+        {/* Wave/Background effect (usando classes Tailwind para aproximação da forma) */}
+        <div className="hidden md:block absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[60%] [clip-path:ellipse(80%_100%_at_100%_50%)]"></div>
+
+        {/* Logo Center */}
+        <div className="flex flex-1 items-center justify-center relative z-10">
+          {settings.logoUrl ? (
+            <img 
+              src={settings.logoUrl} 
+              alt="Logo do Sistema" 
+              className="object-contain"
+              style={{ height: `${settings.logoHeight}px`, width: `${settings.logoWidth}px` }}
+            />
+          ) : (
+            <LogoSvg />
+          )}
+        </div>
+
+        {/* Footer Left (System Name/Subtitle) */}
+        <div className="relative z-10 p-4 text-center md:p-8">
+          <h1 className="text-4xl font-bold tracking-wider text-primary lg:text-5xl">
+            {settings.systemName.toUpperCase()}
           </h1>
-          <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
-            <ShieldCheck className="w-4 h-4" />
+          <p className="text-lg font-light text-foreground/80 mt-2">
             {settings.loginSubtitle}
           </p>
         </div>
+      </div>
 
-        {/* Card de Login */}
-        <Card className="shadow-2xl border-border/50 transition-all duration-300 hover:scale-[1.01] hover:shadow-primary/20">
+      {/* LADO DIREITO (Login Form) */}
+      <div className="right-side flex flex-col items-center justify-center flex-1 bg-primary relative p-4">
+        
+        <Card className="login-box w-full max-w-md p-8 md:p-12 rounded-2xl shadow-2xl z-10">
           <form onSubmit={handleLogin}>
-            <CardHeader className="pb-4">
-              <CardTitle className="text-2xl text-center">Acesso ao Sistema</CardTitle>
-              <CardDescription className="text-center">
-                Utilize as credenciais fornecidas pelo departamento de RH.
+            <CardHeader className="p-0 mb-8">
+              <CardTitle className="text-2xl text-foreground mb-1">Bem-vindo de volta!</CardTitle>
+              <CardDescription className="text-muted-foreground text-sm">
+                Entre com suas credenciais para acessar o sistema
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+            <CardContent className="space-y-6 p-0">
+              
+              {/* Input Group Email */}
+              <div className="input-group relative">
+                <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
                 <Input
                   id="email"
                   type="email"
-                  placeholder="seu@email.com"
+                  placeholder="Email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  // Estilos customizados para replicar o look do exemplo
+                  className="w-full py-7 pl-12 pr-4 border-2 border-border rounded-xl text-base focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Senha</Label>
+
+              {/* Input Group Password */}
+              <div className="input-group relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
                 <Input
                   id="password"
                   type="password"
-                  placeholder="••••••••"
+                  placeholder="Senha"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  // Estilos customizados para replicar o look do exemplo
+                  className="w-full py-7 pl-12 pr-4 border-2 border-border rounded-xl text-base focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"
                 />
               </div>
-            </CardContent>
-            <CardFooter className="flex flex-col gap-2 pt-0">
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Entrando..." : "Entrar"}
+
+              <Button type="submit" className="w-full py-7 text-lg font-semibold rounded-xl shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all" disabled={isLoading}>
+                {isLoading ? <><LogIn className="mr-2 h-5 w-5 animate-spin" /> ACESSANDO...</> : "ACESSAR O SISTEMA"}
               </Button>
-              <div className="flex justify-between items-center w-full mt-2">
-                <p className="text-xs text-muted-foreground">
-                  Em caso de problemas, contate o suporte de TI.
-                </p>
-                <a 
-                  href="#" 
-                  onClick={handleForgotPassword} 
-                  className="text-sm text-primary hover:underline"
-                >
-                  Esqueceu a senha?
-                </a>
-              </div>
+            </CardContent>
+            
+            <CardFooter className="flex flex-col gap-2 pt-6 px-0">
+                <div className="text-xs text-muted-foreground w-full text-right">
+                    <a 
+                      href="#" 
+                      onClick={handleForgotPassword} 
+                      className="text-primary hover:underline"
+                    >
+                      Esqueceu a senha?
+                    </a>
+                </div>
+                <div className="demo-cred w-full mt-4 p-3 bg-primary/10 rounded-lg text-primary font-medium text-sm">
+                    Demo → usuário: <strong>ceo@farmacia.com</strong> | senha: <strong>qualquer coisa</strong>
+                </div>
             </CardFooter>
           </form>
         </Card>
+
+        {/* Footer Right */}
+        <div className="absolute bottom-4 text-white/80 text-xs text-center z-10">
+          {settings.systemName} © 2025 • Suporte 24h: (11) 99999-8888
+        </div>
       </div>
     </div>
   );
