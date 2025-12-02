@@ -16,6 +16,8 @@ interface Settings {
   logoHeight: number;
   mascotWidth: number;
   mascotHeight: number;
+  quoteText: string; // NOVO CAMPO
+  quoteAuthor: string; // NOVO CAMPO
 }
 
 interface SettingsContextType {
@@ -29,6 +31,8 @@ interface SettingsContextType {
   setLogoHeight: (height: number) => void;
   setMascotWidth: (width: number) => void;
   setMascotHeight: (height: number) => void;
+  setQuoteText: (text: string) => void; // NOVA FUNÇÃO
+  setQuoteAuthor: (author: string) => void; // NOVA FUNÇÃO
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -52,6 +56,8 @@ const defaultSettings: Settings = {
   logoHeight: 100,
   mascotWidth: 96,
   mascotHeight: 96,
+  quoteText: "O sucesso é a soma de pequenos esforços repetidos dia após dia.", // VALOR PADRÃO
+  quoteAuthor: "Robert Collier", // VALOR PADRÃO
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -115,6 +121,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setMascotHeight = (height: number) => {
     setSettings(s => ({ ...s, mascotHeight: height }));
   };
+  
+  const setQuoteText = (text: string) => {
+    setSettings(s => ({ ...s, quoteText: text }));
+  };
+
+  const setQuoteAuthor = (author: string) => {
+    setSettings(s => ({ ...s, quoteAuthor: author }));
+  };
 
   return (
     <SettingsContext.Provider
@@ -129,6 +143,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLogoHeight,
         setMascotWidth,
         setMascotHeight,
+        setQuoteText,
+        setQuoteAuthor,
         theme,
         setTheme,
         availableColors,

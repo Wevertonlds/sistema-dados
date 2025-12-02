@@ -58,10 +58,10 @@ export default function Login() {
         <div className="flex flex-1 items-center justify-center relative z-10 p-8">
           <div className="text-center max-w-sm">
             <h2 className="text-3xl font-extrabold text-primary mb-4">
-              "O sucesso é a soma de pequenos esforços repetidos dia após dia."
+              "{settings.quoteText}"
             </h2>
             <p className="text-lg text-foreground/70 italic">
-              — Robert Collier
+              — {settings.quoteAuthor}
             </p>
           </div>
         </div>
@@ -90,7 +90,6 @@ export default function Login() {
                           src={settings.logoUrl} 
                           alt="Logo do Sistema" 
                           className="object-contain"
-                          // Aumentando a altura para 120px
                           style={{ height: '120px', width: 'auto' }}
                       />
                   ) : (
