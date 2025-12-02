@@ -46,7 +46,7 @@ export function Sidebar() {
   const canAccessHR = user.approvedModules.hr;
 
   return (
-    <div className="hidden border-r bg-background md:block">
+    <div className="hidden md:block border-r bg-background md:w-[220px] lg:w-[280px] shrink-0">
       <div className="flex h-full max-h-screen flex-col gap-2">
         {/* Header do Perfil com fundo sutil */}
         <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6 bg-muted/40">

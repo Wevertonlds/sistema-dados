@@ -62,9 +62,9 @@ export function ProtectedLayout() {
   const totalPendingCount = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+    <div className="flex min-h-screen w-full">
       <Sidebar />
-      <div className="flex flex-col">
+      <div className="flex flex-col flex-1">
         <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:h-[60px] lg:px-6">
           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger asChild>
