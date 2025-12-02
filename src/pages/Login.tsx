@@ -35,64 +35,54 @@ export default function Login() {
     alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
   };
   
-  // Componente SVG para o logo central (fallback)
-  const LogoSvg = () => (
-    <svg className="w-48 h-48 md:w-64 md:h-64" viewBox="0 0 200 200">
-      <rect x="90" y="30" width="20" height="140" rx="10" fill="currentColor" className="text-primary"/>
-      <rect x="30" y="90" width="140" height="20" rx="10" fill="currentColor" className="text-primary"/>
-      <circle cx="100" cy="100" r="48" fill="none" stroke="currentColor" strokeWidth="14" className="text-primary"/>
-      <circle cx="100" cy="100" r="28" fill="none" stroke="white" strokeWidth="7"/>
-    </svg>
-  );
-  
   const whatsappLink = `https://wa.me/${settings.whatsappNumber}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20para%20acessar%20o%20sistema%20${settings.systemName}.`;
 
   return (
     <div className="container flex h-screen w-full flex-col md:flex-row p-0 max-w-full">
 
-      {/* LADO ESQUERDO (Branding/Motivacional) */}
-      <div className="left-side flex flex-col justify-between bg-white relative flex-1 p-8 md:p-0">
+      {/* LADO ESQUERDO (Branding/Motivacional) - Oculto em telas pequenas, 1/2 em telas médias+ */}
+      <div className="left-side hidden md:flex flex-col justify-between bg-white relative flex-1 p-8 lg:p-16 xl:p-24">
         
         {/* Wave/Background effect */}
-        <div className="hidden md:block absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[60%] [clip-path:ellipse(80%_100%_at_100%_50%)]"></div>
+        <div className="absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[60%] [clip-path:ellipse(80%_100%_at_100%_50%)]"></div>
 
         {/* Mensagem Motivacional */}
-        <div className="flex flex-1 items-center justify-center relative z-10 p-8">
+        <div className="flex flex-1 items-center justify-center relative z-10 p-4">
           <div className="text-center max-w-sm">
-            <h2 className="text-3xl font-extrabold mb-4 bg-quote-text-gradient bg-clip-text text-transparent">
+            <h2 className="text-2xl lg:text-3xl font-extrabold mb-4 bg-quote-text-gradient bg-clip-text text-transparent">
               "{dailyQuote.quote}"
             </h2>
-            <p className="text-lg text-foreground/70 italic">
+            <p className="text-base lg:text-lg text-foreground/70 italic">
               — {dailyQuote.author}
             </p>
           </div>
         </div>
 
         {/* Footer Left (System Name/Subtitle) */}
-        <div className="relative z-10 p-4 text-center md:p-8">
-          <h1 className="text-4xl font-bold tracking-wider bg-system-name-gradient bg-clip-text text-transparent lg:text-5xl">
+        <div className="relative z-10 p-4 text-center">
+          <h1 className="text-3xl lg:text-4xl font-bold tracking-wider bg-system-name-gradient bg-clip-text text-transparent">
             {settings.systemName.toUpperCase()}
           </h1>
-          <p className="text-lg font-light text-foreground/80 mt-2">
+          <p className="text-base font-light text-foreground/80 mt-2">
             {settings.loginSubtitle}
           </p>
         </div>
       </div>
 
-      {/* LADO DIREITO (Login Form) */}
-      <div className="right-side flex flex-col items-center justify-center flex-1 bg-login-gradient relative p-4">
+      {/* LADO DIREITO (Login Form) - Ocupa 100% em telas pequenas, 1/2 em telas médias+ */}
+      <div className="right-side flex flex-col items-center justify-center flex-1 bg-login-gradient relative p-4 sm:p-8">
         
-        <Card className="login-box w-full max-w-md p-8 md:p-12 rounded-2xl shadow-2xl z-10">
+        <Card className="login-box w-full max-w-sm sm:max-w-md p-6 sm:p-8 md:p-12 rounded-2xl shadow-2xl z-10">
           <form onSubmit={handleLogin}>
             <CardHeader className="p-0 mb-8 text-center">
-              {/* Logo da Empresa no topo do formulário (Aumentada) */}
+              {/* Logo da Empresa no topo do formulário */}
               <div className="w-full flex justify-center mb-6">
                   {settings.logoUrl ? (
                       <img 
                           src={settings.logoUrl} 
                           alt="Logo do Sistema" 
                           className="object-contain"
-                          style={{ height: '120px', width: 'auto' }}
+                          style={{ height: '100px', width: 'auto' }}
                       />
                   ) : (
                       <p className="text-sm text-muted-foreground">Logo do Sistema</p>
@@ -153,8 +143,8 @@ export default function Login() {
         </Card>
 
         {/* Footer Right */}
-        <div className="absolute bottom-4 text-white/80 text-xs text-center z-10">
-          <div className="flex items-center justify-center gap-1">
+        <div className="absolute bottom-4 text-white/80 text-xs text-center z-10 px-4">
+          <div className="flex items-center justify-center gap-1 flex-wrap">
             {settings.systemName} © 2025 • Suporte 24h:
             {settings.whatsappNumber && (
                 <a 
