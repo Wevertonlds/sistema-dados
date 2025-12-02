@@ -78,7 +78,7 @@ export default function Login() {
       </div>
 
       {/* LADO DIREITO (Login Form) */}
-      <div className="right-side flex flex-col items-center justify-center flex-1 bg-primary relative p-4">
+      <div className="right-side flex flex-col items-center justify-center flex-1 bg-login-background relative p-4">
         
         <Card className="login-box w-full max-w-md p-8 md:p-12 rounded-2xl shadow-2xl z-10">
           <form onSubmit={handleLogin}>

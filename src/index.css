@@ -53,6 +53,9 @@ All colors MUST be HSL.
     --sidebar-border: 215 20% 30%;
     --sidebar-ring: 215 85% 55%;
 
+    /* Login Specific */
+    --login-background: 215 85% 45%;
+
     /* Gradient Variables */
     --gradient-start: var(--primary);
     --gradient-end: var(--accent);
@@ -94,6 +97,9 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Login Specific */
+    --login-background: 210 40% 98%;
 
     /* Gradient Variables */
     --gradient-start: var(--primary);

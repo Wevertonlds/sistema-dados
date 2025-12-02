@@ -22,6 +22,7 @@ export default function SystemSettings() {
     setPrimaryColor, 
     setSecondaryColor, 
     setAccentColor, 
+    setLoginBackgroundColor,
     theme, 
     setTheme, 
     availableColors, 
@@ -113,9 +114,15 @@ export default function SystemSettings() {
                   </div>
                   
                   <ColorSelector 
-                    label="Cor Primária" 
+                    label="Cor Primária (Geral do Sistema)" 
                     currentColor={settings.primaryColor} 
                     onSelectColor={setPrimaryColor} 
+                  />
+                  
+                  <ColorSelector 
+                    label="Cor de Fundo do Login" 
+                    currentColor={settings.loginBackgroundColor} 
+                    onSelectColor={setLoginBackgroundColor} 
                   />
                   
                   <ColorSelector 
@@ -193,7 +200,7 @@ export default function SystemSettings() {
 
             <h3 className="text-lg font-semibold">Frase Motivacional (Versículo Diário)</h3>
             <p className="text-sm text-muted-foreground">
-                O sistema agora exibe um versículo bíblico motivacional diferente a cada dia, selecionado automaticamente.
+                O sistema exibe um versículo bíblico motivacional diferente a cada dia, selecionado automaticamente.
             </p>
           </div>
 

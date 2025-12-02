@@ -65,6 +65,8 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        // NOVO CAMPO DE COR
+        'login-background': "hsl(var(--login-background))",
       },
       borderRadius: {
         lg: "var(--radius)",

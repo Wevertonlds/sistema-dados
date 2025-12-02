@@ -13,6 +13,7 @@ interface Settings {
   primaryColor: PrimaryColor;
   secondaryColor: PrimaryColor;
   accentColor: PrimaryColor;
+  loginBackgroundColor: PrimaryColor; // NOVO
   logoUrl: string | null;
   mascotUrl: string | null;
   logoWidth: number;
@@ -23,12 +24,13 @@ interface Settings {
 
 interface SettingsContextType {
   settings: Settings;
-  dailyQuote: Quote; // NOVO CAMPO
+  dailyQuote: Quote;
   setSystemName: (name: string) => void;
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
   setSecondaryColor: (color: PrimaryColor) => void;
   setAccentColor: (color: PrimaryColor) => void;
+  setLoginBackgroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
@@ -56,6 +58,7 @@ const defaultSettings: Settings = {
   primaryColor: availableColors[0],
   secondaryColor: availableColors[5],
   accentColor: availableColors[0],
+  loginBackgroundColor: availableColors[0], // Padrão: Azul
   logoUrl: "/logo.png",
   mascotUrl: null,
   logoWidth: 200,
@@ -74,7 +77,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
-      // Remove quoteText and quoteAuthor from saved settings if they exist
       const { quoteText, quoteAuthor, ...restSettings } = parsedSettings;
       return { ...defaultSettings, ...restSettings };
     } catch (error) {
@@ -84,7 +86,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   
   const [dailyQuote, setDailyQuote] = useState<Quote>(getDailyQuote);
 
-  // Atualiza a citação diária a cada 1 hora para garantir que mude no dia seguinte
   useEffect(() => {
     const interval = setInterval(() => {
       setDailyQuote(getDailyQuote());
@@ -103,7 +104,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty("--ring", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--secondary", settings.secondaryColor.hsl);
     document.documentElement.style.setProperty("--accent", settings.accentColor.hsl);
-  }, [settings.primaryColor, settings.secondaryColor, settings.accentColor]);
+    document.documentElement.style.setProperty("--login-background", settings.loginBackgroundColor.hsl); // NOVO
+  }, [settings.primaryColor, settings.secondaryColor, settings.accentColor, settings.loginBackgroundColor]);
 
   const setSystemName = (name: string) => {
     setSettings(s => ({ ...s, systemName: name }));
@@ -123,6 +125,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   
   const setAccentColor = (color: PrimaryColor) => {
     setSettings(s => ({ ...s, accentColor: color }));
+  };
+  
+  const setLoginBackgroundColor = (color: PrimaryColor) => {
+    setSettings(s => ({ ...s, loginBackgroundColor: color }));
   };
 
   const setLogoUrl = (url: string | null) => {
@@ -159,6 +165,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setPrimaryColor,
         setSecondaryColor,
         setAccentColor,
+        setLoginBackgroundColor,
         setLogoUrl,
         setMascotUrl,
         setLogoWidth,
