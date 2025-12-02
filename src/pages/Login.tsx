@@ -32,22 +32,26 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div
-            className="inline-flex items-center justify-center mb-4 transition-all"
-            style={{ width: `${settings.logoWidth}px`, height: `${settings.logoHeight}px` }}
-          >
+          {/* Logo/Mascote Area */}
+          <div className="flex justify-center items-center mb-4">
             {settings.logoUrl ? (
-              <img src={settings.logoUrl} alt="Logo do Sistema" className="max-w-full max-h-full object-contain" />
+              <img 
+                src={settings.logoUrl} 
+                alt="Logo do Sistema" 
+                className="object-contain"
+                style={{ height: `${settings.logoHeight}px` }}
+              />
             ) : (
-              <Building2 className="w-1/2 h-1/2 text-primary" />
+              <Building2 className="w-12 h-12 text-primary" />
             )}
           </div>
+          
           <h1 className="text-3xl font-bold text-foreground mb-2">
             {settings.systemName}
           </h1>
-          <p className="text-muted-foreground flex items-center justify-center gap-2">
+          <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
             <ShieldCheck className="w-4 h-4" />
             {settings.loginSubtitle}
           </p>
@@ -55,8 +59,8 @@ export default function Login() {
 
         <Card className="shadow-xl border-border/50">
           <form onSubmit={handleLogin}>
-            <CardHeader>
-              <CardTitle>Acesso ao Sistema</CardTitle>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-2xl">Acesso ao Sistema</CardTitle>
               <CardDescription>
                 Utilize as credenciais fornecidas pelo departamento de RH.
               </CardDescription>
@@ -85,11 +89,11 @@ export default function Login() {
                 />
               </div>
             </CardContent>
-            <CardFooter className="flex flex-col gap-4">
+            <CardFooter className="flex flex-col gap-4 pt-0">
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Entrando..." : "Entrar"}
               </Button>
-              <p className="text-sm text-muted-foreground text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 Em caso de problemas, contate o suporte de TI.
               </p>
             </CardFooter>
