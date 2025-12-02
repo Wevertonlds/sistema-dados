@@ -116,84 +116,98 @@ export default function SystemSettings() {
         </CardHeader>
         <CardContent className="space-y-8">
           {/* Appearance Settings */}
-          <div className="space-y-4">
+          <div className="space-y-6">
             <h3 className="text-lg font-semibold">Aparência</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              
-              {/* Coluna 1: Tema e Cor Primária */}
-              <div className="space-y-4">
-                  <div className="space-y-2">
-                      <Label>Tema</Label>
-                      <div className="flex gap-2">
-                      <Button variant={theme === 'light' ? 'default' : 'outline'} onClick={() => setTheme('light')} className="gap-2">
-                          <Sun className="w-4 h-4" /> Claro
-                      </Button>
-                      <Button variant={theme === 'dark' ? 'default' : 'outline'} onClick={() => setTheme('dark')} className="gap-2">
-                          <Moon className="w-4 h-4" /> Escuro
-                      </Button>
-                      </div>
-                  </div>
-                  
-                  <ColorSelector 
+            
+            {/* LINHA 1: Tema e Cor Primária */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label>Tema</Label>
+                        <div className="flex gap-2">
+                        <Button variant={theme === 'light' ? 'default' : 'outline'} onClick={() => setTheme('light')} className="gap-2">
+                            <Sun className="w-4 h-4" /> Claro
+                        </Button>
+                        <Button variant={theme === 'dark' ? 'default' : 'outline'} onClick={() => setTheme('dark')} className="gap-2">
+                            <Moon className="w-4 h-4" /> Escuro
+                        </Button>
+                        </div>
+                    </div>
+                </div>
+                <ColorSelector 
                     label="Cor Primária (Geral do Sistema)" 
                     currentColor={settings.primaryColor} 
                     onSelectColor={setPrimaryColor} 
-                  />
-              </div>
-              
-              {/* Coluna 2: Gradientes */}
-              <div className="space-y-4">
-                  <GradientSelector
-                    label="Gradiente de Fundo do Login"
-                    startColor={settings.loginBackgroundGradient.startColor}
-                    endColor={settings.loginBackgroundGradient.endColor}
-                    availableColors={availableColors}
-                    onGradientChange={handleBackgroundGradientChange}
-                  />
-                  
-                  <GradientSelector
-                    label="Gradiente do Texto da Citação"
-                    startColor={settings.quoteTextColorGradient.startColor}
-                    endColor={settings.quoteTextColorGradient.endColor}
-                    availableColors={availableColors}
-                    onGradientChange={handleQuoteTextGradientChange}
-                  />
-                  
-                  <GradientSelector
-                    label="Gradiente do Nome do Sistema"
-                    startColor={settings.systemNameTextColorGradient.startColor}
-                    endColor={settings.systemNameTextColorGradient.endColor}
-                    availableColors={availableColors}
-                    onGradientChange={handleSystemNameTextGradientChange}
-                  />
-              </div>
+                />
+            </div>
+            
+            <Separator />
 
-              {/* Coluna 3: Logo e Mascote */}
-              <div className="space-y-4">
-                  <ImageUpload label="Logo do Sistema" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
-                  <div className="space-y-4 pt-2">
-                      <div className="space-y-2">
-                          <Label>Largura da Logo ({settings.logoWidth}px)</Label>
-                          <Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(value) => setLogoWidth(value[0])} />
-                      </div>
-                      <div className="space-y-2">
-                          <Label>Altura da Logo ({settings.logoHeight}px)</Label>
-                          <Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(value) => setLogoHeight(value[0])} />
-                      </div>
-                  </div>
-                  <Separator />
-                  <ImageUpload label="Mascote do Sistema" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
-                   <div className="space-y-4 pt-2">
-                      <div className="space-y-2">
-                          <Label>Largura do Mascote ({settings.mascotWidth}px)</Label>
-                          <Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(value) => setMascotWidth(value[0])} />
-                      </div>
-                      <div className="space-y-2">
-                          <Label>Altura do Mascote ({settings.mascotHeight}px)</Label>
-                          <Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(value) => setMascotHeight(value[0])} />
-                      </div>
-                  </div>
-              </div>
+            {/* LINHA 2: Logo e Mascote (Lado a Lado) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Logo do Sistema */}
+                <div className="space-y-4">
+                    <h4 className="font-medium">Logo do Sistema</h4>
+                    <ImageUpload label="Imagem da Logo" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
+                    <div className="space-y-4 pt-2">
+                        <div className="space-y-2">
+                            <Label>Largura da Logo ({settings.logoWidth}px)</Label>
+                            <Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(value) => setLogoWidth(value[0])} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Altura da Logo ({settings.logoHeight}px)</Label>
+                            <Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(value) => setLogoHeight(value[0])} />
+                        </div>
+                    </div>
+                </div>
+                
+                {/* Mascote do Sistema */}
+                <div className="space-y-4">
+                    <h4 className="font-medium">Mascote do Sistema</h4>
+                    <ImageUpload label="Imagem do Mascote" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
+                    <div className="space-y-4 pt-2">
+                        <div className="space-y-2">
+                            <Label>Largura do Mascote ({settings.mascotWidth}px)</Label>
+                            <Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(value) => setMascotWidth(value[0])} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Altura do Mascote ({settings.mascotHeight}px)</Label>
+                            <Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(value) => setMascotHeight(value[0])} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <Separator />
+
+            {/* LINHA 3: Gradientes (Horizontal) */}
+            <div className="space-y-4">
+                <h4 className="font-medium">Gradientes da Tela de Login</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <GradientSelector
+                        label="Fundo do Login"
+                        startColor={settings.loginBackgroundGradient.startColor}
+                        endColor={settings.loginBackgroundGradient.endColor}
+                        availableColors={availableColors}
+                        onGradientChange={handleBackgroundGradientChange}
+                    />
+                    
+                    <GradientSelector
+                        label="Texto da Citação"
+                        startColor={settings.quoteTextColorGradient.startColor}
+                        endColor={settings.quoteTextColorGradient.endColor}
+                        availableColors={availableColors}
+                        onGradientChange={handleQuoteTextGradientChange}
+                    />
+                    
+                    <GradientSelector
+                        label="Nome do Sistema"
+                        startColor={settings.systemNameTextColorGradient.startColor}
+                        endColor={settings.systemNameTextColorGradient.endColor}
+                        availableColors={availableColors}
+                        onGradientChange={handleSystemNameTextGradientChange}
+                    />
+                </div>
             </div>
           </div>
 
