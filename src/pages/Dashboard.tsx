@@ -34,35 +34,40 @@ export default function Dashboard() {
       return;
     }
 
+    // Abre o modal de acesso se o usuário precisar de aprovação
     if (user?.needsApproval) {
       setShowAccessModal(true);
     }
   }, [isAuthenticated, navigate, user]);
+
+  // Se o usuário não estiver autenticado, o ProtectedLayout já redireciona, mas garantimos aqui.
+  if (!user) return null;
 
   // --- KPI Calculations ---
   const activeUsers = useMemo(() => allUsers.filter(u => u.isActive), [allUsers]);
   const totalActiveUsers = activeUsers.length;
 
   const onlineUsersCount = useMemo(() => {
-    if (!user) return 0;
+    // Se o usuário atual não estiver pronto, evitamos o cálculo
+    if (!user) return 0; 
     return activeUsers.filter(u => getPresenceStatus(u.id) === 'online').length;
   }, [activeUsers, getPresenceStatus, user]);
 
   const totalPendingAccess = pendingRequests.length;
   
-  const totalPendingDeletionCEO = user?.position === 'CEO' ? deletionRequests.length : 0;
+  const totalPendingDeletionCEO = user.position === 'CEO' ? deletionRequests.length : 0;
   
   // Requester confirmation (if not CEO but can delete users)
-  const totalPendingDeletionConfirm = user?.canDeleteUsers && user.position !== 'CEO' ? requestsToConfirm.length : 0;
+  const totalPendingDeletionConfirm = user.canDeleteUsers && user.position !== 'CEO' ? requestsToConfirm.length : 0;
   
   const totalPendingRequests = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
   // ------------------------
 
   const modulesToShow = useMemo(() => {
-    if (user?.position === 'CEO') {
+    if (user.position === 'CEO') {
       return Object.keys(MODULES) as ModuleKey[];
     }
-    return Object.keys(user?.approvedModules || {}) as ModuleKey[];
+    return Object.keys(user.approvedModules || {}) as ModuleKey[];
   }, [user]);
 
   const filteredModules = useMemo(() => {
@@ -77,6 +82,7 @@ export default function Dashboard() {
     });
   }, [modulesToShow, searchTerm]);
 
+  const hasVisibleModules = modulesToShow.length > 0;
   const totalPages = Math.ceil(filteredModules.length / ITEMS_PER_PAGE);
 
   const paginatedModules = useMemo(() => {
@@ -85,10 +91,6 @@ export default function Dashboard() {
     return filteredModules.slice(startIndex, endIndex);
   }, [filteredModules, currentPage]);
 
-
-  if (!user) return null;
-
-  const hasVisibleModules = modulesToShow.length > 0;
 
   const userHierarchy = getHierarchyByPosition(user.position);
   const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
