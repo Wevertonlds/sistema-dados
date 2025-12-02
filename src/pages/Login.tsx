@@ -82,7 +82,10 @@ export default function Login() {
                           src={settings.logoUrl} 
                           alt="Logo do Sistema" 
                           className="object-contain"
-                          style={{ height: '100px', width: 'auto' }}
+                          style={{ 
+                              width: `${settings.logoWidth}px`, 
+                              height: `${settings.logoHeight}px` 
+                          }}
                       />
                   ) : (
                       <p className="text-sm text-muted-foreground">Logo do Sistema</p>
