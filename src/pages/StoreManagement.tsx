@@ -2,12 +2,12 @@ import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getLogs } from "@/lib/logger";
 import { Store } from "@/lib/stores";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Activity, Plus, Edit, Trash2, Settings } from "lucide-react";
+import { Users, Activity, Plus, Edit, Trash2, Settings, MapPin, Phone, Mail, Building2 } from "lucide-react";
 import { format } from "date-fns";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -76,7 +76,7 @@ function StoreOverview() {
                 <Users className="w-5 h-5" />
                 Usuários da Loja
               </h3>
-              <div className="rounded-md border">
+              <div className="rounded-md border hidden md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -110,6 +110,26 @@ function StoreOverview() {
                   </TableBody>
                 </Table>
               </div>
+              <div className="space-y-4 md:hidden">
+                {usersInStore.length > 0 ? (
+                  usersInStore.map(user => (
+                    <Card key={user.id}>
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
+                          <CardTitle className="text-base">{user.fullName}</CardTitle>
+                          <Badge variant={user.isActive ? "default" : "destructive"}>{user.isActive ? "Ativo" : "Inativo"}</Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="text-sm space-y-1">
+                        <p><span className="font-medium">Email:</span> {user.email}</p>
+                        <p><span className="font-medium">Cargo:</span> {user.position}</p>
+                      </CardContent>
+                    </Card>
+                  ))
+                ) : (
+                  <p className="text-center py-10 text-muted-foreground">Nenhum usuário encontrado.</p>
+                )}
+              </div>
             </div>
 
             {/* Activity Log Section */}
@@ -119,36 +139,53 @@ function StoreOverview() {
                 Atividade Recente na Loja
               </h3>
               <ScrollArea className="h-[400px] rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Data</TableHead>
-                      <TableHead>Usuário</TableHead>
-                      <TableHead>Ação</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {logsForStore.length > 0 ? (
-                      logsForStore.map(log => (
-                        <TableRow key={log.id}>
-                          <TableCell>
-                            {format(new Date(log.timestamp), "dd/MM/yyyy HH:mm")}
-                          </TableCell>
-                          <TableCell>{log.actorName}</TableCell>
-                          <TableCell>
-                            <Badge variant="secondary">{log.action}</Badge>
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Usuário</TableHead>
+                        <TableHead>Ação</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {logsForStore.length > 0 ? (
+                        logsForStore.map(log => (
+                          <TableRow key={log.id}>
+                            <TableCell>
+                              {format(new Date(log.timestamp), "dd/MM/yyyy HH:mm")}
+                            </TableCell>
+                            <TableCell>{log.actorName}</TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">{log.action}</Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={3} className="h-24 text-center">
+                            Nenhuma atividade recente registrada.
                           </TableCell>
                         </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={3} className="h-24 text-center">
-                          Nenhuma atividade recente registrada para esta loja.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+                <div className="space-y-2 p-2 md:hidden">
+                  {logsForStore.length > 0 ? (
+                    logsForStore.map(log => (
+                      <div key={log.id} className="p-2 border-b text-sm">
+                        <div className="flex justify-between items-center">
+                          <span className="font-medium">{log.actorName}</span>
+                          <Badge variant="secondary">{log.action}</Badge>
+                        </div>
+                        <p className="text-muted-foreground text-xs mt-1">{format(new Date(log.timestamp), "dd/MM/yyyy HH:mm")}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-center py-10 text-muted-foreground">Nenhuma atividade recente.</p>
+                  )}
+                </div>
               </ScrollArea>
             </div>
           </div>
@@ -181,20 +218,21 @@ function StoreAdministration() {
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <CardTitle>Administração de Lojas</CardTitle>
             <CardDescription>
               Adicione, edite ou remova as lojas do sistema.
             </CardDescription>
           </div>
-          <Button onClick={handleAddNew} className="gap-2">
+          <Button onClick={handleAddNew} className="gap-2 w-full md:w-auto">
             <Plus className="w-4 h-4" />
             Adicionar Nova Loja
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          {/* Desktop View */}
+          <div className="rounded-md border hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -252,6 +290,51 @@ function StoreAdministration() {
                 )}
               </TableBody>
             </Table>
+          </div>
+          {/* Mobile View */}
+          <div className="space-y-4 md:hidden">
+            {stores.length > 0 ? (
+              stores.map((store) => (
+                <Card key={store.id}>
+                  <CardHeader>
+                    <CardTitle className="text-base">{store.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-sm space-y-2">
+                    <div className="flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /><span>{store.cnpj}</span></div>
+                    <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-muted-foreground" /><span>{store.phone}</span></div>
+                    <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /><span>{store.address.city}/{store.address.state}</span></div>
+                  </CardContent>
+                  <CardFooter className="flex justify-end gap-2">
+                    <Button variant="outline" size="icon" onClick={() => handleEdit(store)}>
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="icon">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Esta ação não pode ser desfeita. Isso excluirá permanentemente a loja e pode afetar os usuários associados a ela.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDelete(store.id)}>
+                            Sim, Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </CardFooter>
+                </Card>
+              ))
+            ) : (
+              <p className="text-center py-10 text-muted-foreground">Nenhuma loja cadastrada.</p>
+            )}
           </div>
         </CardContent>
       </Card>

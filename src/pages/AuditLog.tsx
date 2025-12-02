@@ -35,7 +35,8 @@ export default function AuditLog() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border overflow-x-auto">
+          {/* Desktop View */}
+          <div className="rounded-md border overflow-x-auto hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -72,6 +73,32 @@ export default function AuditLog() {
                 )}
               </TableBody>
             </Table>
+          </div>
+
+          {/* Mobile View */}
+          <div className="space-y-4 md:hidden">
+            {logs.length > 0 ? (
+              logs.map((log) => (
+                <Card key={log.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <CardTitle className="text-base">{log.actorName}</CardTitle>
+                      <Badge variant="secondary">{log.action}</Badge>
+                    </div>
+                    <CardDescription>{format(new Date(log.timestamp), "dd/MM/yyyy HH:mm:ss")}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <pre className="text-xs bg-muted p-2 rounded-md overflow-x-auto">
+                      {JSON.stringify(log.details, null, 2)}
+                    </pre>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <div className="text-center py-10 text-muted-foreground">
+                Nenhum log encontrado.
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
