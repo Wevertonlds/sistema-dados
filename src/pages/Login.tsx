@@ -35,7 +35,7 @@ export default function Login() {
     alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
   };
   
-  // Componente SVG para o logo central (fallback)
+  // Componente SVG para o logo central (fallback) - Mantido apenas para o formulário de login
   const LogoSvg = () => (
     <svg className="w-48 h-48 md:w-64 md:h-64" viewBox="0 0 200 200">
       <rect x="90" y="30" width="20" height="140" rx="10" fill="currentColor" className="text-primary"/>
@@ -48,24 +48,22 @@ export default function Login() {
   return (
     <div className="container flex h-screen w-full flex-col md:flex-row p-0 max-w-full">
 
-      {/* LADO ESQUERDO (Branding) */}
+      {/* LADO ESQUERDO (Branding/Motivacional) */}
       <div className="left-side flex flex-col justify-between bg-white relative flex-1 p-8 md:p-0">
         
-        {/* Wave/Background effect (usando classes Tailwind para aproximação da forma) */}
+        {/* Wave/Background effect */}
         <div className="hidden md:block absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[60%] [clip-path:ellipse(80%_100%_at_100%_50%)]"></div>
 
-        {/* Logo Center */}
-        <div className="flex flex-1 items-center justify-center relative z-10">
-          {settings.logoUrl ? (
-            <img 
-              src={settings.logoUrl} 
-              alt="Logo do Sistema" 
-              className="object-contain"
-              style={{ height: `${settings.logoHeight}px`, width: `${settings.logoWidth}px` }}
-            />
-          ) : (
-            <LogoSvg />
-          )}
+        {/* Mensagem Motivacional */}
+        <div className="flex flex-1 items-center justify-center relative z-10 p-8">
+          <div className="text-center max-w-sm">
+            <h2 className="text-3xl font-extrabold text-primary mb-4">
+              "O sucesso é a soma de pequenos esforços repetidos dia após dia."
+            </h2>
+            <p className="text-lg text-foreground/70 italic">
+              — Robert Collier
+            </p>
+          </div>
         </div>
 
         {/* Footer Left (System Name/Subtitle) */}
