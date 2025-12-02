@@ -23,6 +23,7 @@ export default function SystemSettings() {
     setLoginSubtitle, 
     setPrimaryColor, 
     setLoginBackgroundGradient,
+    setQuoteTextColorGradient,
     setWhatsappNumber,
     setQuoteTheme,
     theme, 
@@ -85,8 +86,12 @@ export default function SystemSettings() {
     </div>
   );
   
-  const handleGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
+  const handleBackgroundGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
     setLoginBackgroundGradient({ startColor, endColor });
+  };
+  
+  const handleQuoteTextGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
+    setQuoteTextColorGradient({ startColor, endColor });
   };
 
   return (
@@ -134,7 +139,15 @@ export default function SystemSettings() {
                     startColor={settings.loginBackgroundGradient.startColor}
                     endColor={settings.loginBackgroundGradient.endColor}
                     availableColors={availableColors}
-                    onGradientChange={handleGradientChange}
+                    onGradientChange={handleBackgroundGradientChange}
+                  />
+                  
+                  <GradientSelector
+                    label="Gradiente do Texto da Citação"
+                    startColor={settings.quoteTextColorGradient.startColor}
+                    endColor={settings.quoteTextColorGradient.endColor}
+                    availableColors={availableColors}
+                    onGradientChange={handleQuoteTextGradientChange}
                   />
               </div>
               
@@ -210,7 +223,7 @@ export default function SystemSettings() {
             
             <Separator className="my-6" />
 
-            <h3 className="text-lg font-semibold">Frase Motivacional (Versículo Diário)</h3>
+            <h3 className="text-lg font-semibold">Frase Motivacional</h3>
             <div className="space-y-2">
                 <Label htmlFor="quoteTheme">Tema das Frases</Label>
                 <Select value={quoteTheme} onValueChange={(v) => setLocalQuoteTheme(v as QuoteThemeKey)}>

@@ -57,6 +57,9 @@ All colors MUST be HSL.
     --login-background: 215 85% 45%;
     --gradient-start: 215 85% 45%;
     --gradient-end: 262 84% 54%;
+    
+    --quote-text-start: 215 85% 45%; /* Padrão: Azul */
+    --quote-text-end: 262 84% 54%;   /* Padrão: Roxo */
   }
 
   .dark {
@@ -100,6 +103,9 @@ All colors MUST be HSL.
     --login-background: 210 40% 98%;
     --gradient-start: 210 40% 98%;
     --gradient-end: 217.2 32.6% 17.5%;
+    
+    --quote-text-start: 210 40% 98%;
+    --quote-text-end: 217.2 32.6% 17.5%;
   }
 }
 
@@ -116,5 +122,9 @@ All colors MUST be HSL.
 @layer utilities {
   .bg-login-gradient {
     background-image: linear-gradient(to bottom right, hsl(var(--gradient-start)), hsl(var(--gradient-end)));
+  }
+  
+  .bg-quote-text-gradient {
+    background-image: linear-gradient(to right, hsl(var(--quote-text-start)), hsl(var(--quote-text-end)));
   }
 }

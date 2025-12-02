@@ -15,6 +15,10 @@ interface Settings {
     startColor: PrimaryColor;
     endColor: PrimaryColor;
   };
+  quoteTextColorGradient: { // NOVO CAMPO
+    startColor: PrimaryColor;
+    endColor: PrimaryColor;
+  };
   logoUrl: string | null;
   mascotUrl: string | null;
   logoWidth: number;
@@ -22,7 +26,7 @@ interface Settings {
   mascotWidth: number;
   mascotHeight: number;
   whatsappNumber: string;
-  quoteTheme: QuoteThemeKey; // NOVO CAMPO
+  quoteTheme: QuoteThemeKey;
 }
 
 interface SettingsContextType {
@@ -32,6 +36,7 @@ interface SettingsContextType {
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
   setLoginBackgroundGradient: (gradient: Settings['loginBackgroundGradient']) => void;
+  setQuoteTextColorGradient: (gradient: Settings['quoteTextColorGradient']) => void; // NOVA FUNÇÃO
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
@@ -39,7 +44,7 @@ interface SettingsContextType {
   setMascotWidth: (width: number) => void;
   setMascotHeight: (height: number) => void;
   setWhatsappNumber: (number: string) => void;
-  setQuoteTheme: (theme: QuoteThemeKey) => void; // NOVA FUNÇÃO
+  setQuoteTheme: (theme: QuoteThemeKey) => void;
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -63,6 +68,10 @@ const defaultSettings: Settings = {
     startColor: availableColors[0], // Azul
     endColor: availableColors[4],   // Roxo
   },
+  quoteTextColorGradient: { // PADRÃO: Azul para Roxo
+    startColor: availableColors[0],
+    endColor: availableColors[4],
+  },
   logoUrl: "/logo.png",
   mascotUrl: null,
   logoWidth: 200,
@@ -70,7 +79,7 @@ const defaultSettings: Settings = {
   mascotWidth: 96,
   mascotHeight: 96,
   whatsappNumber: "5511999998888",
-  quoteTheme: "RELIGION", // Tema padrão
+  quoteTheme: "RELIGION",
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -96,13 +105,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       } else if (restSettings.loginBackgroundGradient) {
         loginBackgroundGradient = restSettings.loginBackgroundGradient;
       }
+      
+      const quoteTextColorGradient = restSettings.quoteTextColorGradient || defaultSettings.quoteTextColorGradient;
 
       return { 
         ...defaultSettings, 
         ...restSettings,
         loginBackgroundGradient,
+        quoteTextColorGradient, // Inicializa o novo campo
         whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
-        quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme, // Inicializa o tema
+        quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme,
       };
     } catch (error) {
       console.error("Failed to load settings from storage, using defaults.", error);
@@ -136,10 +148,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty("--secondary", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--accent", settings.primaryColor.hsl);
     
-    // Aplica as cores do gradiente
+    // Aplica as cores do gradiente de fundo
     document.documentElement.style.setProperty("--gradient-start", settings.loginBackgroundGradient.startColor.hsl);
     document.documentElement.style.setProperty("--gradient-end", settings.loginBackgroundGradient.endColor.hsl);
-  }, [settings.primaryColor, settings.loginBackgroundGradient]);
+    
+    // Aplica as cores do gradiente do texto da citação
+    document.documentElement.style.setProperty("--quote-text-start", settings.quoteTextColorGradient.startColor.hsl);
+    document.documentElement.style.setProperty("--quote-text-end", settings.quoteTextColorGradient.endColor.hsl);
+  }, [settings.primaryColor, settings.loginBackgroundGradient, settings.quoteTextColorGradient]);
 
   const setSystemName = (name: string) => {
     setSettings(s => ({ ...s, systemName: name }));
@@ -155,6 +171,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   
   const setLoginBackgroundGradient = (gradient: Settings['loginBackgroundGradient']) => {
     setSettings(s => ({ ...s, loginBackgroundGradient: gradient }));
+  };
+  
+  const setQuoteTextColorGradient = (gradient: Settings['quoteTextColorGradient']) => {
+    setSettings(s => ({ ...s, quoteTextColorGradient: gradient }));
   };
 
   const setLogoUrl = (url: string | null) => {
@@ -198,6 +218,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLoginSubtitle,
         setPrimaryColor,
         setLoginBackgroundGradient,
+        setQuoteTextColorGradient,
         setLogoUrl,
         setMascotUrl,
         setLogoWidth,
