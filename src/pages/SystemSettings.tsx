@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { useSettings } from "@/contexts/SettingsContext";
+import { useSettings, PrimaryColor } from "@/contexts/SettingsContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { Palette, Check, Sun, Moon } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Slider } from "@/components/ui/slider";
-import { Textarea } from "@/components/ui/textarea";
+import { GradientSelector } from "@/components/GradientSelector";
 
 export default function SystemSettings() {
   const { user } = useAuth();
@@ -20,7 +20,7 @@ export default function SystemSettings() {
     setSystemName, 
     setLoginSubtitle, 
     setPrimaryColor, 
-    setLoginBackgroundColor,
+    setLoginBackgroundGradient,
     theme, 
     setTheme, 
     availableColors, 
@@ -57,7 +57,7 @@ export default function SystemSettings() {
     sonnerToast.success("Configurações salvas com sucesso!");
   };
 
-  const ColorSelector = ({ label, currentColor, onSelectColor }: { label: string, currentColor: typeof settings.primaryColor, onSelectColor: (color: typeof settings.primaryColor) => void }) => (
+  const ColorSelector = ({ label, currentColor, onSelectColor }: { label: string, currentColor: PrimaryColor, onSelectColor: (color: PrimaryColor) => void }) => (
     <div className="space-y-2">
         <Label className="flex items-center gap-2"><Palette className="w-4 h-4" /> {label}</Label>
         <div className="flex flex-wrap gap-2">
@@ -76,6 +76,10 @@ export default function SystemSettings() {
         </div>
     </div>
   );
+  
+  const handleGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
+    setLoginBackgroundGradient({ startColor, endColor });
+  };
 
   return (
     <>
@@ -117,10 +121,12 @@ export default function SystemSettings() {
                     onSelectColor={setPrimaryColor} 
                   />
                   
-                  <ColorSelector 
-                    label="Cor de Fundo do Login" 
-                    currentColor={settings.loginBackgroundColor} 
-                    onSelectColor={setLoginBackgroundColor} 
+                  <GradientSelector
+                    label="Gradiente de Fundo do Login"
+                    startColor={settings.loginBackgroundGradient.startColor}
+                    endColor={settings.loginBackgroundGradient.endColor}
+                    availableColors={availableColors}
+                    onGradientChange={handleGradientChange}
                   />
               </div>
               

@@ -55,10 +55,8 @@ All colors MUST be HSL.
 
     /* Login Specific */
     --login-background: 215 85% 45%;
-
-    /* Gradient Variables */
-    --gradient-start: var(--primary);
-    --gradient-end: var(--accent);
+    --gradient-start: 215 85% 45%;
+    --gradient-end: 262 84% 54%;
   }
 
   .dark {
@@ -100,10 +98,8 @@ All colors MUST be HSL.
 
     /* Login Specific */
     --login-background: 210 40% 98%;
-
-    /* Gradient Variables */
-    --gradient-start: var(--primary);
-    --gradient-end: var(--accent);
+    --gradient-start: 210 40% 98%;
+    --gradient-end: 217.2 32.6% 17.5%;
   }
 }
 
@@ -114,5 +110,11 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .bg-login-gradient {
+    background-image: linear-gradient(to bottom right, hsl(var(--gradient-start)), hsl(var(--gradient-end)));
   }
 }

@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 import { useTheme } from "next-themes";
 import { getDailyQuote, Quote } from "@/lib/bible-quotes";
 
-type PrimaryColor = {
+export type PrimaryColor = {
   name: string;
   hsl: string;
 };
@@ -11,7 +11,10 @@ interface Settings {
   systemName: string;
   loginSubtitle: string;
   primaryColor: PrimaryColor;
-  loginBackgroundColor: PrimaryColor;
+  loginBackgroundGradient: {
+    startColor: PrimaryColor;
+    endColor: PrimaryColor;
+  };
   logoUrl: string | null;
   mascotUrl: string | null;
   logoWidth: number;
@@ -26,7 +29,7 @@ interface SettingsContextType {
   setSystemName: (name: string) => void;
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
-  setLoginBackgroundColor: (color: PrimaryColor) => void;
+  setLoginBackgroundGradient: (gradient: Settings['loginBackgroundGradient']) => void;
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
@@ -52,7 +55,10 @@ const defaultSettings: Settings = {
   systemName: "Sistema Corporativo",
   loginSubtitle: "Controle de Acesso Hierárquico",
   primaryColor: availableColors[0],
-  loginBackgroundColor: availableColors[0],
+  loginBackgroundGradient: {
+    startColor: availableColors[0], // Azul
+    endColor: availableColors[4],   // Roxo
+  },
   logoUrl: "/logo.png",
   mascotUrl: null,
   logoWidth: 200,
@@ -72,11 +78,25 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
       
-      // Remove chaves antigas (secondaryColor, accentColor) se existirem no localStorage
-      const { secondaryColor, accentColor, ...restSettings } = parsedSettings;
+      // Lógica de migração: se encontrar a chave antiga 'loginBackgroundColor', converte para o novo formato de gradiente.
+      const { loginBackgroundColor, secondaryColor, accentColor, ...restSettings } = parsedSettings;
       
-      // Garante que o objeto final tenha a estrutura correta, mesclando com defaults
-      return { ...defaultSettings, ...restSettings };
+      let loginBackgroundGradient = defaultSettings.loginBackgroundGradient;
+      if (loginBackgroundColor) {
+        // Se a cor antiga existir, usa ela como cor inicial e a cor primária como final (ou vice-versa)
+        loginBackgroundGradient = {
+          startColor: loginBackgroundColor,
+          endColor: defaultSettings.primaryColor,
+        };
+      } else if (restSettings.loginBackgroundGradient) {
+        loginBackgroundGradient = restSettings.loginBackgroundGradient;
+      }
+
+      return { 
+        ...defaultSettings, 
+        ...restSettings,
+        loginBackgroundGradient,
+      };
     } catch (error) {
       console.error("Failed to load settings from storage, using defaults.", error);
       return defaultSettings;
@@ -102,10 +122,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty("--primary", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--ring", settings.primaryColor.hsl);
     // Define secondary e accent para usar a cor primária como fallback/base
-    // Estes valores são definidos no CSS, mas garantimos que o contexto não os sobrescreva com valores inexistentes.
-    // O CSS base já define --secondary e --accent com valores fixos ou baseados em --primary.
-    document.documentElement.style.setProperty("--login-background", settings.loginBackgroundColor.hsl);
-  }, [settings.primaryColor, settings.loginBackgroundColor]);
+    document.documentElement.style.setProperty("--secondary", settings.primaryColor.hsl);
+    document.documentElement.style.setProperty("--accent", settings.primaryColor.hsl);
+    
+    // Aplica as cores do gradiente
+    document.documentElement.style.setProperty("--gradient-start", settings.loginBackgroundGradient.startColor.hsl);
+    document.documentElement.style.setProperty("--gradient-end", settings.loginBackgroundGradient.endColor.hsl);
+  }, [settings.primaryColor, settings.loginBackgroundGradient]);
 
   const setSystemName = (name: string) => {
     setSettings(s => ({ ...s, systemName: name }));
@@ -119,8 +142,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, primaryColor: color }));
   };
   
-  const setLoginBackgroundColor = (color: PrimaryColor) => {
-    setSettings(s => ({ ...s, loginBackgroundColor: color }));
+  const setLoginBackgroundGradient = (gradient: Settings['loginBackgroundGradient']) => {
+    setSettings(s => ({ ...s, loginBackgroundGradient: gradient }));
   };
 
   const setLogoUrl = (url: string | null) => {
@@ -155,7 +178,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setSystemName,
         setLoginSubtitle,
         setPrimaryColor,
-        setLoginBackgroundColor,
+        setLoginBackgroundGradient,
         setLogoUrl,
         setMascotUrl,
         setLogoWidth,
