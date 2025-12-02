@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
+import { useChat } from "@/contexts/ChatContext";
 import { AccessRequestModal } from "@/components/AccessRequestModal";
 import { EditProfileModal } from "@/components/EditProfileModal";
 import { ApprovalPanel } from "@/components/ApprovalPanel";
@@ -9,7 +10,7 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Shield, CheckCircle2, Clock, Search } from "lucide-react";
+import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
@@ -18,8 +19,9 @@ import { ModuleKey, PermissionLevel } from "@/types/auth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, allUsers, pendingRequests, deletionRequests, requestsToConfirm, stores } = useAuth();
   const { settings } = useSettings();
+  const { getPresenceStatus } = useChat();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -36,6 +38,25 @@ export default function Dashboard() {
       setShowAccessModal(true);
     }
   }, [isAuthenticated, navigate, user]);
+
+  // --- KPI Calculations ---
+  const activeUsers = useMemo(() => allUsers.filter(u => u.isActive), [allUsers]);
+  const totalActiveUsers = activeUsers.length;
+
+  const onlineUsersCount = useMemo(() => {
+    if (!user) return 0;
+    return activeUsers.filter(u => getPresenceStatus(u.id) === 'online').length;
+  }, [activeUsers, getPresenceStatus, user]);
+
+  const totalPendingAccess = pendingRequests.length;
+  
+  const totalPendingDeletionCEO = user?.position === 'CEO' ? deletionRequests.length : 0;
+  
+  // Requester confirmation (if not CEO but can delete users)
+  const totalPendingDeletionConfirm = user?.canDeleteUsers && user.position !== 'CEO' ? requestsToConfirm.length : 0;
+  
+  const totalPendingRequests = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
+  // ------------------------
 
   const modulesToShow = useMemo(() => {
     if (user?.position === 'CEO') {
@@ -94,6 +115,84 @@ export default function Dashboard() {
         </div>
       </div>
       <div className="grid gap-8 mt-6">
+        
+        {/* --- KPI CARDS SECTION --- */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {/* KPI 1: Colaboradores Ativos / Online */}
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Colaboradores Ativos
+                    </CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold">{totalActiveUsers}</div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                        {onlineUsersCount} online agora
+                    </p>
+                </CardContent>
+            </Card>
+
+            {/* KPI 2: Solicitações Pendentes */}
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Solicitações Pendentes
+                    </CardTitle>
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold text-warning">{totalPendingRequests}</div>
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                        {totalPendingAccess > 0 && (
+                            <p>{totalPendingAccess} de Acesso</p>
+                        )}
+                        {totalPendingDeletionCEO > 0 && (
+                            <p>{totalPendingDeletionCEO} de Exclusão (CEO)</p>
+                        )}
+                        {totalPendingDeletionConfirm > 0 && (
+                            <p>{totalPendingDeletionConfirm} de Exclusão (Confirmação)</p>
+                        )}
+                        {totalPendingRequests === 0 && <p>Nenhuma pendência</p>}
+                    </div>
+                </CardContent>
+            </Card>
+            
+            {/* KPI 3: Lojas Cadastradas */}
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Lojas Cadastradas
+                    </CardTitle>
+                    <Store className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold">{stores.length}</div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                        {stores.length > 0 ? stores[0].name : 'Nenhuma loja'}
+                    </p>
+                </CardContent>
+            </Card>
+            
+            {/* KPI 4: Nível Hierárquico */}
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Nível Hierárquico
+                    </CardTitle>
+                    <Shield className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold">{user.position}</div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                        Nível {user.hierarchyLevel}
+                    </p>
+                </CardContent>
+            </Card>
+        </div>
+        {/* --- END KPI CARDS SECTION --- */}
+
         {user.needsApproval && (
           <Card className="border-warning bg-warning/5">
             <CardHeader>
