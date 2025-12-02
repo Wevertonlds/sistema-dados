@@ -57,6 +57,7 @@ export interface User {
   personalFolderId?: string;
   employmentHistory?: HistoryEntry[];
   salary?: number;
+  workload?: string; // NOVO CAMPO: Carga Horária (ex: '40h semanais', '6h diárias')
   healthInfo?: {
     hasChronicDisease: boolean;
     diseaseDescription: string;

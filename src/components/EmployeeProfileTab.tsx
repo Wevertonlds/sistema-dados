@@ -61,6 +61,7 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
                 label="Salário" 
                 value={employee.salary ? `R$ ${employee.salary.toFixed(2).replace('.', ',')}` : undefined} 
               />
+              <InfoField label="Carga Horária" value={employee.workload} />
             </div>
           </section>
 

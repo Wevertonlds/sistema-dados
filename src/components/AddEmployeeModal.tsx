@@ -32,6 +32,7 @@ const addEmployeeSchema = z.object({
   department: z.string().optional(),
   hireDate: z.string().optional(),
   salary: z.coerce.number().positive("O salário deve ser um número positivo.").optional().or(z.literal(0)),
+  workload: z.string().optional(), // NOVO CAMPO
   address: z.object({
     cep: z.string().regex(/^\d{5}-\d{3}$/, "CEP inválido (formato: 00000-000).").optional().or(z.literal("")),
     street: z.string().optional(),
@@ -73,6 +74,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
       fullName: "",
       storeIds: [],
       salary: 0,
+      workload: "", // Valor padrão
       address: { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
       emergencyContact: { name: "", phone: "" },
       healthInfo: { hasChronicDisease: false, diseaseDescription: "", isPcd: false, pcdDescription: "" },
@@ -153,9 +155,9 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                 {/* Informações Profissionais */}
                 <section>
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Informações Profissionais</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="fullName" render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="lg:col-span-2">
                         <FormLabel>Nome Completo</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
@@ -173,8 +175,36 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                         <FormMessage />
                       </FormItem>
                     )} />
-                    <FormField control={form.control} name="storeIds" render={({ field }) => (
+                    <FormField control={form.control} name="department" render={({ field }) => (
                       <FormItem>
+                        <FormLabel>Departamento</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="hireDate" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Data de Contratação</FormLabel>
+                        <FormControl><Input type="date" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="salary" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Salário (R$)</FormLabel>
+                        <FormControl><Input type="number" placeholder="2500.00" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="workload" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Carga Horária</FormLabel>
+                        <FormControl><Input placeholder="40h semanais" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="storeIds" render={({ field }) => (
+                      <FormItem className="md:col-span-3 lg:col-span-4">
                         <FormLabel>Loja(s)</FormLabel>
                         <Popover open={openStoreSelector} onOpenChange={setOpenStoreSelector}>
                           <PopoverTrigger asChild>
@@ -208,27 +238,6 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                             </Command>
                           </PopoverContent>
                         </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="department" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Departamento</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="hireDate" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data de Contratação</FormLabel>
-                        <FormControl><Input type="date" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="salary" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Salário (R$)</FormLabel>
-                        <FormControl><Input type="number" placeholder="2500.00" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />

@@ -20,6 +20,7 @@ const employeeSchema = z.object({
   department: z.string().optional(),
   hireDate: z.string().optional(),
   salary: z.coerce.number().positive("O salário deve ser um número positivo.").optional().or(z.literal(0)),
+  workload: z.string().optional(), // NOVO CAMPO
   address: z.object({
     cep: z.string().regex(/^\d{5}-\d{3}$/, "CEP inválido (formato: 00000-000).").optional().or(z.literal("")),
     street: z.string().optional(),
@@ -64,6 +65,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
       department: employee.department || "",
       hireDate: employee.hireDate || "",
       salary: employee.salary || 0,
+      workload: employee.workload || "", // Inicializando o novo campo
       address: employee.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
       emergencyContact: employee.emergencyContact || { name: "", phone: "" },
       healthInfo: employee.healthInfo || { hasChronicDisease: false, diseaseDescription: "", isPcd: false, pcdDescription: "" },
@@ -121,7 +123,7 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <FormField control={form.control} name="fullName" render={({ field }) => (
                       <FormItem className="lg:col-span-2">
-                        <FormLabel>Nome Completo</FormLabel>
+                        <FormLabel>Nome Completa</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -151,6 +153,13 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
                       <FormItem>
                         <FormLabel>Salário (R$)</FormLabel>
                         <FormControl><Input type="number" placeholder="2500.00" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="workload" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Carga Horária</FormLabel>
+                        <FormControl><Input placeholder="40h semanais" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
