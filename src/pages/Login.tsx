@@ -39,22 +39,33 @@ export default function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
       <div className="w-full max-w-sm">
+        {/* Títulos no Topo */}
+        <div className="text-center mb-8">
+          <div className="flex justify-center items-center mb-4">
+            {settings.logoUrl ? (
+              <img 
+                src={settings.logoUrl} 
+                alt="Logo do Sistema" 
+                className="object-contain"
+                style={{ height: `${settings.logoHeight}px` }}
+              />
+            ) : (
+              <Building2 className="w-12 h-12 text-primary" />
+            )}
+          </div>
+          <h1 className="text-3xl font-bold text-foreground mb-2">
+            {settings.systemName}
+          </h1>
+          <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
+            <ShieldCheck className="w-4 h-4" />
+            {settings.loginSubtitle}
+          </p>
+        </div>
+
         {/* Card de Login */}
-        <Card className="shadow-2xl border-border/50 transition-all duration-300 hover:scale-[1.01] hover:shadow-primary/20 mb-8">
+        <Card className="shadow-2xl border-border/50 transition-all duration-300 hover:scale-[1.01] hover:shadow-primary/20">
           <form onSubmit={handleLogin}>
             <CardHeader className="pb-4">
-              <div className="flex justify-center items-center mb-4">
-                {settings.logoUrl ? (
-                  <img 
-                    src={settings.logoUrl} 
-                    alt="Logo do Sistema" 
-                    className="object-contain"
-                    style={{ height: `${settings.logoHeight}px` }}
-                  />
-                ) : (
-                  <Building2 className="w-12 h-12 text-primary" />
-                )}
-              </div>
               <CardTitle className="text-2xl text-center">Acesso ao Sistema</CardTitle>
               <CardDescription className="text-center">
                 Utilize as credenciais fornecidas pelo departamento de RH.
@@ -88,35 +99,22 @@ export default function Login() {
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Entrando..." : "Entrar"}
               </Button>
-              <a 
-                href="#" 
-                onClick={handleForgotPassword} 
-                className="text-sm text-primary hover:underline self-end"
-              >
-                Esqueceu a senha?
-              </a>
+              <div className="flex justify-between items-center w-full mt-2">
+                <p className="text-xs text-muted-foreground">
+                  Em caso de problemas, contate o suporte de TI.
+                </p>
+                <a 
+                  href="#" 
+                  onClick={handleForgotPassword} 
+                  className="text-sm text-primary hover:underline"
+                >
+                  Esqueceu a senha?
+                </a>
+              </div>
             </CardFooter>
           </form>
         </Card>
-
-        {/* Títulos */}
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-foreground mb-2">
-            {settings.systemName}
-          </h1>
-          <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
-            <ShieldCheck className="w-4 h-4" />
-            {settings.loginSubtitle}
-          </p>
-        </div>
       </div>
-      
-      {/* Rodapé Horizontal */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-3 text-center">
-        <p className="text-xs text-muted-foreground">
-          Em caso de problemas, contate o suporte de TI.
-        </p>
-      </footer>
     </div>
   );
 }
