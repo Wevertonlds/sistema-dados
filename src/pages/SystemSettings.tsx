@@ -183,7 +183,7 @@ export default function SystemSettings() {
             {/* LINHA 3: Gradientes (Horizontal) */}
             <div className="space-y-4">
                 <h4 className="font-medium">Gradientes da Tela de Login</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <GradientSelector
                         label="Fundo do Login"
                         startColor={settings.loginBackgroundGradient.startColor}

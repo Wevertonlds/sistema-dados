@@ -16,9 +16,10 @@ interface NodeProps {
   currentFolderId: string | null;
   openFolders: Set<string>;
   setOpenFolders: React.Dispatch<React.SetStateAction<Set<string>>>;
+  onFolderSelect?: () => void; // Nova prop
 }
 
-function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders }: NodeProps) {
+function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect }: NodeProps) {
   const isFolder = item.type === 'folder';
   const children = isFolder ? (childrenMap.get(item.id) || []) : [];
   const isOpen = openFolders.has(item.id);
@@ -40,10 +41,17 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
 
   const linkTo = isFolder ? `/documentation?folderId=${item.id}` : `/documentation?folderId=${item.parentId || ''}`;
 
+  const handleLinkClick = () => {
+    if (isFolder && onFolderSelect) {
+      onFolderSelect();
+    }
+  };
+
   return (
     <div>
       <Link
         to={linkTo}
+        onClick={handleLinkClick}
         className={cn(
           "flex items-center rounded-md pr-2 group",
           isActive && isFolder && "bg-accent text-accent-foreground"
@@ -75,13 +83,18 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
           currentFolderId={currentFolderId}
           openFolders={openFolders}
           setOpenFolders={setOpenFolders}
+          onFolderSelect={onFolderSelect}
         />
       ))}
     </div>
   );
 }
 
-export function FolderTree() {
+interface FolderTreeProps {
+  onFolderSelect?: () => void;
+}
+
+export function FolderTree({ onFolderSelect }: FolderTreeProps) {
   const { items } = useDocumentation();
   const [searchParams] = useSearchParams();
   const currentFolderId = searchParams.get("folderId") || null;
@@ -180,6 +193,7 @@ export function FolderTree() {
               currentFolderId={currentFolderId}
               openFolders={openFolders}
               setOpenFolders={setOpenFolders}
+              onFolderSelect={onFolderSelect}
             />
           ))}
         </div>
