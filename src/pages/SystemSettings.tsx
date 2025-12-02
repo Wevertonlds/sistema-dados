@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Palette, Check, Sun, Moon } from "lucide-react";
+import { Palette, Check, Sun, Moon, MessageSquare } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Slider } from "@/components/ui/slider";
@@ -21,6 +21,7 @@ export default function SystemSettings() {
     setLoginSubtitle, 
     setPrimaryColor, 
     setLoginBackgroundGradient,
+    setWhatsappNumber,
     theme, 
     setTheme, 
     availableColors, 
@@ -34,6 +35,7 @@ export default function SystemSettings() {
 
   const [name, setName] = useState(settings.systemName);
   const [subtitle, setSubtitle] = useState(settings.loginSubtitle);
+  const [whatsapp, setWhatsapp] = useState(settings.whatsappNumber);
 
   if (user?.position !== 'CEO') {
     return (
@@ -54,6 +56,7 @@ export default function SystemSettings() {
   const handleSave = () => {
     setSystemName(name);
     setLoginSubtitle(subtitle);
+    setWhatsappNumber(whatsapp);
     sonnerToast.success("Configurações salvas com sucesso!");
   };
 
@@ -185,6 +188,18 @@ export default function SystemSettings() {
                   onChange={(e) => setSubtitle(e.target.value)}
                   placeholder="Ex: Gestão Integrada de Processos"
                 />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="whatsappNumber" className="flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4" /> Número de Suporte WhatsApp (Formato: 5511999998888)
+                </Label>
+                <Input
+                  id="whatsappNumber"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="Ex: 5511999998888"
+                />
+                <p className="text-xs text-muted-foreground">Use o formato internacional sem o sinal de '+'.</p>
               </div>
             </div>
             

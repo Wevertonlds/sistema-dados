@@ -21,6 +21,7 @@ interface Settings {
   logoHeight: number;
   mascotWidth: number;
   mascotHeight: number;
+  whatsappNumber: string; // NOVO CAMPO
 }
 
 interface SettingsContextType {
@@ -36,6 +37,7 @@ interface SettingsContextType {
   setLogoHeight: (height: number) => void;
   setMascotWidth: (width: number) => void;
   setMascotHeight: (height: number) => void;
+  setWhatsappNumber: (number: string) => void; // NOVA FUNÇÃO
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -65,6 +67,7 @@ const defaultSettings: Settings = {
   logoHeight: 100,
   mascotWidth: 96,
   mascotHeight: 96,
+  whatsappNumber: "5511999998888", // Número padrão de exemplo (formato internacional sem +)
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -78,12 +81,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
       
-      // Lógica de migração: se encontrar a chave antiga 'loginBackgroundColor', converte para o novo formato de gradiente.
+      // Lógica de migração: remove chaves antigas e garante o novo campo
       const { loginBackgroundColor, secondaryColor, accentColor, ...restSettings } = parsedSettings;
       
       let loginBackgroundGradient = defaultSettings.loginBackgroundGradient;
       if (loginBackgroundColor) {
-        // Se a cor antiga existir, usa ela como cor inicial e a cor primária como final (ou vice-versa)
         loginBackgroundGradient = {
           startColor: loginBackgroundColor,
           endColor: defaultSettings.primaryColor,
@@ -96,6 +98,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         ...defaultSettings, 
         ...restSettings,
         loginBackgroundGradient,
+        whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
       };
     } catch (error) {
       console.error("Failed to load settings from storage, using defaults.", error);
@@ -121,7 +124,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     // Aplica as cores dinamicamente
     document.documentElement.style.setProperty("--primary", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--ring", settings.primaryColor.hsl);
-    // Define secondary e accent para usar a cor primária como fallback/base
     document.documentElement.style.setProperty("--secondary", settings.primaryColor.hsl);
     document.documentElement.style.setProperty("--accent", settings.primaryColor.hsl);
     
@@ -169,6 +171,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setMascotHeight = (height: number) => {
     setSettings(s => ({ ...s, mascotHeight: height }));
   };
+  
+  const setWhatsappNumber = (number: string) => {
+    setSettings(s => ({ ...s, whatsappNumber: number }));
+  };
 
   return (
     <SettingsContext.Provider
@@ -185,6 +191,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLogoHeight,
         setMascotWidth,
         setMascotHeight,
+        setWhatsappNumber,
         theme,
         setTheme,
         availableColors,

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import { User as UserIcon, Lock, LogIn } from "lucide-react";
+import { User as UserIcon, Lock, LogIn, MessageSquare } from "lucide-react";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -44,6 +44,8 @@ export default function Login() {
       <circle cx="100" cy="100" r="28" fill="none" stroke="white" strokeWidth="7"/>
     </svg>
   );
+  
+  const whatsappLink = `https://wa.me/${settings.whatsappNumber}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20para%20acessar%20o%20sistema%20${settings.systemName}.`;
 
   return (
     <div className="container flex h-screen w-full flex-col md:flex-row p-0 max-w-full">
@@ -149,6 +151,25 @@ export default function Login() {
             </CardFooter>
           </form>
         </Card>
+
+        {/* Botão de Suporte WhatsApp (Flutuante) */}
+        {settings.whatsappNumber && (
+            <a 
+                href={whatsappLink} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="absolute top-4 right-4 z-20"
+            >
+                <Button 
+                    variant="default" 
+                    size="icon" 
+                    className="rounded-full h-12 w-12 bg-green-500 hover:bg-green-600 shadow-lg"
+                    title="Suporte via WhatsApp"
+                >
+                    <MessageSquare className="w-6 h-6 text-white" />
+                </Button>
+            </a>
+        )}
 
         {/* Footer Right */}
         <div className="absolute bottom-4 text-white/80 text-xs text-center z-10">
