@@ -17,6 +17,8 @@ interface EmployeeListProps {
 }
 
 function EmployeeItem({ employee, selectedEmployee, onSelectEmployee }: { employee: User; selectedEmployee: User | null; onSelectEmployee: (employee: User) => void; }) {
+  const isSelected = selectedEmployee?.id === employee.id;
+  
   return (
     <button
       key={employee.id}
@@ -24,11 +26,16 @@ function EmployeeItem({ employee, selectedEmployee, onSelectEmployee }: { employ
       className={cn(
         "w-full text-left flex flex-col items-start p-2 rounded-md transition-colors",
         "hover:bg-accent hover:text-accent-foreground",
-        selectedEmployee?.id === employee.id && "bg-accent text-accent-foreground"
+        isSelected && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
       )}
     >
       <span className="font-semibold">{employee.fullName}</span>
-      <span className="text-sm text-muted-foreground">{employee.position}</span>
+      <span className={cn(
+        "text-sm",
+        isSelected ? "text-primary-foreground/80" : "text-muted-foreground"
+      )}>
+        {employee.position}
+      </span>
     </button>
   );
 }
