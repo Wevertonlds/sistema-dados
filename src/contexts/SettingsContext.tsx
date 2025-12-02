@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useTheme } from "next-themes";
-import { getDailyQuote, Quote } from "@/lib/bible-quotes";
+import { getDailyQuote, Quote, QuoteThemeKey, QUOTE_THEMES } from "@/lib/quotes";
 
 export type PrimaryColor = {
   name: string;
@@ -21,7 +21,8 @@ interface Settings {
   logoHeight: number;
   mascotWidth: number;
   mascotHeight: number;
-  whatsappNumber: string; // NOVO CAMPO
+  whatsappNumber: string;
+  quoteTheme: QuoteThemeKey; // NOVO CAMPO
 }
 
 interface SettingsContextType {
@@ -37,7 +38,8 @@ interface SettingsContextType {
   setLogoHeight: (height: number) => void;
   setMascotWidth: (width: number) => void;
   setMascotHeight: (height: number) => void;
-  setWhatsappNumber: (number: string) => void; // NOVA FUNÇÃO
+  setWhatsappNumber: (number: string) => void;
+  setQuoteTheme: (theme: QuoteThemeKey) => void; // NOVA FUNÇÃO
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -67,7 +69,8 @@ const defaultSettings: Settings = {
   logoHeight: 100,
   mascotWidth: 96,
   mascotHeight: 96,
-  whatsappNumber: "5511999998888", // Número padrão de exemplo (formato internacional sem +)
+  whatsappNumber: "5511999998888",
+  quoteTheme: "RELIGION", // Tema padrão
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -81,7 +84,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
       
-      // Lógica de migração: remove chaves antigas e garante o novo campo
+      // Lógica de migração/garantia de campos
       const { loginBackgroundColor, secondaryColor, accentColor, ...restSettings } = parsedSettings;
       
       let loginBackgroundGradient = defaultSettings.loginBackgroundGradient;
@@ -99,6 +102,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         ...restSettings,
         loginBackgroundGradient,
         whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
+        quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme, // Inicializa o tema
       };
     } catch (error) {
       console.error("Failed to load settings from storage, using defaults.", error);
@@ -106,15 +110,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   });
   
-  const [dailyQuote, setDailyQuote] = useState<Quote>(getDailyQuote);
+  const [dailyQuote, setDailyQuote] = useState<Quote>(() => getDailyQuote(settings.quoteTheme));
 
+  // Atualiza a citação quando o tema muda ou periodicamente
   useEffect(() => {
-    const interval = setInterval(() => {
-      setDailyQuote(getDailyQuote());
-    }, 60 * 60 * 1000); // 1 hora
+    const updateQuote = () => {
+      setDailyQuote(getDailyQuote(settings.quoteTheme));
+    };
+    
+    updateQuote(); // Atualiza imediatamente ao carregar/mudar tema
+
+    const interval = setInterval(updateQuote, 60 * 60 * 1000); // 1 hora
 
     return () => clearInterval(interval);
-  }, []);
+  }, [settings.quoteTheme]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -175,6 +184,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setWhatsappNumber = (number: string) => {
     setSettings(s => ({ ...s, whatsappNumber: number }));
   };
+  
+  const setQuoteTheme = (theme: QuoteThemeKey) => {
+    setSettings(s => ({ ...s, quoteTheme: theme }));
+  };
 
   return (
     <SettingsContext.Provider
@@ -192,6 +205,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setMascotWidth,
         setMascotHeight,
         setWhatsappNumber,
+        setQuoteTheme,
         theme,
         setTheme,
         availableColors,

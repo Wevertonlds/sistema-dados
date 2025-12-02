@@ -12,6 +12,8 @@ import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Slider } from "@/components/ui/slider";
 import { GradientSelector } from "@/components/GradientSelector";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QUOTE_THEMES, QuoteThemeKey } from "@/lib/quotes";
 
 export default function SystemSettings() {
   const { user } = useAuth();
@@ -22,6 +24,7 @@ export default function SystemSettings() {
     setPrimaryColor, 
     setLoginBackgroundGradient,
     setWhatsappNumber,
+    setQuoteTheme,
     theme, 
     setTheme, 
     availableColors, 
@@ -36,6 +39,7 @@ export default function SystemSettings() {
   const [name, setName] = useState(settings.systemName);
   const [subtitle, setSubtitle] = useState(settings.loginSubtitle);
   const [whatsapp, setWhatsapp] = useState(settings.whatsappNumber);
+  const [quoteTheme, setLocalQuoteTheme] = useState<QuoteThemeKey>(settings.quoteTheme);
 
   if (user?.position !== 'CEO') {
     return (
@@ -57,6 +61,7 @@ export default function SystemSettings() {
     setSystemName(name);
     setLoginSubtitle(subtitle);
     setWhatsappNumber(whatsapp);
+    setQuoteTheme(quoteTheme);
     sonnerToast.success("Configurações salvas com sucesso!");
   };
 
@@ -206,9 +211,24 @@ export default function SystemSettings() {
             <Separator className="my-6" />
 
             <h3 className="text-lg font-semibold">Frase Motivacional (Versículo Diário)</h3>
-            <p className="text-sm text-muted-foreground">
-                O sistema exibe um versículo bíblico motivacional diferente a cada dia, selecionado automaticamente.
-            </p>
+            <div className="space-y-2">
+                <Label htmlFor="quoteTheme">Tema das Frases</Label>
+                <Select value={quoteTheme} onValueChange={(v) => setLocalQuoteTheme(v as QuoteThemeKey)}>
+                    <SelectTrigger id="quoteTheme" className="w-full md:w-1/2">
+                        <SelectValue placeholder="Selecione um tema" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {Object.entries(QUOTE_THEMES).map(([key, theme]) => (
+                            <SelectItem key={key} value={key}>
+                                {theme.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                    O sistema exibe uma frase diferente do tema selecionado a cada dia.
+                </p>
+            </div>
           </div>
 
           <div className="pt-4">
