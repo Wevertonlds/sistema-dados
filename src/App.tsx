@@ -10,7 +10,6 @@ import { DocumentationProvider } from "@/contexts/DocumentationContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
-import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import AuditLog from "./pages/AuditLog";
@@ -37,7 +36,6 @@ const App = () => (
                 <BrowserRouter>
                   <Routes>
                     <Route path="/" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
                     
                     {/* Rotas Protegidas com o novo Layout */}
                     <Route element={<ProtectedLayout />}>
