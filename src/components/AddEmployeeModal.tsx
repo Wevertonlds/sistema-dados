@@ -16,6 +16,9 @@ import { ScrollArea } from "./ui/scroll-area";
 import { POSITIONS } from "@/lib/hierarchy";
 import { cn } from "@/lib/utils";
 import { Position } from "@/types/auth";
+import { Checkbox } from "./ui/checkbox";
+import { Textarea } from "./ui/textarea";
+import { Badge } from "./ui/badge";
 
 const addEmployeeSchema = z.object({
   email: z.string().email("Email inválido."),
@@ -37,6 +40,16 @@ const addEmployeeSchema = z.object({
     neighborhood: z.string().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
+  }).optional(),
+  emergencyContact: z.object({
+    name: z.string().optional(),
+    phone: z.string().optional(),
+  }).optional(),
+  healthInfo: z.object({
+    hasChronicDisease: z.boolean().default(false),
+    diseaseDescription: z.string().optional(),
+    isPcd: z.boolean().default(false),
+    pcdDescription: z.string().optional(),
   }).optional(),
 });
 
@@ -61,6 +74,8 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
       storeIds: [],
       salary: 0,
       address: { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+      emergencyContact: { name: "", phone: "" },
+      healthInfo: { hasChronicDisease: false, diseaseDescription: "", isPcd: false, pcdDescription: "" },
     },
   });
 
@@ -99,9 +114,11 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
     }
   };
 
+  const watchHealthInfo = form.watch("healthInfo");
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+      <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Admitir Novo Colaborador</DialogTitle>
           <DialogDescription>
@@ -112,6 +129,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
             <ScrollArea className="flex-1 pr-6">
               <div className="space-y-6 py-4">
+                {/* Informações de Acesso */}
                 <section>
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Informações de Acesso</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -132,6 +150,7 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                   </div>
                 </section>
 
+                {/* Informações Profissionais */}
                 <section>
                   <h3 className="text-lg font-medium mb-4 border-b pb-2">Informações Profissionais</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -216,18 +235,12 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                   </div>
                 </section>
 
+                {/* Endereço */}
                 <section>
-                  <h3 className="text-lg font-medium mb-4 border-b pb-2">Endereço e Contato</h3>
-                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <FormField control={form.control} name="phone" render={({ field }) => (
-                      <FormItem className="md:col-span-2">
-                        <FormLabel>Telefone Pessoal</FormLabel>
-                        <FormControl><Input placeholder="(00) 00000-0000" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                  <h3 className="text-lg font-medium mb-4 border-b pb-2">Endereço</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <FormField control={form.control} name="address.cep" render={({ field }) => (
-                      <FormItem className="md:col-span-2">
+                      <FormItem>
                         <FormLabel>CEP</FormLabel>
                         <FormControl>
                           <div className="relative">
@@ -235,6 +248,110 @@ export function AddEmployeeModal({ open, onClose }: AddEmployeeModalProps) {
                             {isCepLoading && <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin" />}
                           </div>
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="address.street" render={({ field }) => (
+                      <FormItem className="md:col-span-3">
+                        <FormLabel>Rua / Logradouro</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="address.number" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Número</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="address.complement" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Complemento</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="address.neighborhood" render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Bairro</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="address.city" render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Cidade</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="address.state" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Estado (UF)</FormLabel>
+                        <FormControl><Input maxLength={2} {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+                </section>
+
+                {/* Informações de Saúde */}
+                <section>
+                  <h3 className="text-lg font-medium mb-4 border-b pb-2">Informações de Saúde</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="healthInfo.hasChronicDisease" render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>Possui alguma doença crônica?</FormLabel>
+                        </div>
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="healthInfo.isPcd" render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>É uma Pessoa com Deficiência (PCD)?</FormLabel>
+                        </div>
+                      </FormItem>
+                    )} />
+                  </div>
+                  {watchHealthInfo?.hasChronicDisease && (
+                    <FormField control={form.control} name="healthInfo.diseaseDescription" render={({ field }) => (
+                      <FormItem className="mt-4">
+                        <FormLabel>Descrição da Doença Crônica</FormLabel>
+                        <FormControl><Textarea placeholder="Descreva a condição..." {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  )}
+                  {watchHealthInfo?.isPcd && (
+                    <FormField control={form.control} name="healthInfo.pcdDescription" render={({ field }) => (
+                      <FormItem className="mt-4">
+                        <FormLabel>Descrição da Deficiência (PCD)</FormLabel>
+                        <FormControl><Textarea placeholder="Descreva a deficiência..." {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  )}
+                </section>
+
+                {/* Contato de Emergência */}
+                <section>
+                  <h3 className="text-lg font-medium mb-4 border-b pb-2">Contato de Emergência</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="emergencyContact.name" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nome do Contato</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="emergencyContact.phone" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Telefone do Contato</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
