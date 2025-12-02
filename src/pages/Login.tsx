@@ -31,7 +31,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           {/* Logo/Mascote Area */}
@@ -57,7 +57,7 @@ export default function Login() {
           </p>
         </div>
 
-        <Card className="shadow-xl border-border/50">
+        <Card className="shadow-2xl border-border/50 transition-all duration-300 hover:scale-[1.01] hover:shadow-primary/20">
           <form onSubmit={handleLogin}>
             <CardHeader className="pb-4">
               <CardTitle className="text-2xl">Acesso ao Sistema</CardTitle>
