@@ -22,7 +22,7 @@ export default function Management() {
         <p className="text-muted-foreground">Gerencie usuários, solicitações e exclusões.</p>
       </div>
       <Tabs defaultValue="history">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:w-auto md:grid-cols-4 h-auto">
+        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:w-auto lg:grid-cols-4 h-auto">
           <TabsTrigger value="history">
             <History className="w-4 h-4 mr-2" />
             Histórico de Solicitações
