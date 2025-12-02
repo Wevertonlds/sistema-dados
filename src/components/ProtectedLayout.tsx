@@ -64,8 +64,8 @@ export function ProtectedLayout() {
   return (
     <div className="flex min-h-screen w-full">
       <Sidebar />
-      <div className="flex flex-col flex-1">
-        <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:h-[60px] lg:px-6">
+      <div className="flex flex-col flex-1 min-w-0"> {/* Adicionado min-w-0 para evitar overflow */}
+        <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" className="shrink-0 md:hidden">
@@ -73,8 +73,8 @@ export function ProtectedLayout() {
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col">
-              <div className="flex h-16 items-center border-b px-4 -mx-6 bg-muted/40">
+            <SheetContent side="left" className="flex flex-col p-0">
+              <div className="flex h-16 items-center border-b px-4 bg-muted/40">
                 <div className="flex items-center gap-3 w-full">
                   {settings.mascotUrl ? (
                     <img src={settings.mascotUrl} alt="Mascote" className="h-10 w-10 rounded-full object-cover shrink-0" />
@@ -92,7 +92,7 @@ export function ProtectedLayout() {
                   </Button>
                 </div>
               </div>
-              <nav className="grid gap-1 text-lg font-medium mt-4">
+              <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 {canAccessHR && <MobileNavLink to="/hr" icon={Users} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
@@ -102,7 +102,7 @@ export function ProtectedLayout() {
                 <MobileNavLink to="/audit-log" icon={FileText} onLinkClick={handleLinkClick}>Logs de Auditoria</MobileNavLink>
                 {user.position === 'CEO' && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
-              <div className="mt-auto border-t pt-4 bg-muted/40 -mx-6 px-6 py-4">
+              <div className="mt-auto border-t p-4 bg-muted/40">
                 <div className="flex items-center gap-2 font-semibold text-sm text-muted-foreground">
                   <Shield className="h-5 w-5 text-primary" />
                   <span className="">{settings.systemName}</span>
@@ -111,7 +111,7 @@ export function ProtectedLayout() {
             </SheetContent>
           </Sheet>
           <div className="w-full flex-1">
-            {/* Pode adicionar um campo de busca global aqui se quiser */}
+            {/* Espaço para busca global, se necessário */}
           </div>
           <div className="flex items-center gap-2">
             {user.canUseChat && <StartChatModal />}

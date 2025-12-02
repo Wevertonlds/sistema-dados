@@ -46,10 +46,10 @@ export function Sidebar() {
   const canAccessHR = user.approvedModules.hr;
 
   return (
-    <div className="hidden md:block border-r bg-background md:w-[220px] lg:w-[280px] shrink-0">
+    <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
       <div className="flex h-full max-h-screen flex-col gap-2">
         {/* Header do Perfil com fundo sutil */}
-        <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6 bg-muted/40">
+        <div className="flex h-14 lg:h-[60px] items-center border-b px-4 bg-muted/40">
           <div className="flex items-center gap-3 w-full">
             {settings.mascotUrl ? (
               <img src={settings.mascotUrl} alt="Mascote" className="h-10 w-10 rounded-full object-cover shrink-0" />
@@ -63,14 +63,14 @@ export function Sidebar() {
               <p className="text-xs text-muted-foreground">{user.position}</p>
             </div>
             <Button variant="ghost" size="icon" onClick={logout} className="shrink-0">
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 w-4" />
             </Button>
           </div>
         </div>
         
         {/* Navegação */}
         <div className="flex-1 overflow-y-auto">
-          <nav className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1">
+          <nav className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1 py-4">
             <NavLink to="/dashboard" icon={Gauge}>
               Dashboard
             </NavLink>

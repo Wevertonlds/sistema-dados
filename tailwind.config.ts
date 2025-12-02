@@ -8,9 +8,14 @@ export default {
     container: {
       center: true,
       padding: "2rem",
-      screens: {
-        "2xl": "1400px",
-      },
+    },
+    screens: {
+      'xs': '360px',   // Celulares muito pequenos
+      'sm': '480px',   // Celulares comuns
+      'md': '768px',   // Tablets
+      'lg': '1024px',  // Tablets maiores / Notebooks pequenos
+      'xl': '1366px',  // Notebooks / Desktops
+      '2xl': '1920px', // Desktops grandes
     },
     extend: {
       colors: {
@@ -65,7 +70,6 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
-        // NOVO CAMPO DE COR
         'login-background': "hsl(var(--login-background))",
       },
       borderRadius: {
