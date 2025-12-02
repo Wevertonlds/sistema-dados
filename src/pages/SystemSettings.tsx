@@ -15,7 +15,25 @@ import { Textarea } from "@/components/ui/textarea";
 
 export default function SystemSettings() {
   const { user } = useAuth();
-  const { settings, setSystemName, setLoginSubtitle, setPrimaryColor, theme, setTheme, availableColors, setLogoUrl, setMascotUrl, setLogoWidth, setLogoHeight, setMascotWidth, setMascotHeight, setQuoteText, setQuoteAuthor } = useSettings();
+  const { 
+    settings, 
+    setSystemName, 
+    setLoginSubtitle, 
+    setPrimaryColor, 
+    setSecondaryColor, // NOVO
+    setAccentColor, // NOVO
+    theme, 
+    setTheme, 
+    availableColors, 
+    setLogoUrl, 
+    setMascotUrl, 
+    setLogoWidth, 
+    setLogoHeight, 
+    setMascotWidth, 
+    setMascotHeight, 
+    setQuoteText, 
+    setQuoteAuthor 
+  } = useSettings();
 
   const [name, setName] = useState(settings.systemName);
   const [subtitle, setSubtitle] = useState(settings.loginSubtitle);
@@ -46,6 +64,26 @@ export default function SystemSettings() {
     sonnerToast.success("Configurações salvas com sucesso!");
   };
 
+  const ColorSelector = ({ label, currentColor, onSelectColor }: { label: string, currentColor: typeof settings.primaryColor, onSelectColor: (color: typeof settings.primaryColor) => void }) => (
+    <div className="space-y-2">
+        <Label className="flex items-center gap-2"><Palette className="w-4 h-4" /> {label}</Label>
+        <div className="flex flex-wrap gap-2">
+        {availableColors.map(color => (
+            <Button
+            key={color.name}
+            variant="outline"
+            className="h-10 w-10 p-0"
+            style={{ backgroundColor: `hsl(${color.hsl})` }}
+            onClick={() => onSelectColor(color)}
+            title={color.name}
+            >
+            {currentColor.name === color.name && <Check className="h-5 w-5 text-primary-foreground" />}
+            </Button>
+        ))}
+        </div>
+    </div>
+  );
+
   return (
     <>
       <div className="mb-6">
@@ -66,7 +104,7 @@ export default function SystemSettings() {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Aparência</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Coluna 1: Tema e Cor */}
+              {/* Coluna 1: Tema e Cores */}
               <div className="space-y-4">
                   <div className="space-y-2">
                       <Label>Tema</Label>
@@ -79,23 +117,24 @@ export default function SystemSettings() {
                       </Button>
                       </div>
                   </div>
-                  <div className="space-y-2">
-                      <Label className="flex items-center gap-2"><Palette className="w-4 h-4" /> Cor Primária</Label>
-                      <div className="flex flex-wrap gap-2">
-                      {availableColors.map(color => (
-                          <Button
-                          key={color.name}
-                          variant="outline"
-                          className="h-10 w-10 p-0"
-                          style={{ backgroundColor: `hsl(${color.hsl})` }}
-                          onClick={() => setPrimaryColor(color)}
-                          title={color.name}
-                          >
-                          {settings.primaryColor.name === color.name && <Check className="h-5 w-5 text-primary-foreground" />}
-                          </Button>
-                      ))}
-                      </div>
-                  </div>
+                  
+                  <ColorSelector 
+                    label="Cor Primária" 
+                    currentColor={settings.primaryColor} 
+                    onSelectColor={setPrimaryColor} 
+                  />
+                  
+                  <ColorSelector 
+                    label="Cor Secundária" 
+                    currentColor={settings.secondaryColor} 
+                    onSelectColor={setSecondaryColor} 
+                  />
+                  
+                  <ColorSelector 
+                    label="Cor de Destaque (Accent)" 
+                    currentColor={settings.accentColor} 
+                    onSelectColor={setAccentColor} 
+                  />
               </div>
               
               {/* Coluna 2: Logo */}
