@@ -119,7 +119,8 @@ export default function SystemSettings() {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Aparência</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Coluna 1: Tema e Cores */}
+              
+              {/* Coluna 1: Tema e Cor Primária */}
               <div className="space-y-4">
                   <div className="space-y-2">
                       <Label>Tema</Label>
