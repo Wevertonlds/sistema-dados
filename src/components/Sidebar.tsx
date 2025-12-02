@@ -40,11 +40,11 @@ export function Sidebar() {
 
   if (!user) return null;
 
+  const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
-  const canManageModules = user.canManageModules;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canViewLogs = user.canViewSystemLogs; // Nova permissão
+  const canViewLogs = user.canViewSystemLogs;
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -95,7 +95,7 @@ export function Sidebar() {
                 Lojas
               </NavLink>
             )}
-            {canManageModules && (
+            {isCEO && ( // Apenas CEO pode ver Módulos
               <NavLink to="/module-management" icon={Package}>
                 Módulos
               </NavLink>
@@ -105,7 +105,7 @@ export function Sidebar() {
                 Logs de Auditoria
               </NavLink>
             )}
-            {user.position === 'CEO' && (
+            {isCEO && (
               <NavLink to="/system-settings" icon={Cog}>
                 Configurações
               </NavLink>

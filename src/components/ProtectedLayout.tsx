@@ -50,16 +50,16 @@ export function ProtectedLayout() {
 
   if (!user) return null;
 
+  const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2;
-  const canManageModules = user.canManageModules;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
   const canViewLogs = user.canViewSystemLogs; // Nova permissão
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
-  const totalPendingDeletionCEO = user?.position === 'CEO' ? deletionRequests.length : 0;
-  const totalPendingDeletionConfirm = user?.canDeleteUsers && user.position !== 'CEO' ? requestsToConfirm.length : 0;
+  const totalPendingDeletionCEO = isCEO ? deletionRequests.length : 0;
+  const totalPendingDeletionConfirm = user?.canDeleteUsers && !isCEO ? requestsToConfirm.length : 0;
   const totalPendingCount = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
 
   return (
@@ -99,9 +99,9 @@ export function ProtectedLayout() {
                 {canAccessHR && <MobileNavLink to="/hr" icon={Users} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
-                {canManageModules && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
+                {isCEO && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
                 {canViewLogs && <MobileNavLink to="/audit-log" icon={FileText} onLinkClick={handleLinkClick}>Logs de Auditoria</MobileNavLink>}
-                {user.position === 'CEO' && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
+                {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
               <div className="mt-auto border-t p-4 bg-muted/40">
                 <div className="flex items-center gap-2 font-semibold text-sm text-muted-foreground">
