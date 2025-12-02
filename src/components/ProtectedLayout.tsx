@@ -1,67 +1,65 @@
-import { useEffect, useState } => {
+import { useState, useEffect } from "react";
+import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSettings } from "@/contexts/SettingsContext";
+import { useChat } from "@/contexts/ChatContext";
+import { Sidebar } from "./Sidebar";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog } from "lucide-react";
+import { NotificationBell } from "./NotificationBell";
+import { ChatButton } from "./ChatButton";
+import { StartChatModal } from "./StartChatModal";
+import { cn } from "@/lib/utils";
+
+// Helper component for mobile navigation links
+const MobileNavLink = ({ to, icon: Icon, children, onLinkClick }: { to: string; icon: React.ElementType; children: React.ReactNode; onLinkClick: () => void }) => {
+  const location = useLocation();
+  const isActive = location.pathname === to;
+
+  return (
+    <Link
+      to={to}
+      onClick={onLinkClick}
+      className={cn(
+        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:bg-muted hover:text-foreground",
+        isActive && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+      )}
+    >
+      <Icon className="h-5 w-5" />
+      {children}
+    </Link>
+  );
+};
+
+export function ProtectedLayout() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout, pendingRequests, deletionRequests, requestsToConfirm } = useAuth();
+  const { settings } = useSettings();
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  useEffect(() => {
     if (!isAuthenticated) {
       navigate("/");
-      return;
     }
+  }, [isAuthenticated, navigate]);
 
-    if (user?.needsApproval) {
-      setShowAccessModal(true);
-    }
-  }, [isAuthenticated, navigate, user]);
-
-  // --- KPI Calculations ---
-  const activeUsers = useMemo(() => allUsers.filter(u => u.isActive), [allUsers]);
-  const totalActiveUsers = activeUsers.length;
-
-  const onlineUsersCount = useMemo(() => {
-    if (!user) return 0;
-    return activeUsers.filter(u => getPresenceStatus(u.id) === 'online').length;
-  }, [activeUsers, getPresenceStatus, user]);
-
-  const totalPendingAccess = pendingRequests.length;
-  
-  const totalPendingDeletionCEO = user?.position === 'CEO' ? deletionRequests.length : 0;
-  
-  // Requester confirmation (if not CEO but can delete users)
-  const totalPendingDeletionConfirm = user?.canDeleteUsers && user.position !== 'CEO' ? requestsToConfirm.length : 0;
-  
-  const totalPendingRequests = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
-  // ------------------------
-
-  const modulesToShow = useMemo(() => {
-    if (user?.position === 'CEO') {
-      return Object.keys(MODULES) as ModuleKey[];
-    }
-    return Object.keys(user?.approvedModules || {}) as ModuleKey[];
-  }, [user]);
-
-  const filteredModules = useMemo(() => {
-    if (!searchTerm) {
-      return modulesToShow;
-    }
-    return modulesToShow.filter(key => {
-      const module = MODULES[key];
-      if (!module) return false;
-      return module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-             module.description.toLowerCase().includes(searchTerm.toLowerCase());
-    });
-  }, [modulesToShow, searchTerm]);
-
-  const totalPages = Math.ceil(filteredModules.length / ITEMS_PER_PAGE);
-
-  const paginatedModules = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
-    return filteredModules.slice(startIndex, endIndex);
-  }, [filteredModules, currentPage]);
-
+  const handleLinkClick = () => {
+    setIsSheetOpen(false);
+  };
 
   if (!user) return null;
 
-  const hasVisibleModules = modulesToShow.length > 0;
+  const canManage = user.hierarchyLevel <= 2;
+  const canManageModules = user.canManageModules;
+  const canAccessDocumentation = user.approvedModules.documentation;
+  const canAccessHR = user.approvedModules.hr;
 
-  const userHierarchy = getHierarchyByPosition(user.position);
-  const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
+  // Calculate total pending count for NotificationBell
+  const totalPendingAccess = pendingRequests.length;
+  const totalPendingDeletionCEO = user?.position === 'CEO' ? deletionRequests.length : 0;
+  const totalPendingDeletionConfirm = user?.canDeleteUsers && user.position !== 'CEO' ? requestsToConfirm.length : 0;
+  const totalPendingCount = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
