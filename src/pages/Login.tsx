@@ -38,29 +38,26 @@ export default function Login() {
   const whatsappLink = `https://wa.me/${settings.whatsappNumber}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20para%20acessar%20o%20sistema%20${settings.systemName}.`;
 
   return (
-    <div className="container flex h-screen w-full flex-col md:flex-row p-0 max-w-full">
+    <div className="container flex h-screen w-full flex-col lg:flex-row p-0 max-w-full">
 
-      {/* LADO ESQUERDO (Branding/Motivacional) - Oculto em telas pequenas, 1/2 em telas médias+ */}
-      <div className="left-side hidden md:flex flex-col justify-between bg-white relative flex-1 p-8 lg:p-12">
+      {/* LADO ESQUERDO (Branding/Motivacional) - Oculto em telas menores que 'lg' */}
+      <div className="left-side hidden lg:flex flex-col justify-between bg-white relative flex-1 p-8 xl:p-12">
         
-        {/* Wave/Background effect */}
-        <div className="absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[60%] [clip-path:ellipse(80%_100%_at_100%_50%)]"></div>
+        <div className="absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[80px] xl:rounded-bl-[120px] [clip-path:ellipse(90%_100%_at_100%_50%)]"></div>
 
-        {/* Mensagem Motivacional */}
         <div className="flex flex-1 items-center justify-center relative z-10 p-4">
-          <div className="text-center max-w-sm">
-            <h2 className="text-2xl lg:text-3xl font-extrabold mb-4 bg-quote-text-gradient bg-clip-text text-transparent">
+          <div className="text-center max-w-md">
+            <h2 className="text-2xl xl:text-3xl font-extrabold mb-4 bg-quote-text-gradient bg-clip-text text-transparent">
               "{dailyQuote.quote}"
             </h2>
-            <p className="text-base lg:text-lg text-foreground/70 italic">
+            <p className="text-base xl:text-lg text-foreground/70 italic">
               — {dailyQuote.author}
             </p>
           </div>
         </div>
 
-        {/* Footer Left (System Name/Subtitle) */}
         <div className="relative z-10 p-4 text-center">
-          <h1 className="text-3xl lg:text-4xl font-bold tracking-wider bg-system-name-gradient bg-clip-text text-transparent">
+          <h1 className="text-3xl xl:text-4xl font-bold tracking-wider bg-system-name-gradient bg-clip-text text-transparent">
             {settings.systemName.toUpperCase()}
           </h1>
           <p className="text-base font-light text-foreground/80 mt-2">
@@ -69,13 +66,12 @@ export default function Login() {
         </div>
       </div>
 
-      {/* LADO DIREITO (Login Form) - Ocupa 100% em telas pequenas, 1/2 em telas médias+ */}
-      <div className="right-side flex flex-col items-center justify-center flex-1 bg-login-gradient relative p-4 sm:p-8">
+      {/* LADO DIREITO (Login Form) */}
+      <div className="right-side flex flex-col items-center justify-center flex-1 bg-login-gradient relative p-4 sm:p-6 md:p-8">
         
-        <Card className="login-box w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-2xl shadow-2xl z-10">
+        <Card className="login-box w-full max-w-sm sm:max-w-md p-4 xs:p-6 sm:p-8 rounded-2xl shadow-2xl z-10">
           <form onSubmit={handleLogin}>
-            <CardHeader className="p-0 mb-8 text-center">
-              {/* Logo da Empresa no topo do formulário */}
+            <CardHeader className="p-0 mb-6 sm:mb-8 text-center">
               <div className="w-full flex justify-center mb-6">
                   {settings.logoUrl ? (
                       <img 
@@ -91,16 +87,15 @@ export default function Login() {
                       <p className="text-sm text-muted-foreground">Logo do Sistema</p>
                   )}
               </div>
-              <CardTitle className="text-2xl text-foreground mb-1">Bem-vindo de volta!</CardTitle>
-              <CardDescription className="text-muted-foreground text-sm">
+              <CardTitle className="text-xl sm:text-2xl text-foreground mb-1">Bem-vindo de volta!</CardTitle>
+              <CardDescription className="text-muted-foreground text-xs sm:text-sm">
                 Entre com suas credenciais para acessar o sistema
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 p-0">
+            <CardContent className="space-y-4 sm:space-y-6 p-0">
               
-              {/* Input Group Email */}
               <div className="input-group relative">
-                <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
+                <UserIcon className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
                 <Input
                   id="email"
                   type="email"
@@ -108,13 +103,12 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-7 pl-12 pr-4 border-2 border-border rounded-xl text-base focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"
+                  className="w-full py-6 sm:py-7 pl-10 sm:pl-12 pr-4 border-2 border-border rounded-xl text-base focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"
                 />
               </div>
 
-              {/* Input Group Password */}
               <div className="input-group relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
+                <Lock className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary" />
                 <Input
                   id="password"
                   type="password"
@@ -122,11 +116,11 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full py-7 pl-12 pr-4 border-2 border-border rounded-xl text-base focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"
+                  className="w-full py-6 sm:py-7 pl-10 sm:pl-12 pr-4 border-2 border-border rounded-xl text-base focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"
                 />
               </div>
 
-              <Button type="submit" className="w-full py-7 text-lg font-semibold rounded-xl shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all" disabled={isLoading}>
+              <Button type="submit" className="w-full py-6 sm:py-7 text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all" disabled={isLoading}>
                 {isLoading ? <><LogIn className="mr-2 h-5 w-5 animate-spin" /> ACESSANDO...</> : "ACESSAR O SISTEMA"}
               </Button>
             </CardContent>
@@ -145,7 +139,6 @@ export default function Login() {
           </form>
         </Card>
 
-        {/* Footer Right */}
         <div className="absolute bottom-4 text-white/80 text-xs text-center z-10 px-4">
           <div className="flex items-center justify-center gap-1 flex-wrap">
             {settings.systemName} © 2025 • Suporte 24h:

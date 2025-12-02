@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, AccessRequest, Position } from "@/types/auth";
+import { User, AccessRequest } from "@/types/auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApprovalRequestRow } from "./ApprovalRequestRow";
@@ -8,6 +8,7 @@ import { Button } from "./ui/button";
 import { Check, X } from "lucide-react";
 import { format } from "date-fns";
 import { getHierarchyByPosition } from "@/lib/hierarchy";
+import { ApprovalRequestCard } from "./ApprovalRequestCard"; // Importando o novo componente
 
 export function ApprovalPanel() {
   const { user, pendingRequests, allUsers, deletionRequests, approveUserDeletion, rejectUserDeletion } = useAuth();
@@ -63,7 +64,8 @@ export function ApprovalPanel() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="rounded-md border overflow-x-auto">
+            {/* Desktop View: Table */}
+            <div className="rounded-md border overflow-x-auto hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -87,6 +89,19 @@ export function ApprovalPanel() {
                   )}
                 </TableBody>
               </Table>
+            </div>
+
+            {/* Mobile View: Cards */}
+            <div className="space-y-4 md:hidden">
+              {requestsToApprove.length > 0 ? (
+                requestsToApprove.map((request) => (
+                  <ApprovalRequestCard key={request.id} request={request} />
+                ))
+              ) : (
+                <div className="text-center py-10 text-muted-foreground">
+                  Nenhuma solicitação de acesso pendente.
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
