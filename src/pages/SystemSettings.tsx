@@ -24,6 +24,7 @@ export default function SystemSettings() {
     setPrimaryColor, 
     setLoginBackgroundGradient,
     setQuoteTextColorGradient,
+    setSystemNameTextColorGradient,
     setWhatsappNumber,
     setQuoteTheme,
     theme, 
@@ -93,6 +94,10 @@ export default function SystemSettings() {
   const handleQuoteTextGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
     setQuoteTextColorGradient({ startColor, endColor });
   };
+  
+  const handleSystemNameTextGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
+    setSystemNameTextColorGradient({ startColor, endColor });
+  };
 
   return (
     <>
@@ -133,7 +138,10 @@ export default function SystemSettings() {
                     currentColor={settings.primaryColor} 
                     onSelectColor={setPrimaryColor} 
                   />
-                  
+              </div>
+              
+              {/* Coluna 2: Gradientes */}
+              <div className="space-y-4">
                   <GradientSelector
                     label="Gradiente de Fundo do Login"
                     startColor={settings.loginBackgroundGradient.startColor}
@@ -149,9 +157,17 @@ export default function SystemSettings() {
                     availableColors={availableColors}
                     onGradientChange={handleQuoteTextGradientChange}
                   />
+                  
+                  <GradientSelector
+                    label="Gradiente do Nome do Sistema"
+                    startColor={settings.systemNameTextColorGradient.startColor}
+                    endColor={settings.systemNameTextColorGradient.endColor}
+                    availableColors={availableColors}
+                    onGradientChange={handleSystemNameTextGradientChange}
+                  />
               </div>
-              
-              {/* Coluna 2: Logo */}
+
+              {/* Coluna 3: Logo e Mascote */}
               <div className="space-y-4">
                   <ImageUpload label="Logo do Sistema" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
                   <div className="space-y-4 pt-2">
@@ -164,10 +180,7 @@ export default function SystemSettings() {
                           <Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(value) => setLogoHeight(value[0])} />
                       </div>
                   </div>
-              </div>
-
-              {/* Coluna 3: Mascote */}
-              <div className="space-y-4">
+                  <Separator />
                   <ImageUpload label="Mascote do Sistema" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
                    <div className="space-y-4 pt-2">
                       <div className="space-y-2">

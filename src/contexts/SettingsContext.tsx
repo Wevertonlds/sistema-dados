@@ -15,7 +15,11 @@ interface Settings {
     startColor: PrimaryColor;
     endColor: PrimaryColor;
   };
-  quoteTextColorGradient: { // NOVO CAMPO
+  quoteTextColorGradient: {
+    startColor: PrimaryColor;
+    endColor: PrimaryColor;
+  };
+  systemNameTextColorGradient: { // NOVO CAMPO
     startColor: PrimaryColor;
     endColor: PrimaryColor;
   };
@@ -36,7 +40,8 @@ interface SettingsContextType {
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
   setLoginBackgroundGradient: (gradient: Settings['loginBackgroundGradient']) => void;
-  setQuoteTextColorGradient: (gradient: Settings['quoteTextColorGradient']) => void; // NOVA FUNÇÃO
+  setQuoteTextColorGradient: (gradient: Settings['quoteTextColorGradient']) => void;
+  setSystemNameTextColorGradient: (gradient: Settings['systemNameTextColorGradient']) => void; // NOVA FUNÇÃO
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
@@ -68,7 +73,11 @@ const defaultSettings: Settings = {
     startColor: availableColors[0], // Azul
     endColor: availableColors[4],   // Roxo
   },
-  quoteTextColorGradient: { // PADRÃO: Azul para Roxo
+  quoteTextColorGradient: {
+    startColor: availableColors[0],
+    endColor: availableColors[4],
+  },
+  systemNameTextColorGradient: { // PADRÃO: Azul para Roxo
     startColor: availableColors[0],
     endColor: availableColors[4],
   },
@@ -107,12 +116,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
       
       const quoteTextColorGradient = restSettings.quoteTextColorGradient || defaultSettings.quoteTextColorGradient;
+      const systemNameTextColorGradient = restSettings.systemNameTextColorGradient || defaultSettings.systemNameTextColorGradient;
 
       return { 
         ...defaultSettings, 
         ...restSettings,
         loginBackgroundGradient,
-        quoteTextColorGradient, // Inicializa o novo campo
+        quoteTextColorGradient,
+        systemNameTextColorGradient, // Inicializa o novo campo
         whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
         quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme,
       };
@@ -155,7 +166,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     // Aplica as cores do gradiente do texto da citação
     document.documentElement.style.setProperty("--quote-text-start", settings.quoteTextColorGradient.startColor.hsl);
     document.documentElement.style.setProperty("--quote-text-end", settings.quoteTextColorGradient.endColor.hsl);
-  }, [settings.primaryColor, settings.loginBackgroundGradient, settings.quoteTextColorGradient]);
+    
+    // Aplica as cores do gradiente do nome do sistema
+    document.documentElement.style.setProperty("--system-name-start", settings.systemNameTextColorGradient.startColor.hsl);
+    document.documentElement.style.setProperty("--system-name-end", settings.systemNameTextColorGradient.endColor.hsl);
+  }, [settings.primaryColor, settings.loginBackgroundGradient, settings.quoteTextColorGradient, settings.systemNameTextColorGradient]);
 
   const setSystemName = (name: string) => {
     setSettings(s => ({ ...s, systemName: name }));
@@ -175,6 +190,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   
   const setQuoteTextColorGradient = (gradient: Settings['quoteTextColorGradient']) => {
     setSettings(s => ({ ...s, quoteTextColorGradient: gradient }));
+  };
+  
+  const setSystemNameTextColorGradient = (gradient: Settings['systemNameTextColorGradient']) => {
+    setSettings(s => ({ ...s, systemNameTextColorGradient: gradient }));
   };
 
   const setLogoUrl = (url: string | null) => {
@@ -219,6 +238,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setPrimaryColor,
         setLoginBackgroundGradient,
         setQuoteTextColorGradient,
+        setSystemNameTextColorGradient,
         setLogoUrl,
         setMascotUrl,
         setLogoWidth,

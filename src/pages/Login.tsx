@@ -70,7 +70,7 @@ export default function Login() {
 
         {/* Footer Left (System Name/Subtitle) */}
         <div className="relative z-10 p-4 text-center md:p-8">
-          <h1 className="text-4xl font-bold tracking-wider text-primary lg:text-5xl">
+          <h1 className="text-4xl font-bold tracking-wider bg-system-name-gradient bg-clip-text text-transparent lg:text-5xl">
             {settings.systemName.toUpperCase()}
           </h1>
           <p className="text-lg font-light text-foreground/80 mt-2">

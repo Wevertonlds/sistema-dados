@@ -60,6 +60,9 @@ All colors MUST be HSL.
     
     --quote-text-start: 215 85% 45%; /* Padrão: Azul */
     --quote-text-end: 262 84% 54%;   /* Padrão: Roxo */
+    
+    --system-name-start: 215 85% 45%; /* NOVO: Padrão: Azul */
+    --system-name-end: 262 84% 54%;   /* NOVO: Padrão: Roxo */
   }
 
   .dark {
@@ -106,6 +109,9 @@ All colors MUST be HSL.
     
     --quote-text-start: 210 40% 98%;
     --quote-text-end: 217.2 32.6% 17.5%;
+    
+    --system-name-start: 210 40% 98%; /* NOVO: Padrão: Cinza Claro */
+    --system-name-end: 217.2 32.6% 17.5%; /* NOVO: Padrão: Cinza Escuro */
   }
 }
 
@@ -126,5 +132,9 @@ All colors MUST be HSL.
   
   .bg-quote-text-gradient {
     background-image: linear-gradient(to right, hsl(var(--quote-text-start)), hsl(var(--quote-text-end)));
+  }
+  
+  .bg-system-name-gradient {
+    background-image: linear-gradient(to right, hsl(var(--system-name-start)), hsl(var(--system-name-end)));
   }
 }
