@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { User } from "@/types/auth";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { EmployeeList } from "@/components/EmployeeList";
 import { EmployeeDetail } from "@/components/EmployeeDetail";
@@ -12,6 +13,7 @@ export default function HumanResources() {
   const { allUsers, stores } = useAuth();
   const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   return (
     <>
@@ -26,7 +28,10 @@ export default function HumanResources() {
             Adicionar Colaborador
           </Button>
         </div>
-        <ResizablePanelGroup direction="horizontal" className="flex-1 rounded-lg border">
+        <ResizablePanelGroup 
+          direction={isMobile ? "vertical" : "horizontal"} 
+          className="flex-1 rounded-lg border"
+        >
           <ResizablePanel defaultSize={30} minSize={25}>
             <EmployeeList
               employees={allUsers}
@@ -40,7 +45,7 @@ export default function HumanResources() {
             {selectedEmployee ? (
               <EmployeeDetail employee={selectedEmployee} />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+              <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
                 <Shield className="w-16 h-16 mb-4 text-primary/20" />
                 <h2 className="text-xl font-semibold">Selecione um Colaborador</h2>
                 <p>Escolha um colaborador na lista para ver seus detalhes.</p>

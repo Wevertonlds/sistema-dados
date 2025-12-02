@@ -41,7 +41,7 @@ export default function Login() {
     <div className="container flex h-screen w-full flex-col md:flex-row p-0 max-w-full">
 
       {/* LADO ESQUERDO (Branding/Motivacional) - Oculto em telas pequenas, 1/2 em telas médias+ */}
-      <div className="left-side hidden md:flex flex-col justify-between bg-white relative flex-1 p-8 lg:p-16 xl:p-24">
+      <div className="left-side hidden md:flex flex-col justify-between bg-white relative flex-1 p-8 lg:p-12">
         
         {/* Wave/Background effect */}
         <div className="absolute top-0 right-0 bottom-0 w-3/4 bg-primary/10 rounded-bl-[60%] [clip-path:ellipse(80%_100%_at_100%_50%)]"></div>
@@ -72,7 +72,7 @@ export default function Login() {
       {/* LADO DIREITO (Login Form) - Ocupa 100% em telas pequenas, 1/2 em telas médias+ */}
       <div className="right-side flex flex-col items-center justify-center flex-1 bg-login-gradient relative p-4 sm:p-8">
         
-        <Card className="login-box w-full max-w-sm sm:max-w-md p-6 sm:p-8 md:p-12 rounded-2xl shadow-2xl z-10">
+        <Card className="login-box w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-2xl shadow-2xl z-10">
           <form onSubmit={handleLogin}>
             <CardHeader className="p-0 mb-8 text-center">
               {/* Logo da Empresa no topo do formulário */}

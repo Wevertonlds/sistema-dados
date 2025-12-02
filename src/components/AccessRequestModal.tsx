@@ -80,7 +80,7 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-md md:max-w-2xl lg:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="text-2xl">Solicitação de Acesso</DialogTitle>
           <DialogDescription>
