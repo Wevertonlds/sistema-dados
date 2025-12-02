@@ -20,8 +20,8 @@ export default function SystemSettings() {
     setSystemName, 
     setLoginSubtitle, 
     setPrimaryColor, 
-    setSecondaryColor, // NOVO
-    setAccentColor, // NOVO
+    setSecondaryColor, 
+    setAccentColor, 
     theme, 
     setTheme, 
     availableColors, 
@@ -31,14 +31,10 @@ export default function SystemSettings() {
     setLogoHeight, 
     setMascotWidth, 
     setMascotHeight, 
-    setQuoteText, 
-    setQuoteAuthor 
   } = useSettings();
 
   const [name, setName] = useState(settings.systemName);
   const [subtitle, setSubtitle] = useState(settings.loginSubtitle);
-  const [quoteText, setLocalQuoteText] = useState(settings.quoteText);
-  const [quoteAuthor, setLocalQuoteAuthor] = useState(settings.quoteAuthor);
 
   if (user?.position !== 'CEO') {
     return (
@@ -59,8 +55,6 @@ export default function SystemSettings() {
   const handleSave = () => {
     setSystemName(name);
     setLoginSubtitle(subtitle);
-    setQuoteText(quoteText);
-    setQuoteAuthor(quoteAuthor);
     sonnerToast.success("Configurações salvas com sucesso!");
   };
 
@@ -197,27 +191,10 @@ export default function SystemSettings() {
             
             <Separator className="my-6" />
 
-            <h3 className="text-lg font-semibold">Frase Motivacional (Tela de Login)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="quoteText">Frase Principal</Label>
-                    <Textarea
-                        id="quoteText"
-                        value={quoteText}
-                        onChange={(e) => setLocalQuoteText(e.target.value)}
-                        placeholder="Digite a frase motivacional..."
-                    />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="quoteAuthor">Autor da Frase</Label>
-                    <Input
-                        id="quoteAuthor"
-                        value={quoteAuthor}
-                        onChange={(e) => setLocalQuoteAuthor(e.target.value)}
-                        placeholder="Ex: Robert Collier"
-                    />
-                </div>
-            </div>
+            <h3 className="text-lg font-semibold">Frase Motivacional (Versículo Diário)</h3>
+            <p className="text-sm text-muted-foreground">
+                O sistema agora exibe um versículo bíblico motivacional diferente a cada dia, selecionado automaticamente.
+            </p>
           </div>
 
           <div className="pt-4">

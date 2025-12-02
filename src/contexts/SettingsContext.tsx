@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useTheme } from "next-themes";
+import { getDailyQuote, Quote } from "@/lib/bible-quotes";
 
 type PrimaryColor = {
   name: string;
@@ -10,33 +11,30 @@ interface Settings {
   systemName: string;
   loginSubtitle: string;
   primaryColor: PrimaryColor;
-  secondaryColor: PrimaryColor; // NOVO
-  accentColor: PrimaryColor; // NOVO
+  secondaryColor: PrimaryColor;
+  accentColor: PrimaryColor;
   logoUrl: string | null;
   mascotUrl: string | null;
   logoWidth: number;
   logoHeight: number;
   mascotWidth: number;
   mascotHeight: number;
-  quoteText: string;
-  quoteAuthor: string;
 }
 
 interface SettingsContextType {
   settings: Settings;
+  dailyQuote: Quote; // NOVO CAMPO
   setSystemName: (name: string) => void;
   setLoginSubtitle: (subtitle: string) => void;
   setPrimaryColor: (color: PrimaryColor) => void;
-  setSecondaryColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
-  setAccentColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
+  setSecondaryColor: (color: PrimaryColor) => void;
+  setAccentColor: (color: PrimaryColor) => void;
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
   setLogoHeight: (height: number) => void;
   setMascotWidth: (width: number) => void;
   setMascotHeight: (height: number) => void;
-  setQuoteText: (text: string) => void;
-  setQuoteAuthor: (author: string) => void;
   theme: string | undefined;
   setTheme: (theme: string) => void;
   availableColors: PrimaryColor[];
@@ -56,16 +54,14 @@ const defaultSettings: Settings = {
   systemName: "Sistema Corporativo",
   loginSubtitle: "Controle de Acesso Hierárquico",
   primaryColor: availableColors[0],
-  secondaryColor: availableColors[5], // Padrão: Cinza Claro
-  accentColor: availableColors[0], // Padrão: Azul
+  secondaryColor: availableColors[5],
+  accentColor: availableColors[0],
   logoUrl: "/logo.png",
   mascotUrl: null,
   logoWidth: 200,
   logoHeight: 100,
   mascotWidth: 96,
   mascotHeight: 96,
-  quoteText: "O sucesso é a soma de pequenos esforços repetidos dia após dia.",
-  quoteAuthor: "Robert Collier",
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -78,12 +74,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       const savedSettings = localStorage.getItem(STORAGE_KEY);
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
-      // Merge saved settings with defaults to ensure all keys are present
-      return { ...defaultSettings, ...parsedSettings };
+      // Remove quoteText and quoteAuthor from saved settings if they exist
+      const { quoteText, quoteAuthor, ...restSettings } = parsedSettings;
+      return { ...defaultSettings, ...restSettings };
     } catch (error) {
       return defaultSettings;
     }
   });
+  
+  const [dailyQuote, setDailyQuote] = useState<Quote>(getDailyQuote);
+
+  // Atualiza a citação diária a cada 1 hora para garantir que mude no dia seguinte
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDailyQuote(getDailyQuote());
+    }, 60 * 60 * 1000); // 1 hora
+
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -140,19 +148,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setMascotHeight = (height: number) => {
     setSettings(s => ({ ...s, mascotHeight: height }));
   };
-  
-  const setQuoteText = (text: string) => {
-    setSettings(s => ({ ...s, quoteText: text }));
-  };
-
-  const setQuoteAuthor = (author: string) => {
-    setSettings(s => ({ ...s, quoteAuthor: author }));
-  };
 
   return (
     <SettingsContext.Provider
       value={{
         settings,
+        dailyQuote,
         setSystemName,
         setLoginSubtitle,
         setPrimaryColor,
@@ -164,8 +165,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLogoHeight,
         setMascotWidth,
         setMascotHeight,
-        setQuoteText,
-        setQuoteAuthor,
         theme,
         setTheme,
         availableColors,

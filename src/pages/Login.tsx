@@ -10,7 +10,7 @@ import { User as UserIcon, Lock, LogIn } from "lucide-react";
 export default function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const { settings } = useSettings();
+  const { settings, dailyQuote } = useSettings();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,10 +58,10 @@ export default function Login() {
         <div className="flex flex-1 items-center justify-center relative z-10 p-8">
           <div className="text-center max-w-sm">
             <h2 className="text-3xl font-extrabold text-primary mb-4">
-              "{settings.quoteText}"
+              "{dailyQuote.quote}"
             </h2>
             <p className="text-lg text-foreground/70 italic">
-              — {settings.quoteAuthor}
+              — {dailyQuote.author}
             </p>
           </div>
         </div>
