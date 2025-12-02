@@ -30,6 +30,12 @@ export default function Login() {
     }
   };
 
+  // Função placeholder para 'Esqueceu a senha?'
+  const handleForgotPassword = (e: React.MouseEvent) => {
+    e.preventDefault();
+    alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
       <div className="w-full max-w-sm">
@@ -78,15 +84,22 @@ export default function Login() {
                 />
               </div>
             </CardContent>
-            <CardFooter className="flex flex-col gap-4 pt-0">
+            <CardFooter className="flex flex-col gap-2 pt-0">
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Entrando..." : "Entrar"}
               </Button>
+              <a 
+                href="#" 
+                onClick={handleForgotPassword} 
+                className="text-sm text-primary hover:underline self-end"
+              >
+                Esqueceu a senha?
+              </a>
             </CardFooter>
           </form>
         </Card>
 
-        {/* Títulos Movidos para Baixo */}
+        {/* Títulos */}
         <div className="text-center">
           <h1 className="text-3xl font-bold text-foreground mb-2">
             {settings.systemName}
@@ -95,11 +108,15 @@ export default function Login() {
             <ShieldCheck className="w-4 h-4" />
             {settings.loginSubtitle}
           </p>
-          <p className="text-xs text-muted-foreground text-center mt-4">
-            Em caso de problemas, contate o suporte de TI.
-          </p>
         </div>
       </div>
+      
+      {/* Rodapé Horizontal */}
+      <footer className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-3 text-center">
+        <p className="text-xs text-muted-foreground">
+          Em caso de problemas, contate o suporte de TI.
+        </p>
+      </footer>
     </div>
   );
 }
