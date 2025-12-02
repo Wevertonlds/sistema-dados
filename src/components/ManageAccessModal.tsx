@@ -85,7 +85,8 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
                     <p className="font-semibold">{owner?.fullName}</p>
                     <p className="text-sm text-muted-foreground">{owner?.email}</p>
                   </div>
-                  <Badge variant="secondary">Proprietário</Badge>
+                  {/* Usando variant="default" para garantir fundo primário e texto branco */}
+                  <Badge variant="default">Proprietário</Badge>
                 </div>
                 {/* Other users */}
                 {usersWithAccess.map(user => (
