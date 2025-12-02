@@ -35,7 +35,7 @@ export default function Login() {
     alert("Funcionalidade de recuperação de senha em desenvolvimento. Por favor, contate o suporte de TI.");
   };
   
-  // Componente SVG para o logo central (fallback) - Mantido apenas para o formulário de login
+  // Componente SVG para o logo central (fallback)
   const LogoSvg = () => (
     <svg className="w-48 h-48 md:w-64 md:h-64" viewBox="0 0 200 200">
       <rect x="90" y="30" width="20" height="140" rx="10" fill="currentColor" className="text-primary"/>
@@ -90,7 +90,8 @@ export default function Login() {
                           src={settings.logoUrl} 
                           alt="Logo do Sistema" 
                           className="object-contain"
-                          style={{ height: '100px', width: 'auto' }}
+                          // Aumentando a altura para 120px
+                          style={{ height: '120px', width: 'auto' }}
                       />
                   ) : (
                       <p className="text-sm text-muted-foreground">Logo do Sistema</p>
