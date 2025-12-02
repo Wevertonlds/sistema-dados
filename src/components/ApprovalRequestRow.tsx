@@ -75,12 +75,12 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
 
   return (
     <TableRow>
-      <TableCell>
+      <TableCell className="whitespace-nowrap">
         <div className="font-medium">{request.requester.fullName}</div>
         <div className="text-sm text-muted-foreground hidden md:inline">{request.requester.email}</div>
       </TableCell>
-      <TableCell className="hidden sm:table-cell">{request.requester.position}</TableCell>
-      <TableCell>
+      <TableCell className="hidden sm:table-cell whitespace-nowrap">{request.requester.position}</TableCell>
+      <TableCell className="min-w-[300px]">
         <div className="flex flex-col gap-4">
           <p className="font-medium mb-2">Módulos e Permissões:</p>
           <div className="flex flex-col gap-3">
@@ -100,7 +100,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
                   
                   <div className="flex flex-wrap gap-4">
                     {permission.levels.map(level => (
-                        <div key={level} className="flex items-center space-x-2">
+                        <div key={level} className="flex items-center space-x-2 shrink-0">
                             <Checkbox
                                 id={`${request.id}-${req.moduleKey}-${level}`}
                                 checked={grantedLevels.includes(level)}
@@ -108,7 +108,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
                             />
                             <Label 
                                 htmlFor={`${request.id}-${req.moduleKey}-${level}`}
-                                className="text-sm font-medium cursor-pointer"
+                                className="text-sm font-medium cursor-pointer whitespace-nowrap"
                             >
                                 {PERMISSION_LABELS[level] || level}
                             </Label>
@@ -124,7 +124,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
           <p className="text-sm text-muted-foreground mt-2">Justificativa: {request.justification}</p>
         </div>
       </TableCell>
-      <TableCell className="text-right align-top">
+      <TableCell className="text-right align-top whitespace-nowrap">
         <div className="flex gap-2 justify-end">
           <Button size="icon" variant="outline" className="text-success hover:text-success" onClick={handleApprove} disabled={Object.keys(approvedModules).length === 0}>
             <Check className="w-4 h-4" />

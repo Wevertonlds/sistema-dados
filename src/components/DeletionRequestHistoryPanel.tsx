@@ -55,7 +55,7 @@ export function DeletionRequestHistoryPanel() {
   };
 
   return (
-    <div className="rounded-md border">
+    <div className="rounded-md border overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -69,9 +69,9 @@ export function DeletionRequestHistoryPanel() {
           {requestsWithDetails.length > 0 ? (
             requestsWithDetails.map(request => (
               <TableRow key={request.id}>
-                <TableCell>{request.targetUser?.fullName || "Usuário não encontrado"}</TableCell>
-                <TableCell>{request.requester?.fullName || "Usuário não encontrado"}</TableCell>
-                <TableCell>{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                <TableCell className="whitespace-nowrap">{request.targetUser?.fullName || "Usuário não encontrado"}</TableCell>
+                <TableCell className="whitespace-nowrap">{request.requester?.fullName || "Usuário não encontrado"}</TableCell>
+                <TableCell className="whitespace-nowrap">{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
                 <TableCell>
                   <Badge variant={getStatusVariant(request.status)}>{getStatusLabel(request.status)}</Badge>
                 </TableCell>
