@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { User, MembershipStatus } from "@/types/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ const statusConfig: Record<MembershipStatus, { label: string; variant: "default"
 
 export default function HumanResources() {
   const { allUsers } = useAuth();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | MembershipStatus>("all");
 
@@ -37,8 +39,7 @@ export default function HumanResources() {
   }, [allUsers, searchTerm, activeTab]);
 
   const handleAddNewAdmission = () => {
-    // No futuro, isso navegará para a página do formulário de admissão.
-    alert("Funcionalidade para adicionar nova admissão será implementada na próxima etapa.");
+    navigate("/hr/new-admission");
   };
 
   const handleReviewAdmission = (user: User) => {

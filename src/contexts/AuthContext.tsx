@@ -13,6 +13,7 @@ interface AuthContextType {
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
+  createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
@@ -278,6 +279,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sonnerToast.success("Colaborador criado com sucesso!", {
       description: `${newEmployee.fullName} agora pode acessar o sistema com as credenciais fornecidas.`,
     });
+  };
+
+  const createNewAdmission = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => {
+    if (!user) throw new Error("Ação não permitida.");
+
+    const users = getAllUsersFromStorage();
+    if (users.some(u => u.email === data.email)) {
+      throw new Error("Este email já está em uso.");
+    }
+
+    const hierarchy = getHierarchyByPosition(data.position as Position);
+    const newAssociate: User = {
+      ...data,
+      id: Math.random().toString(36).substr(2, 9),
+      createdAt: new Date().toISOString(),
+      isActive: true, // Ativo, mas pendente de aprovação de ficha
+      needsApproval: true, // Precisa de aprovação de módulos
+      approvedModules: {},
+      hierarchyLevel: hierarchy.level,
+      membershipStatus: "PENDENTE",
+      approvalHistory: [{
+        timestamp: new Date().toISOString(),
+        actorId: user.id,
+        actorName: user.fullName,
+        status: "PENDENTE",
+        notes: "Ficha de admissão criada."
+      }],
+      canViewSystemLogs: false,
+      canUseChat: true,
+      canManageModules: false,
+      position: data.position as Position,
+    };
+
+    users.push(newAssociate);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    logAction(user, "CREATE_ADMISSION", { newAssociateEmail: newAssociate.email });
+    loadUsers();
   };
 
   const login = async (email: string, password: string) => {
@@ -621,6 +659,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         createEmployee,
+        createNewAdmission,
         requestAccess,
         updateProfile,
         pendingRequests,
