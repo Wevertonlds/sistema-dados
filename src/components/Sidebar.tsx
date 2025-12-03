@@ -14,6 +14,7 @@ import {
   Store,
   Folder,
   Users,
+  GraduationCap, // Novo ícone
 } from "lucide-react";
 
 const NavLink = ({ to, icon: Icon, children }: { to: string; icon: React.ElementType; children: React.ReactNode }) => {
@@ -98,6 +99,11 @@ export function Sidebar() {
             {isCEO && ( // Apenas CEO pode ver Módulos
               <NavLink to="/module-management" icon={Package}>
                 Módulos
+              </NavLink>
+            )}
+            {isCEO && ( // Apenas CEO pode gerenciar treinamentos
+              <NavLink to="/training-management" icon={GraduationCap}>
+                Treinamentos
               </NavLink>
             )}
             {canViewLogs && (

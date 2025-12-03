@@ -6,7 +6,7 @@ import { useChat } from "@/contexts/ChatContext";
 import { Sidebar } from "./Sidebar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog } from "lucide-react";
+import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap } from "lucide-react";
 import { NotificationBell } from "./NotificationBell";
 import { ChatButton } from "./ChatButton";
 import { StartChatModal } from "./StartChatModal";
@@ -100,6 +100,7 @@ export function ProtectedLayout() {
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
+                {isCEO && <MobileNavLink to="/training-management" icon={GraduationCap} onLinkClick={handleLinkClick}>Treinamentos</MobileNavLink>}
                 {canViewLogs && <MobileNavLink to="/audit-log" icon={FileText} onLinkClick={handleLinkClick}>Logs de Auditoria</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>

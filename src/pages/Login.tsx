@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import { User as UserIcon, Lock, LogIn, MessageSquare } from "lucide-react";
+import { User as UserIcon, Lock, LogIn, MessageSquare, FileText } from "lucide-react";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -126,7 +126,14 @@ export default function Login() {
             </CardContent>
             
             <CardFooter className="flex flex-col gap-2 pt-6 px-0">
-                <div className="flex justify-end w-full text-xs">
+                <div className="flex justify-between w-full text-xs">
+                    <a 
+                      href="/onboarding" 
+                      className="text-primary hover:underline flex items-center gap-1"
+                    >
+                      <FileText className="w-3 h-3" />
+                      Preencher Ficha de Admissão
+                    </a>
                     <a 
                       href="#" 
                       onClick={handleForgotPassword} 

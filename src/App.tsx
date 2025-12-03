@@ -7,7 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { ChatProvider } from "@/contexts/ChatContext";
 import { DocumentationProvider } from "@/contexts/DocumentationContext";
-import { TrainingProvider } from "@/contexts/TrainingContext"; // Importando o novo Provider
+import { TrainingProvider } from "@/contexts/TrainingContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
@@ -22,6 +22,8 @@ import Documentation from "./pages/Documentation";
 import HumanResources from "./pages/HumanResources";
 import AdmissionForm from "./pages/AdmissionForm";
 import AdmissionReview from "./pages/AdmissionReview";
+import TrainingManagement from "./pages/TrainingManagement";
+import Onboarding from "./pages/Onboarding"; // Importando a nova página pública
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -34,12 +36,13 @@ const App = () => (
           <SettingsProvider>
             <ChatProvider>
               <DocumentationProvider>
-                <TrainingProvider> {/* Envolvendo as rotas com TrainingProvider */}
+                <TrainingProvider>
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
                     <Routes>
                       <Route path="/" element={<Login />} />
+                      <Route path="/onboarding" element={<Onboarding />} /> {/* Nova Rota Pública */}
                       
                       {/* Rotas Protegidas com o novo Layout */}
                       <Route element={<ProtectedLayout />}>
@@ -53,6 +56,7 @@ const App = () => (
                         <Route path="/hr" element={<HumanResources />} />
                         <Route path="/hr/new-admission" element={<AdmissionForm />} />
                         <Route path="/hr/review/:userId" element={<AdmissionReview />} />
+                        <Route path="/training-management" element={<TrainingManagement />} />
                       </Route>
 
                       <Route path="*" element={<NotFound />} />
