@@ -9,6 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { toast as sonnerToast } from "sonner";
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
+import { Step1PersonalData } from "@/components/admission-form/Step1PersonalData";
+import { Step2ContactAddress } from "@/components/admission-form/Step2ContactAddress";
+import { Step3ProfessionalData } from "@/components/admission-form/Step3ProfessionalData";
+import { Step4BankDetails } from "@/components/admission-form/Step4BankDetails";
+import { Step5DocumentsTerms } from "@/components/admission-form/Step5DocumentsTerms";
+import { Position } from "@/types/auth";
 
 // --- Validação com Zod ---
 const admissionSchema = z.object({
@@ -69,6 +75,8 @@ export default function AdmissionForm() {
     defaultValues: {
       lgpdAccepted: false,
       storeIds: [],
+      address: {},
+      bankDetails: {},
     },
   });
 
@@ -77,7 +85,7 @@ export default function AdmissionForm() {
     { id: "contact", title: "Contato e Endereço", fields: ["phone", "address.cep", "address.street", "address.number", "address.complement", "address.neighborhood", "address.city", "address.state"] },
     { id: "professional", title: "Dados Profissionais", fields: ["position", "department", "hireDate", "salary", "workload", "storeIds"] },
     { id: "bank", title: "Dados Bancários", fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.account"] },
-    { id: "docs", title: "Documentos e Termos", fields: ["uploadedDocuments", "digitalSignature", "lgpdAccepted"] },
+    { id: "docs", title: "Documentos e Termos", fields: ["digitalSignature", "lgpdAccepted"] },
   ];
 
   const nextStep = async () => {
@@ -94,7 +102,9 @@ export default function AdmissionForm() {
 
   const onSubmit = async (data: AdmissionFormValues) => {
     try {
-      await createNewAdmission(data);
+      // A posição precisa ser do tipo Position
+      const submissionData = { ...data, position: data.position as Position };
+      await createNewAdmission(submissionData);
       sonnerToast.success("Ficha de admissão enviada com sucesso!", {
         description: "Aguarde a análise e aprovação do RH.",
       });
@@ -122,11 +132,12 @@ export default function AdmissionForm() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              {/* O conteúdo de cada etapa será renderizado aqui no futuro */}
-              <div className="min-h-[300px] flex items-center justify-center bg-muted/50 rounded-lg">
-                <p className="text-muted-foreground">
-                  Conteúdo da Etapa {currentStep + 1} será implementado aqui.
-                </p>
+              <div className="min-h-[350px]">
+                {currentStep === 0 && <Step1PersonalData control={form.control} />}
+                {currentStep === 1 && <Step2ContactAddress control={form.control} />}
+                {currentStep === 2 && <Step3ProfessionalData control={form.control} setValue={form.setValue} getValues={form.getValues} />}
+                {currentStep === 3 && <Step4BankDetails control={form.control} />}
+                {currentStep === 4 && <Step5DocumentsTerms control={form.control} />}
               </div>
 
               <div className="flex justify-between pt-8 border-t">
