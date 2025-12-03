@@ -161,6 +161,15 @@ export default function Login() {
                     {settings.whatsappNumber}
                 </a>
             )}
+            <span className="mx-1">|</span>
+            <a 
+                href="/onboarding" 
+                className="flex items-center gap-1 text-white/80 hover:text-white transition-colors"
+                title="Acesse RH"
+            >
+                <FileText className="w-4 h-4" />
+                Acesse RH
+            </a>
           </div>
         </div>
       </div>
