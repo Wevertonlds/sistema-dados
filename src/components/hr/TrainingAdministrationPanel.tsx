@@ -6,7 +6,7 @@ import { TrainingModule } from "@/types/hr";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Edit, Trash2, GraduationCap, Video, FileText } from "lucide-react";
+import { Plus, Edit, Trash2, GraduationCap, Video } from "lucide-react";
 import { TrainingModuleFormModal } from "@/components/hr/TrainingModuleFormModal";
 import {
   AlertDialog,
@@ -20,13 +20,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export default function TrainingManagement() {
+export function TrainingAdministrationPanel() {
   const { user } = useAuth();
-  const { modules } = useTraining(); // Obtém a lista de módulos
+  const { modules } = useTraining();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingModule, setEditingModule] = useState<TrainingModule | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0); // Para forçar o refresh após o modal
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Simulação de deleção e refresh
   const handleDelete = (moduleId: string) => {
@@ -43,22 +43,17 @@ export default function TrainingManagement() {
         setRefreshKey(prev => prev + 1);
     };
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('change', handleStorageChange);
   }, []);
 
   if (user?.position !== 'CEO') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
-        <div className="text-center">
-          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
-          <p className="mb-4 text-muted-foreground">
-            Você não tem permissão para acessar esta página.
-          </p>
-          <Button asChild>
-            <Link to="/dashboard">Voltar ao Dashboard</Link>
-          </Button>
-        </div>
-      </div>
+      <Card className="border-destructive/50 bg-destructive/5">
+        <CardHeader>
+          <CardTitle>Acesso Restrito</CardTitle>
+          <CardDescription>Apenas o CEO pode gerenciar os módulos de treinamento.</CardDescription>
+        </CardHeader>
+      </Card>
     );
   }
 
@@ -74,12 +69,6 @@ export default function TrainingManagement() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Gestão de Treinamentos</h1>
-        <p className="text-muted-foreground">
-          Administre os módulos de vídeo e provas para a trilha de capacitação dos associados.
-        </p>
-      </div>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2">

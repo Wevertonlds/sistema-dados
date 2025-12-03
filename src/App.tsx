@@ -23,7 +23,7 @@ import HumanResources from "./pages/HumanResources";
 import AdmissionForm from "./pages/AdmissionForm";
 import AdmissionReview from "./pages/AdmissionReview";
 import TrainingManagement from "./pages/TrainingManagement";
-import Onboarding from "./pages/Onboarding"; // Importando a nova página pública
+import Onboarding from "./pages/Onboarding";
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -42,7 +42,7 @@ const App = () => (
                   <BrowserRouter>
                     <Routes>
                       <Route path="/" element={<Login />} />
-                      <Route path="/onboarding" element={<Onboarding />} /> {/* Nova Rota Pública */}
+                      <Route path="/onboarding" element={<Onboarding />} />
                       
                       {/* Rotas Protegidas com o novo Layout */}
                       <Route element={<ProtectedLayout />}>
@@ -56,7 +56,7 @@ const App = () => (
                         <Route path="/hr" element={<HumanResources />} />
                         <Route path="/hr/new-admission" element={<AdmissionForm />} />
                         <Route path="/hr/review/:userId" element={<AdmissionReview />} />
-                        <Route path="/training-management" element={<TrainingManagement />} />
+                        {/* Rota de Treinamento removida daqui */}
                       </Route>
 
                       <Route path="*" element={<NotFound />} />

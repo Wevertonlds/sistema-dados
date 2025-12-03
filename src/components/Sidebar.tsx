@@ -101,11 +101,7 @@ export function Sidebar() {
                 Módulos
               </NavLink>
             )}
-            {isCEO && ( // Apenas CEO pode gerenciar treinamentos
-              <NavLink to="/training-management" icon={GraduationCap}>
-                Treinamentos
-              </NavLink>
-            )}
+            {/* Link de Treinamentos removido */}
             {canViewLogs && (
               <NavLink to="/audit-log" icon={FileText}>
                 Logs de Auditoria
