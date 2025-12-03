@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey, MembershipStatus } from "@/types/auth";
+import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey, MembershipStatus, InviteCode } from "@/types/auth";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
@@ -16,7 +16,7 @@ interface AuthContextType {
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
   createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => Promise<void>;
   updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
-  addEmploymentHistoryEntry: (userId: string, entry: Omit<HistoryEntry, 'id' | 'authorId'>) => Promise<void>; // NOVA FUNÇÃO
+  addEmploymentHistoryEntry: (userId: string, entry: Omit<HistoryEntry, 'id' | 'authorId'>) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
@@ -39,6 +39,10 @@ interface AuthContextType {
   addStore: (storeData: Omit<Store, "id">) => Promise<void>;
   updateStore: (storeId: string, storeData: Partial<Omit<Store, "id">>) => Promise<void>;
   deleteStore: (storeId: string) => Promise<void>;
+  
+  // --- Funções de Convite ---
+  generateInviteCode: (userId: string) => Promise<string>;
+  validateAndUseInviteCode: (code: string) => Promise<User | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -49,7 +53,14 @@ const STORAGE_KEYS = {
   REQUESTS: "auth_requests",
   DELETION_REQUESTS: "auth_deletion_requests",
   STORES: "auth_stores",
+  INVITE_CODES: "auth_invite_codes", // Novo storage key
 };
+
+function getAllUsersFromStorage(): User[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]"); }
+function getAllStoresFromStorage(): Store[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]"); }
+function getAllInviteCodesFromStorage(): InviteCode[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.INVITE_CODES) || "[]"); }
+function saveInviteCodesToStorage(codes: InviteCode[]) { localStorage.setItem(STORAGE_KEYS.INVITE_CODES, JSON.stringify(codes)); }
+
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -60,9 +71,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [allDeletionRequests, setAllDeletionRequests] = useState<DeletionRequest[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
-
-  const getAllUsersFromStorage = (): User[] => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
-  const getAllStoresFromStorage = (): Store[] => JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]");
 
   const loadStores = useCallback(() => {
     let storesData = getAllStoresFromStorage();
@@ -697,6 +705,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
     sonnerToast.success("Usuário excluído com sucesso!");
   };
+  
+  // --- Funções de Convite ---
+  const generateInviteCode = useCallback(async (userId: string): Promise<string> => {
+    if (!user) throw new Error("Apenas RH pode gerar códigos.");
+    
+    const codes = getAllInviteCodesFromStorage();
+    const existingCode = codes.find(c => c.userId === userId && !c.used && new Date(c.expiresAt) > new Date());
+    
+    if (existingCode) {
+        sonnerToast.info("Código existente reutilizado.", { description: `O código ${existingCode.code} ainda é válido.` });
+        return existingCode.code;
+    }
+
+    const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7); // Expira em 7 dias
+
+    const inviteCode: InviteCode = {
+        code: newCode,
+        userId,
+        expiresAt: expiresAt.toISOString(),
+        used: false,
+    };
+
+    // Remove códigos antigos não utilizados para este usuário
+    const updatedCodes = codes.filter(c => c.userId !== userId || c.used || new Date(c.expiresAt) < new Date());
+    updatedCodes.push(inviteCode);
+    saveInviteCodesToStorage(updatedCodes);
+    
+    logAction(user, "GENERATE_INVITE_CODE", { targetUserId: userId, code: newCode });
+    return newCode;
+  }, [user]);
+
+  const validateAndUseInviteCode = useCallback(async (code: string): Promise<User | null> => {
+    const codes = getAllInviteCodesFromStorage();
+    const codeIndex = codes.findIndex(c => c.code === code);
+
+    if (codeIndex === -1) {
+        sonnerToast.error("Código inválido.", { description: "O código não foi encontrado." });
+        return null;
+    }
+
+    const inviteCode = codes[codeIndex];
+    const targetUser = allUsers.find(u => u.id === inviteCode.userId);
+
+    if (!targetUser) {
+        sonnerToast.error("Usuário não encontrado.", { description: "O usuário associado ao código não existe mais." });
+        return null;
+    }
+
+    if (inviteCode.used) {
+        sonnerToast.error("Código já utilizado.", { description: "Este código já foi usado para preencher a ficha." });
+        return null;
+    }
+
+    if (new Date(inviteCode.expiresAt) < new Date()) {
+        sonnerToast.error("Código expirado.", { description: "O código de convite expirou." });
+        return null;
+    }
+    
+    if (targetUser.membershipStatus !== 'PENDENTE') {
+        sonnerToast.error("Ficha já preenchida.", { description: "O status da ficha não é mais 'PENDENTE'." });
+        return null;
+    }
+
+    // Marca o código como usado (simulação de uso único)
+    codes[codeIndex].used = true;
+    saveInviteCodesToStorage(codes);
+
+    return targetUser;
+  }, [allUsers]);
+  // --- Fim Funções de Convite ---
+
 
   return (
     <AuthContext.Provider
@@ -732,6 +813,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         addStore,
         updateStore,
         deleteStore,
+        generateInviteCode,
+        validateAndUseInviteCode,
       }}
     >
       {children}

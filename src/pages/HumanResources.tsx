@@ -8,9 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, UserCheck, UserX, FileClock, Users, GraduationCap } from "lucide-react";
+import { Plus, Search, UserCheck, UserX, FileClock, Users, GraduationCap, Key } from "lucide-react";
 import { format } from "date-fns";
 import { TrainingAdministrationPanel } from "@/components/hr/TrainingAdministrationPanel";
+import { InviteCodeModal } from "@/components/hr/InviteCodeModal";
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
   PENDENTE: { label: "Pendente", variant: "secondary", icon: FileClock },
@@ -24,6 +25,9 @@ export default function HumanResources() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"admissions" | "training">("admissions");
+  
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [userToInvite, setUserToInvite] = useState<User | null>(null);
 
   const isCEO = currentUser?.position === 'CEO';
 
@@ -60,6 +64,11 @@ export default function HumanResources() {
 
   const handleReviewAdmission = (user: User) => {
     navigate(`/hr/review/${user.id}`);
+  };
+  
+  const handleGenerateInvite = (user: User) => {
+    setUserToInvite(user);
+    setIsInviteModalOpen(true);
   };
 
   const ADMISSION_TABS: { value: "all" | MembershipStatus; label: string; icon: React.ElementType }[] = [
@@ -153,9 +162,16 @@ export default function HumanResources() {
                                     </Badge>
                                   </TableCell>
                                   <TableCell className="text-right">
-                                    <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
-                                      Analisar
-                                    </Button>
+                                    <div className="flex justify-end gap-2">
+                                        {status === 'PENDENTE' && (
+                                            <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
+                                                <Key className="w-4 h-4" />
+                                            </Button>
+                                        )}
+                                        <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
+                                            Analisar
+                                        </Button>
+                                    </div>
                                   </TableCell>
                                 </TableRow>
                               );
@@ -183,6 +199,12 @@ export default function HumanResources() {
           </TabsContent>
         )}
       </Tabs>
+      
+      <InviteCodeModal
+        open={isInviteModalOpen}
+        onClose={() => setIsInviteModalOpen(false)}
+        targetUser={userToInvite}
+      />
     </div>
   );
 }

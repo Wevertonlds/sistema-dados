@@ -41,6 +41,13 @@ export interface ApprovalHistoryEntry {
   status: MembershipStatus;
   notes?: string;
 }
+
+export interface InviteCode {
+  code: string;
+  userId: string;
+  expiresAt: string;
+  used: boolean;
+}
 // -----------------------------------------
 
 export interface User {

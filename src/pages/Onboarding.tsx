@@ -1,12 +1,12 @@
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send } from "lucide-react";
+import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key } from "lucide-react";
 import { Form } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -84,24 +84,38 @@ const statusConfig: Record<MembershipStatus, { label: string; variant: "default"
 };
 
 export default function Onboarding() {
-  const { allUsers, updateUser } = useAuth();
+  const { allUsers, updateUser, validateAndUseInviteCode } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [emailInput, setEmailInput] = useState("");
+  const [codeInput, setCodeInput] = useState(searchParams.get('code') || "");
   const [targetUser, setTargetUser] = useState<User | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
 
-  const handleSearchUser = () => {
-    const userFound = allUsers.find(u => u.email.toLowerCase() === emailInput.toLowerCase() && u.membershipStatus === 'PENDENTE');
-    
-    if (userFound) {
-      setTargetUser(userFound);
-      sonnerToast.success("Usuário encontrado!", { description: "Prossiga para preencher sua ficha de admissão." });
-    } else {
-      setTargetUser(null);
-      sonnerToast.error("Usuário não encontrado ou ficha já preenchida.", { description: "Verifique seu email ou contate o RH." });
+  // Efeito para validar o código se ele vier na URL
+  useEffect(() => {
+    if (codeInput && !targetUser) {
+        handleValidateCode(codeInput);
+    }
+  }, [codeInput]);
+
+  const handleValidateCode = async (code: string) => {
+    if (!code.trim()) return;
+    setIsSearching(true);
+    try {
+        const userFound = await validateAndUseInviteCode(code.trim().toUpperCase());
+        
+        if (userFound) {
+            setTargetUser(userFound);
+            sonnerToast.success("Código validado!", { description: `Ficha de admissão para ${userFound.fullName} carregada.` });
+        } else {
+            setTargetUser(null);
+        }
+    } finally {
+        setIsSearching(false);
     }
   };
 
@@ -112,8 +126,33 @@ export default function Onboarding() {
         storeIds: targetUser?.storeIds || [],
         fullName: targetUser?.fullName || "",
         email: targetUser?.email || "",
-        position: targetUser?.position || "VENDEDOR", // Posição deve vir do RH
-        // ... outros campos
+        position: targetUser?.position || "VENDEDOR",
+        // Mapear todos os campos do usuário para o formulário
+        cpf: targetUser?.cpf || "",
+        rg: targetUser?.rg || "",
+        birthDate: targetUser?.birthDate || "",
+        nationality: targetUser?.nationality || "",
+        maritalStatus: targetUser?.maritalStatus || "",
+        phone: targetUser?.phone || "",
+        address: {
+            cep: targetUser?.address?.cep || "",
+            street: targetUser?.address?.street || "",
+            number: targetUser?.address?.number || "",
+            complement: targetUser?.address?.complement || "",
+            neighborhood: targetUser?.address?.neighborhood || "",
+            city: targetUser?.address?.city || "",
+            state: targetUser?.address?.state || "",
+        },
+        department: targetUser?.department || "",
+        hireDate: targetUser?.hireDate || "",
+        salary: targetUser?.salary || 0,
+        workload: targetUser?.workload || "",
+        bankDetails: {
+            bank: targetUser?.bankDetails?.bank || "",
+            agency: targetUser?.bankDetails?.agency || "",
+            account: targetUser?.bankDetails?.account || "",
+        },
+        digitalSignature: targetUser?.digitalSignature || "",
     }), [targetUser]),
   });
 
@@ -239,7 +278,7 @@ export default function Onboarding() {
                 {targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' && "Sua ficha foi enviada e está em análise. Acompanhe o status aqui."}
                 {targetUser.membershipStatus === 'REJEITADO' && "Sua ficha foi rejeitada. Por favor, contate o RH para mais informações."}
             </p>
-            {targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' && (
+            {(targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' || targetUser.membershipStatus === 'REJEITADO') && (
                 <Button variant="outline" onClick={() => setTargetUser(null)}>
                     Voltar para o Início
                 </Button>
@@ -266,25 +305,27 @@ export default function Onboarding() {
           </div>
           <CardTitle className="text-2xl">Onboarding de Novo Associado</CardTitle>
           <CardDescription>
-            {targetUser ? `Preenchendo ficha para ${targetUser.fullName}` : "Use o email fornecido pelo RH para iniciar o preenchimento da sua ficha."}
+            {targetUser ? `Preenchendo ficha para ${targetUser.fullName}` : "Use o código de convite fornecido pelo RH para iniciar o preenchimento da sua ficha."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {!targetUser ? (
             <div className="space-y-4">
-              <Label htmlFor="email-onboarding">Seu Email de Cadastro (Fornecido pelo RH)</Label>
+              <Label htmlFor="code-onboarding">Código de Convite</Label>
               <div className="flex gap-2">
                 <Input
-                  id="email-onboarding"
-                  type="email"
-                  placeholder="seu.email@empresa.com"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  className="flex-1"
+                  id="code-onboarding"
+                  type="text"
+                  placeholder="Digite o código (ex: A1B2C3)"
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                  className="flex-1 text-center font-mono tracking-widest"
+                  maxLength={6}
+                  disabled={isSearching}
                 />
-                <Button onClick={handleSearchUser} disabled={!emailInput.trim()}>
-                  <User className="w-4 h-4 mr-2" />
-                  Buscar Ficha
+                <Button onClick={() => handleValidateCode(codeInput)} disabled={codeInput.length !== 6 || isSearching}>
+                  {isSearching ? <Key className="w-4 h-4 mr-2 animate-spin" /> : <Key className="w-4 h-4 mr-2" />}
+                  {isSearching ? "Validando..." : "Validar Código"}
                 </Button>
               </div>
             </div>
