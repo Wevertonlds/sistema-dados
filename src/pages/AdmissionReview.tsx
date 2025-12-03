@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User as UserIcon, Contact, Briefcase, Banknote, FileText, Check, X, FileWarning } from "lucide-react";
+import { ArrowLeft, User as UserIcon, Contact, Briefcase, Banknote, FileText, Check, X, FileWarning, History } from "lucide-react";
 import { format } from "date-fns";
 import { ReviewSection } from "@/components/admission-review/ReviewSection";
 import { ApprovalHistory } from "@/components/admission-review/ApprovalHistory";
 import { ActionModal } from "@/components/admission-review/ActionModal";
+import { EmploymentHistoryPanel } from "@/components/admission-review/EmploymentHistoryPanel"; // Importando o novo painel
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   PENDENTE: { label: "Pendente", variant: "secondary" },
@@ -130,12 +131,13 @@ export default function AdmissionReview() {
         {/* Coluna de Detalhes (Direita no Desktop) */}
         <div className="lg:col-span-2">
           <Tabs defaultValue="personal">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 h-auto">
+            <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
               <TabsTrigger value="personal"><UserIcon className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Pessoal</span></TabsTrigger>
               <TabsTrigger value="contact"><Contact className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Contato</span></TabsTrigger>
               <TabsTrigger value="professional"><Briefcase className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Profissional</span></TabsTrigger>
               <TabsTrigger value="bank"><Banknote className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Bancário</span></TabsTrigger>
               <TabsTrigger value="docs"><FileText className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Docs</span></TabsTrigger>
+              <TabsTrigger value="history"><History className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Trilha</span></TabsTrigger> {/* Nova aba */}
             </TabsList>
             <TabsContent value="personal" className="mt-4"><ReviewSection title="Dados Pessoais" icon={UserIcon} data={personalData} /></TabsContent>
             <TabsContent value="contact" className="mt-4"><ReviewSection title="Contato e Endereço" icon={Contact} data={contactData} /></TabsContent>
@@ -149,6 +151,9 @@ export default function AdmissionReview() {
                         <p className="text-sm text-muted-foreground italic">A visualização de documentos enviados será implementada em uma futura integração.</p>
                     </div>
                 </ReviewSection>
+            </TabsContent>
+            <TabsContent value="history" className="mt-4">
+                <EmploymentHistoryPanel user={user} />
             </TabsContent>
           </Tabs>
         </div>
