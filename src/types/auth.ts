@@ -23,6 +23,26 @@ export interface RequestedModule {
   permissionLevels: PermissionLevel[];
 }
 
+// --- Novos Tipos para Ficha de Adesão ---
+export type MembershipStatus = "PENDENTE" | "APROVADO" | "REJEITADO" | "REVISAR_DOCUMENTOS";
+
+export interface UploadedDocument {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface ApprovalHistoryEntry {
+  timestamp: string;
+  actorId: string;
+  actorName:string;
+  status: MembershipStatus;
+  notes?: string;
+}
+// -----------------------------------------
+
 export interface User {
   id: string;
   email: string;
@@ -40,8 +60,17 @@ export interface User {
   canUseChat?: boolean;
   canManageModules?: boolean;
 
-  // Campos de RH expandidos
-  phone?: string;
+  // --- Campos da Ficha de Adesão ---
+  membershipStatus?: MembershipStatus;
+  
+  // Dados Pessoais
+  cpf?: string;
+  rg?: string;
+  birthDate?: string;
+  nationality?: string;
+  maritalStatus?: string;
+  
+  // Endereço (já existente, mas será usado aqui)
   address?: {
     cep: string;
     street: string;
@@ -51,13 +80,36 @@ export interface User {
     city: string;
     state: string;
   };
-  hireDate?: string;
+  
+  // Contato (telefone já existe)
+  phone?: string;
+
+  // Dados Profissionais
+  profession?: string;
   department?: string;
+  hireDate?: string;
+  salary?: number;
+  workload?: string;
+
+  // Dados Bancários
+  bankDetails?: {
+    bank: string;
+    agency: string;
+    account: string;
+  };
+
+  // Documentos e Termos
+  uploadedDocuments?: UploadedDocument[];
+  digitalSignature?: string; // Armazena o nome digitado como assinatura
+  lgpdAccepted?: boolean;
+  
+  // Histórico
+  approvalHistory?: ApprovalHistoryEntry[];
+  employmentHistory?: HistoryEntry[];
+
+  // Campos antigos que podem ser reutilizados ou removidos
   emergencyContact?: { name: string; phone: string };
   personalFolderId?: string;
-  employmentHistory?: HistoryEntry[];
-  salary?: number;
-  workload?: string; // NOVO CAMPO: Carga Horária (ex: '40h semanais', '6h diárias')
   healthInfo?: {
     hasChronicDisease: boolean;
     diseaseDescription: string;
