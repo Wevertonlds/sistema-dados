@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey } from "@/types/auth";
+import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey, MembershipStatus } from "@/types/auth";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
@@ -14,6 +14,7 @@ interface AuthContextType {
   logout: () => void;
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
   createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => Promise<void>;
+  updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
@@ -316,6 +317,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     logAction(user, "CREATE_ADMISSION", { newAssociateEmail: newAssociate.email });
     loadUsers();
+  };
+
+  const updateMembershipStatus = async (userId: string, status: MembershipStatus, notes: string) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex(u => u.id === userId);
+    if (userIndex === -1) return;
+
+    const userToUpdate = users[userIndex];
+    userToUpdate.membershipStatus = status;
+    
+    const historyEntry = {
+      timestamp: new Date().toISOString(),
+      actorId: user.id,
+      actorName: user.fullName,
+      status,
+      notes,
+    };
+    userToUpdate.approvalHistory = [...(userToUpdate.approvalHistory || []), historyEntry];
+
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    logAction(user, "UPDATE_MEMBERSHIP_STATUS", { targetUserId: userId, newStatus: status, notes });
+    loadUsers();
+    sonnerToast.success("Status da ficha atualizado com sucesso!");
   };
 
   const login = async (email: string, password: string) => {
@@ -660,6 +685,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         createEmployee,
         createNewAdmission,
+        updateMembershipStatus,
         requestAccess,
         updateProfile,
         pendingRequests,

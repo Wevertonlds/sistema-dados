@@ -43,8 +43,7 @@ export default function HumanResources() {
   };
 
   const handleReviewAdmission = (user: User) => {
-    // No futuro, isso navegará para a página de revisão da ficha.
-    alert(`Análise da ficha de ${user.fullName} será implementada na próxima etapa.`);
+    navigate(`/hr/review/${user.id}`);
   };
 
   const TABS: { value: "all" | MembershipStatus; label: string; icon: React.ElementType }[] = [

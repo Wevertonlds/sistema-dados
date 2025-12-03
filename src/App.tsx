@@ -19,7 +19,8 @@ import SystemSettings from "./pages/SystemSettings";
 import ModuleManagement from "./pages/ModuleManagement";
 import Documentation from "./pages/Documentation";
 import HumanResources from "./pages/HumanResources";
-import AdmissionForm from "./pages/AdmissionForm"; // Importando o novo formulário
+import AdmissionForm from "./pages/AdmissionForm";
+import AdmissionReview from "./pages/AdmissionReview"; // Importando a nova página
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -48,7 +49,8 @@ const App = () => (
                       <Route path="/module-management" element={<ModuleManagement />} />
                       <Route path="/documentation" element={<Documentation />} />
                       <Route path="/hr" element={<HumanResources />} />
-                      <Route path="/hr/new-admission" element={<AdmissionForm />} /> {/* Nova rota */}
+                      <Route path="/hr/new-admission" element={<AdmissionForm />} />
+                      <Route path="/hr/review/:userId" element={<AdmissionReview />} /> {/* Nova rota */}
                     </Route>
 
                     <Route path="*" element={<NotFound />} />
