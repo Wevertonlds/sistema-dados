@@ -45,7 +45,7 @@ export function Sidebar() {
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  // Removendo canViewLogs
+  const canAccessTraining = user.approvedModules.hr || user.approvedModules.dashboard; // Permite acesso se tiver acesso a RH ou Dashboard
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -76,6 +76,11 @@ export function Sidebar() {
             <NavLink to="/dashboard" icon={Gauge}>
               Dashboard
             </NavLink>
+            {canAccessTraining && (
+              <NavLink to="/training" icon={GraduationCap}>
+                Trilha de Aprendizado
+              </NavLink>
+            )}
             {canAccessDocumentation && (
               <NavLink to="/documentation" icon={Folder}>
                 Documentação

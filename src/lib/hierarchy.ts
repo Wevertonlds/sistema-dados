@@ -77,7 +77,6 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     canApproveUpToLevel: 6,
     defaultPermissions: [
       { module: "dashboard", level: "VIEW" },
-      { module: "hr", level: "VIEW" },
     ],
   },
   {

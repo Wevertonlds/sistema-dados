@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -11,16 +11,38 @@ import { useAuth } from "@/contexts/AuthContext";
 import { POSITIONS } from "@/lib/hierarchy";
 import { User, Position } from "@/types/auth";
 import { toast as sonnerToast } from "sonner";
-import { Key, User as UserIcon } from "lucide-react";
+import { Key, User as UserIcon, Lock } from "lucide-react";
 import { InviteCodeModal } from "./InviteCodeModal";
+import { EditableSelect } from "../EditableSelect"; // Importando EditableSelect
+
+// Simulação de armazenamento de Cargos e Departamentos
+const DEPARTMENTS_KEY = "hr_departments";
+const POSITIONS_KEY = "hr_positions";
+
+function getDepartments() {
+    return JSON.parse(localStorage.getItem(DEPARTMENTS_KEY) || '["Comercial", "TI", "Financeiro", "Logística"]');
+}
+function saveDepartments(departments: string[]) {
+    localStorage.setItem(DEPARTMENTS_KEY, JSON.stringify(departments));
+}
+
+function getPositions() {
+    // Combina POSITIONS fixos com quaisquer cargos adicionados dinamicamente
+    const dynamicPositions = JSON.parse(localStorage.getItem(POSITIONS_KEY) || '[]');
+    const allPositions = [...new Set([...POSITIONS, ...dynamicPositions])];
+    return allPositions.filter(p => p !== 'CEO');
+}
+function savePositions(positions: string[]) {
+    localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions));
+}
 
 const admissionSchema = z.object({
   fullName: z.string().min(3, "Nome completo é obrigatório."),
-  // Validação de email relaxada para testes: verifica se tem @ e .
   email: z.string().min(1, "Email é obrigatório.").refine(val => val.includes('@') && val.includes('.'), {
     message: "Email inválido (deve conter '@' e '.').",
   }),
-  position: z.custom<Position>(val => POSITIONS.includes(val as Position), { message: "Cargo inválido." }),
+  password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres."),
+  position: z.string().min(1, "Cargo é obrigatório."), // Mudado para string para aceitar novos cargos
   department: z.string().min(1, "Departamento é obrigatório."),
 });
 
@@ -32,31 +54,51 @@ interface InitiateAdmissionModalProps {
 }
 
 export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModalProps) {
-  const { createNewAdmission } = useAuth();
+  const { createNewAdmission, user: currentUser } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userToInvite, setUserToInvite] = useState<User | null>(null);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  
+  const [departments, setDepartments] = useState<string[]>(getDepartments);
+  const [positions, setPositions] = useState<string[]>(getPositions);
+
+  const canAdd = currentUser?.position === 'CEO' || currentUser?.position === 'DIRETOR'; // Apenas CEO/DIRETOR podem adicionar novos
 
   const form = useForm<AdmissionFormValues>({
     resolver: zodResolver(admissionSchema),
     defaultValues: {
       fullName: "",
       email: "",
+      password: "",
       position: "VENDEDOR",
-      department: "",
+      department: "Comercial",
     },
   });
+
+  const handleAddDepartment = (newDept: string) => {
+    const updated = [...departments, newDept].sort();
+    saveDepartments(updated);
+    setDepartments(updated);
+    sonnerToast.success(`Departamento '${newDept}' adicionado.`);
+  };
+  
+  const handleAddPosition = (newPos: string) => {
+    const updated = [...positions, newPos].sort();
+    savePositions(updated);
+    setPositions(updated);
+    sonnerToast.success(`Cargo '${newPos}' adicionado.`);
+  };
 
   const onSubmit = async (data: AdmissionFormValues) => {
     setIsSubmitting(true);
     try {
-      // Cria o usuário no status PENDENTE e retorna o objeto User
+      // Passa a senha e garante que a posição seja tratada como Position (embora possa ser nova)
       const newUser = await createNewAdmission({
         ...data,
-        storeIds: [], // Lojas serão preenchidas pelo contratado ou editadas pelo RH
+        position: data.position as Position, // Força o cast, pois o AuthContext lida com a hierarquia
+        storeIds: [],
         salary: 0,
         workload: "",
-        // Campos mínimos para criar o registro
       });
       
       if (newUser) {
@@ -108,29 +150,45 @@ export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModal
                   <FormMessage />
                 </FormItem>
               )} />
+              <FormField control={form.control} name="password" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2"><Lock className="w-4 h-4" /> Senha Inicial</FormLabel>
+                  <FormControl><Input type="password" placeholder="Defina uma senha inicial" {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
               <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control} name="position" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Cargo</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o cargo..." />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {POSITIONS.filter(p => p !== 'CEO').map(pos => (
-                          <SelectItem key={pos} value={pos}>{pos}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                        <EditableSelect
+                            value={field.value}
+                            onChange={field.onChange}
+                            options={positions}
+                            placeholder="Selecione o cargo..."
+                            label="Cargo"
+                            canAdd={canAdd}
+                            onAdd={handleAddPosition}
+                        />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Departamento</FormLabel>
-                    <FormControl><Input placeholder="Ex: Comercial" {...field} /></FormControl>
+                    <FormControl>
+                        <EditableSelect
+                            value={field.value}
+                            onChange={field.onChange}
+                            options={departments}
+                            placeholder="Selecione o departamento..."
+                            label="Departamento"
+                            canAdd={canAdd}
+                            onAdd={handleAddDepartment}
+                        />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />

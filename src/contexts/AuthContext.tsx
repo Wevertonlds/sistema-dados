@@ -14,7 +14,7 @@ interface AuthContextType {
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
-  createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => Promise<User>; // Retorna User
+  createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'> & { password: string }) => Promise<User>; // Retorna User e exige senha
   updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
   addEmploymentHistoryEntry: (userId: string, entry: Omit<HistoryEntry, 'id' | 'authorId'>) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
@@ -57,7 +57,12 @@ const STORAGE_KEYS = {
   INVITE_CODES: "auth_invite_codes", // Novo storage key
 };
 
-function getAllUsersFromStorage(): User[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]"); }
+// Adicionando campo de senha simulado no User
+interface StoredUser extends User {
+    password?: string;
+}
+
+function getAllUsersFromStorage(): StoredUser[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]"); }
 function getAllStoresFromStorage(): Store[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]"); }
 function getAllInviteCodesFromStorage(): InviteCode[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.INVITE_CODES) || "[]"); }
 function saveInviteCodesToStorage(codes: InviteCode[]) { localStorage.setItem(STORAGE_KEYS.INVITE_CODES, JSON.stringify(codes)); }
@@ -119,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let usersData = getAllUsersFromStorage();
     if (usersData.length === 0) {
       const hierarchy = getHierarchyByPosition("CEO");
-      const ceoUser: User = {
+      const ceoUser: StoredUser = {
         id: 'ceo-default-user',
         email: 'ceo@farmacia.com',
         fullName: 'Admin CEO',
@@ -136,11 +141,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canDeleteUsers: true,
         canUseChat: true,
         canManageModules: true,
+        password: 'password', // Senha padrão para o CEO
       };
       usersData.push(ceoUser);
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
       sonnerToast.info("Usuário Administrador Criado", {
-        description: "Use o email 'ceo@farmacia.com' e qualquer senha para o primeiro login.",
+        description: "Use o email 'ceo@farmacia.com' e a senha 'password' para o primeiro login.",
       });
     } else {
       // --- Migration for existing users ---
@@ -235,7 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const hierarchy = getHierarchyByPosition(position);
-    const newUser: User = {
+    const newUser: StoredUser = {
       id: Math.random().toString(36).substr(2, 9),
       email,
       fullName,
@@ -248,6 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       storeIds,
       canUseChat: true,
       canManageModules: false,
+      password, // Armazena a senha
     };
 
     if (position === "CEO") {
@@ -281,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const hierarchy = getHierarchyByPosition(data.position);
-    const newEmployee: User = {
+    const newEmployee: StoredUser = {
       ...data,
       id: Math.random().toString(36).substr(2, 9),
       createdAt: new Date().toISOString(),
@@ -291,6 +298,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hierarchyLevel: hierarchy.level,
       canUseChat: true,
       canManageModules: false,
+      password: 'password', // Senha padrão para novos colaboradores criados diretamente
     };
 
     users.push(newEmployee);
@@ -302,7 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const createNewAdmission = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>): Promise<User> => {
+  const createNewAdmission = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'> & { password: string }): Promise<User> => {
     if (!user) throw new Error("Ação não permitida.");
 
     const users = getAllUsersFromStorage();
@@ -311,7 +319,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const hierarchy = getHierarchyByPosition(data.position as Position);
-    const newAssociate: User = {
+    const newAssociate: StoredUser = {
       ...data,
       id: Math.random().toString(36).substr(2, 9),
       createdAt: new Date().toISOString(),
@@ -330,6 +338,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canUseChat: true,
       canManageModules: false,
       position: data.position as Position,
+      password: data.password, // Armazena a senha
     };
 
     users.push(newAssociate);
@@ -348,14 +357,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userToUpdate = users[userIndex];
     userToUpdate.membershipStatus = status;
     
-    // Se o status for REVISAR_DOCUMENTOS, o usuário precisa poder preencher novamente.
-    // O código de convite é gerado no AdmissionReview.tsx e incluído nas notes.
-    if (status === 'REVISAR_DOCUMENTOS') {
-        // Se o usuário já tinha preenchido a ficha, ele precisa de um novo código.
-        // O código é gerado e incluído nas notes pelo AdmissionReview.
-        // O status do invite code é verificado em validateAndUseInviteCode.
-    }
-
     const historyEntry = {
       timestamp: new Date().toISOString(),
       actorId: user.id,
@@ -394,7 +395,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const users = getAllUsersFromStorage();
-    const foundUser = users.find((u: User) => u.email === email);
+    const foundUser = users.find((u: StoredUser) => u.email === email);
 
     if (!foundUser) {
       toast({
@@ -403,6 +404,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         variant: "destructive",
       });
       throw new Error("Usuário não encontrado");
+    }
+    
+    // Verifica a senha
+    if (foundUser.password !== password) {
+        toast({
+            title: "Erro no login",
+            description: "Senha incorreta",
+            variant: "destructive",
+        });
+        throw new Error("Senha incorreta");
     }
 
     if (!foundUser.isActive) {
@@ -414,9 +425,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Usuário inativo");
     }
 
-    setUser(foundUser);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(foundUser));
-    logAction(foundUser, "LOGIN");
+    // Remove a senha do objeto que vai para o estado do React
+    const userWithoutPassword: User = (({ password, ...rest }) => rest)(foundUser);
+
+    setUser(userWithoutPassword);
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    logAction(userWithoutPassword, "LOGIN");
     
     sonnerToast.success("Login realizado!", {
       description: `Bem-vindo, ${foundUser.fullName}`,
@@ -552,8 +566,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
     if (user.id === userId) {
-      setUser(updatedUser);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+      // Remove a senha antes de salvar no estado do React
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
     }
     
     logAction(user, "UPDATE_PROFILE", { targetUserId: userId, changes: data });
@@ -571,7 +587,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const originalUser = users[userIndex];
     
     // Mesclagem profunda para objetos aninhados
-    const updatedUser: User = { 
+    const updatedUser: StoredUser = { 
         ...originalUser, 
         ...data,
         // Garante que os objetos aninhados sejam inicializados como vazios se forem undefined
@@ -588,8 +604,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
     if (user.id === userId) {
-      setUser(updatedUser);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+      // Remove a senha antes de salvar no estado do React
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
     }
     
     logAction(user, "UPDATE_USER", { targetUserId: userId, changes: data });
@@ -614,8 +632,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
     if (user.id === userId) {
-      setUser(updatedUser);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+      // Remove a senha antes de salvar no estado do React
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
     }
     
     logAction(user, "REVOKE_MODULE_ACCESS", { targetUserId: userId, moduleKey });
@@ -644,8 +664,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
     if (user.id === userId) {
-      setUser(updatedUser);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+      // Remove a senha antes de salvar no estado do React
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
     }
     
     logAction(user, "UPDATE_MODULE_PERMISSIONS", { targetUserId: userId, moduleKey, permissions });
@@ -811,7 +833,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // antes que o Onboarding tente ler o targetUser.
     loadUsers(); 
 
-    return targetUser;
+    // Remove a senha antes de retornar o objeto User
+    const userWithoutPassword: User = (({ password, ...rest }) => rest)(targetUser);
+    return userWithoutPassword;
   }, [loadUsers]);
   
   const markInviteCodeAsUsed = useCallback(async (code: string) => {
@@ -834,7 +858,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         createEmployee,
-        createNewAdmission,
+        createNewAdmission: createNewAdmission as AuthContextType['createNewAdmission'], // Cast para ignorar a senha no tipo retornado
         updateMembershipStatus,
         addEmploymentHistoryEntry,
         requestAccess,

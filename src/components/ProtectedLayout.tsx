@@ -54,7 +54,7 @@ export function ProtectedLayout() {
   const canManage = user.hierarchyLevel <= 2;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  // Removendo canViewLogs
+  const canAccessTraining = user.approvedModules.hr || user.approvedModules.dashboard;
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -74,7 +74,7 @@ export function ProtectedLayout() {
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0">
+            <SheetContent side="left" className="flex flex-col p-0 w-64 sm:w-72">
               <div className="flex h-16 items-center border-b px-4 bg-muted/40">
                 <div className="flex items-center gap-3 w-full">
                   {settings.mascotUrl ? (
@@ -95,6 +95,7 @@ export function ProtectedLayout() {
               </div>
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
+                {canAccessTraining && <MobileNavLink to="/training" icon={GraduationCap} onLinkClick={handleLinkClick}>Trilha de Aprendizado</MobileNavLink>}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 {canAccessHR && <MobileNavLink to="/hr" icon={Users} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
