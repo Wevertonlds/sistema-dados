@@ -577,7 +577,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     logAction(user, "UPDATE_USER", { targetUserId: userId, changes: data });
-    sonnerToast.success("Usuário atualizado com sucesso!");
+    // Removendo sonnerToast aqui para evitar spam durante o onboarding
     loadUsers();
   };
 
@@ -758,7 +758,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const inviteCode = codes[codeIndex];
-    const targetUser = allUsers.find(u => u.id === inviteCode.userId);
+    const targetUser = getAllUsersFromStorage().find(u => u.id === inviteCode.userId); // Busca a versão mais recente
 
     if (!targetUser) {
         sonnerToast.error("Usuário não encontrado.", { description: "O usuário associado ao código não existe mais." });
@@ -779,9 +779,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sonnerToast.error("Ficha já preenchida.", { description: "O status da ficha não é mais 'PENDENTE'." });
         return null;
     }
+    
+    // Força a recarga dos usuários para garantir que o estado do contexto seja atualizado
+    // antes que o Onboarding tente ler o targetUser.
+    loadUsers(); 
 
     return targetUser;
-  }, [allUsers]);
+  }, [loadUsers]);
   
   const markInviteCodeAsUsed = useCallback(async (code: string) => {
     const codes = getAllInviteCodesFromStorage();

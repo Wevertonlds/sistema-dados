@@ -165,40 +165,23 @@ export default function Onboarding() {
   }, [targetUser, form, defaultValues]);
   
   // Função para salvar o estado atual do formulário no localStorage (via AuthContext)
+  // Removida a chamada a updateUser aqui, confiando no estado interno do RHF
   const saveStepData = async () => {
-    if (!targetUser) return;
-    const currentData = form.getValues();
-    
-    // Salvamos todos os campos, mesclando os objetos aninhados
-    await updateUser(targetUser.id, {
-        ...currentData,
-        position: currentData.position as Position,
-        address: { ...targetUser.address, ...currentData.address },
-        bankDetails: { ...targetUser.bankDetails, ...currentData.bankDetails },
-    });
-    
-    // Atualiza o targetUser localmente para refletir o estado salvo
-    setTargetUser(prev => prev ? { 
-        ...prev, 
-        ...currentData,
-        address: { ...prev.address, ...currentData.address },
-        bankDetails: { ...prev.bankDetails, ...currentData.bankDetails },
-    } : null);
+    // Apenas para manter a função, mas sem ação de persistência intermediária
+    // O RHF mantém o estado entre as etapas.
   };
 
   const nextStep = async () => {
     const fields = steps[currentStep].fields;
     const output = await form.trigger(fields as any, { shouldFocus: true });
     if (output) {
-      // Salva os dados antes de avançar
-      await saveStepData();
+      // Não salva no AuthContext aqui, apenas avança
       setCurrentStep(prev => Math.min(prev + 1, steps.length - 1));
     }
   };
 
-  const prevStep = async () => {
-    // Salva os dados antes de voltar
-    await saveStepData();
+  const prevStep = () => {
+    // Não salva no AuthContext aqui, apenas volta
     setCurrentStep(prev => Math.max(prev - 1, 0));
   };
 
@@ -211,8 +194,9 @@ export default function Onboarding() {
         ...data,
         position: data.position as Position,
         membershipStatus: 'REVISAR_DOCUMENTOS', // Após o preenchimento, vai para revisão de documentos
-        address: { ...targetUser.address, ...data.address },
-        bankDetails: { ...targetUser.bankDetails, ...data.bankDetails },
+        // Garantindo que todos os campos aninhados sejam enviados
+        address: data.address,
+        bankDetails: data.bankDetails,
       });
       
       // 2. Marca o código de convite como usado
