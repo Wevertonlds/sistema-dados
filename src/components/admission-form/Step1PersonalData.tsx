@@ -70,6 +70,9 @@ export function Step1PersonalData({ control }: Step1PersonalDataProps) {
                   onSelect={(date) => field.onChange(date?.toISOString())}
                   disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                   initialFocus
+                  captionLayout="dropdown" // Adicionado para dropdown de mês/ano
+                  fromYear={1950} // Define o ano inicial para o dropdown
+                  toYear={new Date().getFullYear()} // Define o ano final
                 />
               </PopoverContent>
             </Popover>
