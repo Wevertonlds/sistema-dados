@@ -3,7 +3,7 @@ import { PermissionLevel, Permission } from "@/lib/permissions";
 import { ModuleKey, Module } from "@/lib/hierarchy";
 import { HistoryEntry } from "./hr";
 
-export type { ModuleKey };
+export type ModuleKey = "dashboard" | "hr" | "documentation" | "audit_log";
 export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
 
 export type Position = 
@@ -63,7 +63,7 @@ export interface User {
   storeIds: string[];
   canApproveUpToLevel?: number;
   canDeleteUsers?: boolean;
-  canViewSystemLogs?: boolean;
+  // canViewSystemLogs?: boolean; // REMOVIDO
   canUseChat?: boolean;
   canManageModules?: boolean;
 

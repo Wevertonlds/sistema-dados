@@ -133,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
         storeIds: storesData.map(s => s.id),
         canDeleteUsers: true,
-        canViewSystemLogs: true,
+        // canViewSystemLogs: true, // REMOVIDO
         canUseChat: true,
         canManageModules: true, // CEO can manage modules by default
       };
@@ -147,6 +147,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let needsUpdate = false;
       const updatedUsers = usersData.map(u => {
         let userChanged = false;
+        
+        // Remove a permissão antiga e adiciona o novo módulo se for CEO
+        if (u.position === 'CEO' && !u.approvedModules.audit_log) {
+            u.approvedModules.audit_log = ['VIEW'];
+            userChanged = true;
+        }
+        
+        // Remove a propriedade canViewSystemLogs se existir
+        if ('canViewSystemLogs' in u) {
+            delete u.canViewSystemLogs;
+            userChanged = true;
+        }
+        
         if (u.canUseChat === undefined) {
           u.canUseChat = true;
           userChanged = true;
@@ -233,7 +246,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       approvedModules: {},
       createdAt: new Date().toISOString(),
       storeIds,
-      canViewSystemLogs: false,
       canUseChat: true,
       canManageModules: false,
     };
@@ -241,7 +253,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (position === "CEO") {
       newUser.needsApproval = false;
       newUser.canDeleteUsers = true;
-      newUser.canViewSystemLogs = true;
       newUser.canManageModules = true;
       // CEO gets all default permissions immediately
       newUser.approvedModules = hierarchy.defaultPermissions.reduce((acc, p) => {
@@ -278,7 +289,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       needsApproval: true,
       approvedModules: {},
       hierarchyLevel: hierarchy.level,
-      canViewSystemLogs: false,
       canUseChat: true,
       canManageModules: false,
     };
@@ -317,7 +327,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status: "PENDENTE",
         notes: "Ficha de admissão criada."
       }],
-      canViewSystemLogs: false,
       canUseChat: true,
       canManageModules: false,
       position: data.position as Position,
@@ -771,11 +780,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Marca o código como usado (simulação de uso único)
-    codes[codeIndex].used = true;
-    saveInviteCodesToStorage(codes);
-
+    // NOTE: A marcação como 'used' deve ocorrer APENAS após o envio bem-sucedido da ficha.
+    // Por enquanto, vamos apenas validar e deixar a marcação de uso para o onSubmit do Onboarding.
+    
     return targetUser;
   }, [allUsers]);
+  
+  const markInviteCodeAsUsed = useCallback(async (code: string) => {
+    const codes = getAllInviteCodesFromStorage();
+    const codeIndex = codes.findIndex(c => c.code === code);
+    if (codeIndex !== -1) {
+        codes[codeIndex].used = true;
+        saveInviteCodesToStorage(codes);
+    }
+  }, []);
   // --- Fim Funções de Convite ---
 
 

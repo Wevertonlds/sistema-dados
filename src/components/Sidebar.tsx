@@ -45,7 +45,7 @@ export function Sidebar() {
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canViewLogs = user.canViewSystemLogs;
+  const canViewLogs = user.approvedModules.audit_log; // Usando a permissão do módulo
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -101,7 +101,6 @@ export function Sidebar() {
                 Módulos
               </NavLink>
             )}
-            {/* Link de Treinamentos removido */}
             {canViewLogs && (
               <NavLink to="/audit-log" icon={FileText}>
                 Logs de Auditoria

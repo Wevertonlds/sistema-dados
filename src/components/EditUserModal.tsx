@@ -53,9 +53,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [isActive, setIsActive] = useState(user.isActive);
   const [approvalLevel, setApprovalLevel] = useState<number | undefined>(user.canApproveUpToLevel);
   const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
-  const [canViewSystemLogs, setCanViewSystemLogs] = useState(!!user.canViewSystemLogs);
   const [canUseChat, setCanUseChat] = useState(!!user.canUseChat);
-  const [canManageModules, setCanManageModules] = useState(!!user.canManageModules); // NOVO ESTADO
+  const [canManageModules, setCanManageModules] = useState(!!user.canManageModules);
   const [storeIds, setStoreIds] = useState<string[]>(user.storeIds || []);
   const [openStoreSelector, setOpenStoreSelector] = useState(false);
   
@@ -67,9 +66,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setIsActive(user.isActive);
     setApprovalLevel(user.canApproveUpToLevel);
     setCanDeleteUsers(!!user.canDeleteUsers);
-    setCanViewSystemLogs(!!user.canViewSystemLogs);
     setCanUseChat(!!user.canUseChat);
-    setCanManageModules(!!user.canManageModules); // Inicializa o novo estado
+    setCanManageModules(!!user.canManageModules);
     setStoreIds(user.storeIds || []);
     // Inicializa o estado de permissões editáveis com as permissões atuais do usuário
     setEditablePermissions(user.approvedModules);
@@ -135,9 +133,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         isActive,
         canApproveUpToLevel: approvalLevel,
         canDeleteUsers,
-        canViewSystemLogs,
         canUseChat,
-        canManageModules, // Incluindo a nova permissão
+        canManageModules,
         storeIds,
       });
 
@@ -254,7 +251,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
             {/* Coluna 2: Nível de Aprovação e Permissões Especiais */}
             <div className="space-y-6 col-span-1">
-              <h3 className="text-lg font-semibold">Delegação e Logs</h3>
+              <h3 className="text-lg font-semibold">Delegação e Permissões Especiais</h3>
               <div className="space-y-2">
                 <Label htmlFor="approval-level">Nível Máximo de Aprovação</Label>
                 <Select
@@ -291,10 +288,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   <div className="flex items-center space-x-2 pt-2">
                       <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
                       <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
-                  </div>
-                  <div className="flex items-center space-x-2 pt-2">
-                      <Switch id="can-view-logs" checked={canViewSystemLogs} onCheckedChange={setCanViewSystemLogs} />
-                      <Label htmlFor="can-view-logs">Pode ver notificações do sistema</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
                       <Switch id="can-use-chat" checked={canUseChat} onCheckedChange={setCanUseChat} />

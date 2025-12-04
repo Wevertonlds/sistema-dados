@@ -54,7 +54,7 @@ export function ProtectedLayout() {
   const canManage = user.hierarchyLevel <= 2;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canViewLogs = user.canViewSystemLogs; // Nova permissão
+  const canViewLogs = user.approvedModules.audit_log; // Usando a permissão do módulo
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -100,7 +100,6 @@ export function ProtectedLayout() {
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
-                {/* Link de Treinamentos removido */}
                 {canViewLogs && <MobileNavLink to="/audit-log" icon={FileText} onLinkClick={handleLinkClick}>Logs de Auditoria</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
@@ -118,7 +117,7 @@ export function ProtectedLayout() {
           <div className="flex items-center gap-2">
             {user.canUseChat && <StartChatModal />}
             {user.canUseChat && <ChatButton />}
-            {user.canViewSystemLogs && <NotificationBell pendingCount={totalPendingCount} />}
+            {canViewLogs && <NotificationBell pendingCount={totalPendingCount} />}
           </div>
         </header>
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">
