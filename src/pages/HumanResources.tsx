@@ -12,6 +12,7 @@ import { Plus, Search, UserCheck, UserX, FileClock, Users, GraduationCap, Key } 
 import { format } from "date-fns";
 import { TrainingAdministrationPanel } from "@/components/hr/TrainingAdministrationPanel";
 import { InviteCodeModal } from "@/components/hr/InviteCodeModal";
+import { InitiateAdmissionModal } from "@/components/hr/InitiateAdmissionModal"; // Importando o novo modal
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
   PENDENTE: { label: "Pendente", variant: "secondary", icon: FileClock },
@@ -28,6 +29,7 @@ export default function HumanResources() {
   
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [userToInvite, setUserToInvite] = useState<User | null>(null);
+  const [isInitiateModalOpen, setIsInitiateModalOpen] = useState(false); // Estado para o novo modal
 
   const isCEO = currentUser?.position === 'CEO';
 
@@ -58,10 +60,6 @@ export default function HumanResources() {
     };
   }, [filteredUsers]);
 
-  const handleAddNewAdmission = () => {
-    navigate("/hr/new-admission");
-  };
-
   const handleReviewAdmission = (user: User) => {
     navigate(`/hr/review/${user.id}`);
   };
@@ -85,7 +83,7 @@ export default function HumanResources() {
           <h1 className="text-2xl font-bold">Gestão de Associados</h1>
           <p className="text-muted-foreground">Analise, aprove ou rejeite novas admissões.</p>
         </div>
-        <Button onClick={handleAddNewAdmission} className="gap-2">
+        <Button onClick={() => setIsInitiateModalOpen(true)} className="gap-2">
           <Plus className="w-4 h-4" />
           Nova Admissão
         </Button>
@@ -131,9 +129,7 @@ export default function HumanResources() {
                   ))}
                 </TabsList>
                 <div className="flex-1 mt-4 rounded-md border overflow-auto">
-                  {ADMISSION_TABS.map(tab => (
-                    <TabsContent key={tab.value} value={tab.value} className="mt-0">
-                      <Table>
+                  <Table>
                         <TableHeader>
                           <TableRow>
                             <TableHead>Nome Completo</TableHead>
@@ -144,49 +140,51 @@ export default function HumanResources() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {admissionsByStatus[tab.value as keyof typeof admissionsByStatus].length > 0 ? (
-                            admissionsByStatus[tab.value as keyof typeof admissionsByStatus].map((user) => {
-                              const status = user.membershipStatus || "PENDENTE";
-                              const config = statusConfig[status];
-                              return (
-                                <TableRow key={user.id}>
-                                  <TableCell className="font-medium">{user.fullName}</TableCell>
-                                  <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
-                                  <TableCell className="hidden md:table-cell">
-                                    {format(new Date(user.createdAt), "dd/MM/yyyy")}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Badge variant={config.variant} className="gap-1">
-                                      <config.icon className="w-3 h-3" />
-                                      {config.label}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell className="text-right">
-                                    <div className="flex justify-end gap-2">
-                                        {status === 'PENDENTE' && (
-                                            <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
-                                                <Key className="w-4 h-4" />
+                          {ADMISSION_TABS.map(tab => (
+                            <TabsContent key={tab.value} value={tab.value} className="mt-0">
+                              {admissionsByStatus[tab.value as keyof typeof admissionsByStatus].length > 0 ? (
+                                admissionsByStatus[tab.value as keyof typeof admissionsByStatus].map((user) => {
+                                  const status = user.membershipStatus || "PENDENTE";
+                                  const config = statusConfig[status];
+                                  return (
+                                    <TableRow key={user.id}>
+                                      <TableCell className="font-medium">{user.fullName}</TableCell>
+                                      <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
+                                      <TableCell className="hidden md:table-cell">
+                                        {format(new Date(user.createdAt), "dd/MM/yyyy")}
+                                      </TableCell>
+                                      <TableCell>
+                                        <Badge variant={config.variant} className="gap-1">
+                                          <config.icon className="w-3 h-3" />
+                                          {config.label}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell className="text-right">
+                                        <div className="flex justify-end gap-2">
+                                            {status === 'PENDENTE' && (
+                                                <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
+                                                    <Key className="w-4 h-4" />
+                                                </Button>
+                                            )}
+                                            <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
+                                                Analisar
                                             </Button>
-                                        )}
-                                        <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
-                                            Analisar
-                                        </Button>
-                                    </div>
+                                        </div>
+                                      </TableCell>
+                                    </TableRow>
+                                  );
+                                })
+                              ) : (
+                                <TableRow>
+                                  <TableCell colSpan={5} className="h-24 text-center">
+                                    Nenhuma ficha encontrada com este status.
                                   </TableCell>
                                 </TableRow>
-                              );
-                            })
-                          ) : (
-                            <TableRow>
-                              <TableCell colSpan={5} className="h-24 text-center">
-                                Nenhuma ficha encontrada com este status.
-                              </TableCell>
-                            </TableRow>
-                          )}
+                              )}
+                            </TabsContent>
+                          ))}
                         </TableBody>
                       </Table>
-                    </TabsContent>
-                  ))}
                 </div>
               </Tabs>
             </CardContent>
@@ -204,6 +202,11 @@ export default function HumanResources() {
         open={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
         targetUser={userToInvite}
+      />
+      
+      <InitiateAdmissionModal
+        open={isInitiateModalOpen}
+        onClose={() => setIsInitiateModalOpen(false)}
       />
     </div>
   );

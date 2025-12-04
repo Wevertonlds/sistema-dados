@@ -38,7 +38,7 @@ const admissionSchema = z.object({
     street: z.string().min(3, "Rua é obrigatória."),
     number: z.string().min(1, "Número é obrigatório."),
     complement: z.string().optional(),
-    neighborhood: z.string().min(3, "Bairro é obrigatório."),
+    neighborhood: z.string().min(3, "Bairro é obrigatória."),
     city: z.string().min(3, "Cidade é obrigatória."),
     state: z.string().length(2, "UF deve ter 2 letras."),
   }),
@@ -84,7 +84,7 @@ const statusConfig: Record<MembershipStatus, { label: string; variant: "default"
 };
 
 export default function Onboarding() {
-  const { allUsers, updateUser, validateAndUseInviteCode } = useAuth();
+  const { allUsers, updateUser, validateAndUseInviteCode, markInviteCodeAsUsed } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -216,6 +216,12 @@ export default function Onboarding() {
         ...data,
         membershipStatus: 'REVISAR_DOCUMENTOS', // Após o preenchimento, vai para revisão de documentos
       });
+      
+      // Marca o código de convite como usado
+      if (codeInput) {
+          await markInviteCodeAsUsed(codeInput);
+      }
+      
       setTargetUser(prev => prev ? { ...prev, membershipStatus: 'REVISAR_DOCUMENTOS' } : null);
       sonnerToast.success("Ficha enviada para revisão!", {
         description: "Acompanhe o status nesta página.",
@@ -279,13 +285,19 @@ export default function Onboarding() {
                 {targetUser.membershipStatus === 'REJEITADO' && "Sua ficha foi rejeitada. Por favor, contate o RH para mais informações."}
             </p>
             {(targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' || targetUser.membershipStatus === 'REJEITADO') && (
-                <Button variant="outline" onClick={() => setTargetUser(null)}>
+                <Button variant="outline" onClick={() => {
+                    setTargetUser(null);
+                    setCodeInput("");
+                    navigate('/onboarding', { replace: true }); // Limpa o código da URL
+                }}>
                     Voltar para o Início
                 </Button>
             )}
         </div>
     );
   };
+
+  const isFormActive = targetUser && targetUser.membershipStatus === 'PENDENTE';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-login-gradient p-4">
@@ -330,14 +342,14 @@ export default function Onboarding() {
               </div>
             </div>
           ) : (
-            targetUser.membershipStatus === 'PENDENTE' ? (
+            isFormActive ? (
                 renderForm()
             ) : (
                 renderStatus()
             )
           )}
         </CardContent>
-        {targetUser && targetUser.membershipStatus === 'PENDENTE' && (
+        {isFormActive && (
             <CardFooter className="text-sm text-muted-foreground justify-center">
                 Etapa {currentStep + 1} de {steps.length}
             </CardFooter>

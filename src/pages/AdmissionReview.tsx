@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User as UserIcon, Contact, Briefcase, Banknote, FileText, Check, X, FileWarning, History, GraduationCap } from "lucide-react";
+import { ArrowLeft, User as UserIcon, Contact, Briefcase, Banknote, FileText, Check, X, FileWarning, History, GraduationCap, Edit } from "lucide-react";
 import { format } from "date-fns";
 import { ReviewSection } from "@/components/admission-review/ReviewSection";
 import { ApprovalHistory } from "@/components/admission-review/ApprovalHistory";
 import { ActionModal } from "@/components/admission-review/ActionModal";
-import { TrainingProgressPanel } from "@/components/admission-review/TrainingProgressPanel"; // Importando o novo painel
+import { TrainingProgressPanel } from "@/components/admission-review/TrainingProgressPanel";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EditAdmissionForm } from "@/components/hr/EditAdmissionForm"; // Importando o novo componente
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   PENDENTE: { label: "Pendente", variant: "secondary" },
@@ -25,6 +27,7 @@ export default function AdmissionReview() {
   const { allUsers, updateMembershipStatus } = useAuth();
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [selectedAction, setSelectedAction] = useState<MembershipStatus | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false); // Novo estado para o modal de edição
 
   const user = useMemo(() => allUsers.find(u => u.id === userId), [allUsers, userId]);
 
@@ -94,6 +97,10 @@ export default function AdmissionReview() {
           <h1 className="text-2xl font-bold">Análise de Ficha de Admissão</h1>
           <p className="text-muted-foreground">Revise os dados e tome uma ação.</p>
         </div>
+        <Button variant="outline" size="sm" onClick={() => setIsEditModalOpen(true)} className="ml-auto gap-2">
+            <Edit className="w-4 h-4" />
+            Editar Ficha
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -137,7 +144,7 @@ export default function AdmissionReview() {
               <TabsTrigger value="professional"><Briefcase className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Profissional</span></TabsTrigger>
               <TabsTrigger value="bank"><Banknote className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Bancário</span></TabsTrigger>
               <TabsTrigger value="docs"><FileText className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Docs</span></TabsTrigger>
-              <TabsTrigger value="training"><GraduationCap className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Trilha</span></TabsTrigger> {/* Aba de Treinamento */}
+              <TabsTrigger value="training"><GraduationCap className="w-4 h-4 sm:mr-2"/> <span className="hidden sm:inline">Trilha</span></TabsTrigger>
             </TabsList>
             <TabsContent value="personal" className="mt-4"><ReviewSection title="Dados Pessoais" icon={UserIcon} data={personalData} /></TabsContent>
             <TabsContent value="contact" className="mt-4"><ReviewSection title="Contato e Endereço" icon={Contact} data={contactData} /></TabsContent>
@@ -146,7 +153,7 @@ export default function AdmissionReview() {
             <TabsContent value="docs" className="mt-4">
                 <ReviewSection title="Documentos e Termos" icon={FileText} data={[]}>
                     <div className="mt-6 border-t pt-6 space-y-4">
-                        <p className="text-sm"><span className="font-medium text-muted-foreground">Assinatura Digital:</span> {user.digitalSignature}</p>
+                        <p className="text-sm"><span className="font-medium text-muted-foreground">Assinatura Digital:</span> {user.digitalSignature || "Não preenchida"}</p>
                         <p className="text-sm"><span className="font-medium text-muted-foreground">Termo LGPD Aceito:</span> <Badge variant={user.lgpdAccepted ? "default" : "destructive"}>{user.lgpdAccepted ? "Sim" : "Não"}</Badge></p>
                         <p className="text-sm text-muted-foreground italic">A visualização de documentos enviados será implementada em uma futura integração.</p>
                     </div>
@@ -167,6 +174,21 @@ export default function AdmissionReview() {
           action={selectedAction}
         />
       )}
+      
+      {/* Modal de Edição */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="max-w-xs sm:max-w-lg md:max-w-3xl h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Editar Ficha de {user.fullName}</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto">
+            <EditAdmissionForm 
+                user={user} 
+                onSave={() => setIsEditModalOpen(false)} 
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

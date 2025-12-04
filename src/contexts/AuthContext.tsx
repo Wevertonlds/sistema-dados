@@ -14,7 +14,7 @@ interface AuthContextType {
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
-  createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => Promise<void>;
+  createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => Promise<User>; // Retorna User
   updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
   addEmploymentHistoryEntry: (userId: string, entry: Omit<HistoryEntry, 'id' | 'authorId'>) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
@@ -43,6 +43,7 @@ interface AuthContextType {
   // --- Funções de Convite ---
   generateInviteCode: (userId: string) => Promise<string>;
   validateAndUseInviteCode: (code: string) => Promise<User | null>;
+  markInviteCodeAsUsed: (code: string) => Promise<void>; // Nova função
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -301,7 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const createNewAdmission = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>) => {
+  const createNewAdmission = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'>): Promise<User> => {
     if (!user) throw new Error("Ação não permitida.");
 
     const users = getAllUsersFromStorage();
@@ -335,6 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     logAction(user, "CREATE_ADMISSION", { newAssociateEmail: newAssociate.email });
     loadUsers();
+    return newAssociate; // Retorna o novo usuário
   };
 
   const updateMembershipStatus = async (userId: string, status: MembershipStatus, notes: string) => {
@@ -778,10 +780,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
     }
 
-    // Marca o código como usado (simulação de uso único)
-    // NOTE: A marcação como 'used' deve ocorrer APENAS após o envio bem-sucedido da ficha.
-    // Por enquanto, vamos apenas validar e deixar a marcação de uso para o onSubmit do Onboarding.
-    
     return targetUser;
   }, [allUsers]);
   
@@ -832,6 +830,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deleteStore,
         generateInviteCode,
         validateAndUseInviteCode,
+        markInviteCodeAsUsed,
       }}
     >
       {children}
