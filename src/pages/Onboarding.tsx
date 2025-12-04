@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn, FileWarning, Contact, Briefcase, Banknote } from "lucide-react";
 import { Form } from "@/components/ui/form";
-import { useForm } from "react-hook-form";
+import { useForm, UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Step1PersonalData } from "@/components/admission-form/Step1PersonalData";
@@ -93,6 +93,7 @@ export default function Onboarding() {
   const [codeInput, setCodeInput] = useState(searchParams.get('code') || "");
   const [targetUser, setTargetUser] = useState<User | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
+  const [activeTab, setActiveTab] = useState("personal"); // Estado do Tab
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
@@ -220,7 +221,8 @@ export default function Onboarding() {
     }
   };
 
-  const renderForm = () => (
+  // Definindo renderForm como um componente interno ou passando as props necessárias
+  const renderForm = (form: UseFormReturn<AdmissionFormValues>, activeTab: string, setActiveTab: (tab: string) => void, isSubmitting: boolean, isValid: boolean) => (
     <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -355,7 +357,7 @@ export default function Onboarding() {
             </div>
           ) : (
             isFormActive ? (
-                renderForm()
+                renderForm(form, activeTab, setActiveTab, isSubmitting, isValid)
             ) : (
                 renderStatus()
             )
