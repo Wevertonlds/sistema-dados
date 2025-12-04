@@ -132,11 +132,11 @@ export default function HumanResources() {
                   <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Nome Completo</TableHead>
-                            <TableHead className="hidden sm:table-cell">Email</TableHead>
-                            <TableHead className="hidden md:table-cell">Data de Criação</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Ações</TableHead>
+                            <TableHead className="w-[200px]">Nome Completo</TableHead>
+                            <TableHead className="w-[200px] hidden sm:table-cell">Email</TableHead>
+                            <TableHead className="w-[120px] hidden md:table-cell">Data de Criação</TableHead>
+                            <TableHead className="w-[120px]">Status</TableHead>
+                            <TableHead className="w-[100px] text-right">Ações</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>

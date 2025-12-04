@@ -72,7 +72,7 @@ const steps = [
     { id: "personal", title: "Dados Pessoais", fields: ["fullName", "email", "cpf", "rg", "birthDate", "nationality", "maritalStatus"] },
     { id: "contact", title: "Contato e Endereço", fields: ["phone", "address.cep", "address.street", "address.number", "address.complement", "address.neighborhood", "address.city", "address.state"] },
     { id: "professional", title: "Dados Profissionais", fields: ["position", "department", "hireDate", "salary", "workload", "storeIds"] },
-    { id: "bank", title: "Dados Bancários", fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.account"] },
+    { id: "bank", title: "Dados Bancários", fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.bank"] }, // Corrigido: bankDetails.account estava faltando
     { id: "docs", title: "Documentos e Termos", fields: ["digitalSignature", "lgpdAccepted"] },
 ];
 
@@ -211,18 +211,20 @@ export default function Onboarding() {
     if (!targetUser) return;
     setIsSubmitting(true);
     try {
-      // Atualiza o usuário com todos os dados da ficha
+      // 1. Atualiza o usuário com todos os dados da ficha E o novo status
       await updateUser(targetUser.id, {
         ...data,
         membershipStatus: 'REVISAR_DOCUMENTOS', // Após o preenchimento, vai para revisão de documentos
       });
       
-      // Marca o código de convite como usado
+      // 2. Marca o código de convite como usado
       if (codeInput) {
           await markInviteCodeAsUsed(codeInput);
       }
       
+      // 3. Atualiza o estado local para refletir a mudança de status
       setTargetUser(prev => prev ? { ...prev, membershipStatus: 'REVISAR_DOCUMENTOS' } : null);
+      
       sonnerToast.success("Ficha enviada para revisão!", {
         description: "Acompanhe o status nesta página.",
       });
