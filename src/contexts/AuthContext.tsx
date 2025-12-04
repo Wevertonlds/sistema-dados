@@ -126,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const hierarchy = getHierarchyByPosition("CEO");
       const ceoUser: StoredUser = {
         id: 'ceo-default-user',
-        email: 'ceo@farmacia.com',
+        email: 'ceo@ceo', // NOVO EMAIL
         fullName: 'Admin CEO',
         position: 'CEO',
         hierarchyLevel: hierarchy.level,
@@ -141,12 +141,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canDeleteUsers: true,
         canUseChat: true,
         canManageModules: true,
-        password: 'password', // Senha padrão para o CEO
+        password: '123', // NOVA SENHA
       };
       usersData.push(ceoUser);
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
       sonnerToast.info("Usuário Administrador Criado", {
-        description: "Use o email 'ceo@farmacia.com' e a senha 'password' para o primeiro login.",
+        description: "Use o email 'ceo@ceo' e a senha '123' para o primeiro login.",
       });
     } else {
       // --- Migration for existing users ---
@@ -395,6 +395,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const users = getAllUsersFromStorage();
+    // Busca o usuário pelo email
     const foundUser = users.find((u: StoredUser) => u.email === email);
 
     if (!foundUser) {
