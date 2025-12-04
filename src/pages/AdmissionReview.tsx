@@ -67,10 +67,10 @@ export default function AdmissionReview() {
   const contactData = [
     { label: "Telefone", value: user.phone },
     { label: "CEP", value: user.address?.cep },
-    { label: "Endereço", value: `${user.address?.street}, ${user.address?.number}` },
+    { label: "Rua e Número", value: `${user.address?.street || ''}, ${user.address?.number || ''}`.trim().replace(/^, | ,$/g, '') },
     { label: "Complemento", value: user.address?.complement },
     { label: "Bairro", value: user.address?.neighborhood },
-    { label: "Cidade/UF", value: `${user.address?.city} / ${user.address?.state}` },
+    { label: "Cidade/UF", value: `${user.address?.city || ''} / ${user.address?.state || ''}`.trim().replace(/^ \/ | \/ $/g, '') },
   ];
   
   const professionalData = [
