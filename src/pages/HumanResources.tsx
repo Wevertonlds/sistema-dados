@@ -12,7 +12,7 @@ import { Plus, Search, UserCheck, UserX, FileClock, Users, GraduationCap, Key } 
 import { format } from "date-fns";
 import { TrainingAdministrationPanel } from "@/components/hr/TrainingAdministrationPanel";
 import { InviteCodeModal } from "@/components/hr/InviteCodeModal";
-import { InitiateAdmissionModal } from "@/components/hr/InitiateAdmissionModal"; // Importando o novo modal
+import { InitiateAdmissionModal } from "@/components/hr/InitiateAdmissionModal";
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
   PENDENTE: { label: "Pendente", variant: "secondary", icon: FileClock },
@@ -30,7 +30,7 @@ export default function HumanResources() {
   
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [userToInvite, setUserToInvite] = useState<User | null>(null);
-  const [isInitiateModalOpen, setIsInitiateModalOpen] = useState(false); // Estado para o novo modal
+  const [isInitiateModalOpen, setIsInitiateModalOpen] = useState(false);
 
   const isCEO = currentUser?.position === 'CEO';
 
@@ -45,7 +45,6 @@ export default function HumanResources() {
     users = users.filter(u => u.membershipStatus);
 
     if (activeTab !== "admissions") {
-      // Se estiver na aba de treinamento, não filtramos por status de admissão
       return users;
     }
 
@@ -53,14 +52,23 @@ export default function HumanResources() {
   }, [allUsers, searchTerm, activeTab]);
 
   const admissionsByStatus = useMemo(() => {
-    return {
+    const base = {
       all: filteredUsers,
       PENDENTE: filteredUsers.filter(u => u.membershipStatus === 'PENDENTE'),
       APROVADO: filteredUsers.filter(u => u.membershipStatus === 'APROVADO'),
       REJEITADO: filteredUsers.filter(u => u.membershipStatus === 'REJEITADO'),
       REVISAR_DOCUMENTOS: filteredUsers.filter(u => u.membershipStatus === 'REVISAR_DOCUMENTOS'),
     };
+    // Garante que 'REVISAR_DOCUMENTOS' seja incluído no ADMISSION_TABS
+    return base;
   }, [filteredUsers]);
+
+  const usersToDisplay = useMemo(() => {
+    if (activeAdmissionTab === 'all') {
+      return admissionsByStatus.all;
+    }
+    return admissionsByStatus[activeAdmissionTab];
+  }, [activeAdmissionTab, admissionsByStatus]);
 
   const handleReviewAdmission = (user: User) => {
     navigate(`/hr/review/${user.id}`);
@@ -133,71 +141,67 @@ export default function HumanResources() {
                 </TabsList>
                 <div className="flex-1 mt-4 rounded-md border overflow-auto">
                   <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-[200px]">Nome Completo</TableHead>
-                            <TableHead className="w-[200px] hidden sm:table-cell">Email</TableHead>
-                            <TableHead className="w-[120px] hidden md:table-cell">Data de Criação</TableHead>
-                            <TableHead className="w-[120px]">Status</TableHead>
-                            <TableHead className="w-[100px] text-right">Ações</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        {/* Renderiza o TableBody dentro de cada TabsContent */}
-                        {ADMISSION_TABS.map(tab => (
-                            <TabsContent key={tab.value} value={tab.value} className="mt-0">
-                                <TableBody>
-                                    {admissionsByStatus[tab.value as keyof typeof admissionsByStatus].length > 0 ? (
-                                        admissionsByStatus[tab.value as keyof typeof admissionsByStatus].map((user) => {
-                                            const status = user.membershipStatus || "PENDENTE";
-                                            const config = statusConfig[status];
-                                            return (
-                                                <TableRow key={user.id}>
-                                                    {/* Nome Completo */}
-                                                    <TableCell className="font-medium">{user.fullName}</TableCell>
-                                                    
-                                                    {/* Email (Visível a partir de sm) */}
-                                                    <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
-                                                    
-                                                    {/* Data de Criação (Visível a partir de md) */}
-                                                    <TableCell className="hidden md:table-cell">
-                                                        {format(new Date(user.createdAt), "dd/MM/yyyy")}
-                                                    </TableCell>
-                                                    
-                                                    {/* Status */}
-                                                    <TableCell>
-                                                        <Badge variant={config.variant} className="gap-1">
-                                                            <config.icon className="w-3 h-3" />
-                                                            {config.label}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    
-                                                    {/* Ações */}
-                                                    <TableCell className="text-right">
-                                                        <div className="flex justify-end gap-2">
-                                                            {status === 'PENDENTE' && (
-                                                                <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
-                                                                    <Key className="w-4 h-4" />
-                                                                </Button>
-                                                            )}
-                                                            <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
-                                                                Analisar
-                                                            </Button>
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center">
-                                                Nenhuma ficha encontrada com este status.
-                                            </TableCell>
-                                        </TableRow>
+                    <TableHeader>
+                      <TableRow>
+                        {/* Definindo larguras fixas para garantir alinhamento */}
+                        <TableHead className="w-[25%]">Nome Completo</TableHead>
+                        <TableHead className="w-[25%] hidden sm:table-cell">Email</TableHead>
+                        <TableHead className="w-[15%] hidden md:table-cell">Data de Criação</TableHead>
+                        <TableHead className="w-[15%]">Status</TableHead>
+                        <TableHead className="w-[20%] text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {usersToDisplay.length > 0 ? (
+                        usersToDisplay.map((user) => {
+                          const status = user.membershipStatus || "PENDENTE";
+                          const config = statusConfig[status];
+                          return (
+                            <TableRow key={user.id}>
+                              {/* Nome Completo */}
+                              <TableCell className="font-medium">{user.fullName}</TableCell>
+                              
+                              {/* Email (Visível a partir de sm) */}
+                              <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
+                              
+                              {/* Data de Criação (Visível a partir de md) */}
+                              <TableCell className="hidden md:table-cell">
+                                {format(new Date(user.createdAt), "dd/MM/yyyy")}
+                              </TableCell>
+                              
+                              {/* Status */}
+                              <TableCell>
+                                <Badge variant={config.variant} className="gap-1">
+                                  <config.icon className="w-3 h-3" />
+                                  {config.label}
+                                </Badge>
+                              </TableCell>
+                              
+                              {/* Ações */}
+                              <TableCell className="text-right">
+                                <div className="flex justify-end gap-2">
+                                    {status === 'PENDENTE' && (
+                                        <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
+                                            <Key className="w-4 h-4" />
+                                        </Button>
                                     )}
-                                </TableBody>
-                            </TabsContent>
-                        ))}
-                      </Table>
+                                    <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
+                                        Analisar
+                                    </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={5} className="h-24 text-center">
+                            Nenhuma ficha encontrada com este status.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
                 </div>
               </Tabs>
             </CardContent>
