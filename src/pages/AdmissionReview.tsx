@@ -173,9 +173,9 @@ export default function AdmissionReview() {
             <TabsContent value="docs" className="mt-4">
                 <ReviewSection title="Documentos e Termos" icon={FileText} data={[]}>
                     <div className="mt-6 border-t pt-6 space-y-4">
-                        <p className="text-sm"><span className="font-medium text-muted-foreground">Assinatura Digital:</span> {user.digitalSignature || "Não preenchida"}</p>
-                        <p className="text-sm"><span className="font-medium text-muted-foreground">Termo LGPD Aceito:</span> <Badge variant={user.lgpdAccepted ? "default" : "destructive"}>{user.lgpdAccepted ? "Sim" : "Não"}</Badge></p>
-                        <p className="text-sm text-muted-foreground italic">A visualização de documentos enviados será implementada em uma futura integração.</p>
+                        <div className="text-sm"><span className="font-medium text-muted-foreground">Assinatura Digital:</span> {user.digitalSignature || "Não preenchida"}</div>
+                        <div className="text-sm"><span className="font-medium text-muted-foreground">Termo LGPD Aceito:</span> <Badge variant={user.lgpdAccepted ? "default" : "destructive"}>{user.lgpdAccepted ? "Sim" : "Não"}</Badge></div>
+                        <div className="text-sm text-muted-foreground italic">A visualização de documentos enviados será implementada em uma futura integração.</div>
                     </div>
                 </ReviewSection>
             </TabsContent>
