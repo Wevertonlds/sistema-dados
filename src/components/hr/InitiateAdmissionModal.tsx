@@ -82,7 +82,7 @@ export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModal
   return (
     <>
       <Dialog open={open} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="w-full max-w-md sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
                 <UserIcon className="w-5 h-5" />
