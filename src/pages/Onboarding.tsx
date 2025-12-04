@@ -119,91 +119,86 @@ export default function Onboarding() {
     }
   };
 
+  const defaultValues = useMemo(() => ({
+    lgpdAccepted: targetUser?.lgpdAccepted || false,
+    storeIds: targetUser?.storeIds || [],
+    fullName: targetUser?.fullName || "",
+    email: targetUser?.email || "",
+    position: targetUser?.position || "VENDEDOR",
+    cpf: targetUser?.cpf || "",
+    rg: targetUser?.rg || "",
+    birthDate: targetUser?.birthDate || "",
+    nationality: targetUser?.nationality || "",
+    maritalStatus: targetUser?.maritalStatus || "",
+    phone: targetUser?.phone || "",
+    address: {
+        cep: targetUser?.address?.cep || "",
+        street: targetUser?.address?.street || "",
+        number: targetUser?.address?.number || "",
+        complement: targetUser?.address?.complement || "",
+        neighborhood: targetUser?.address?.neighborhood || "",
+        city: targetUser?.address?.city || "",
+        state: targetUser?.address?.state || "",
+    },
+    department: targetUser?.department || "",
+    hireDate: targetUser?.hireDate || "",
+    salary: targetUser?.salary || 0,
+    workload: targetUser?.workload || "",
+    bankDetails: {
+        bank: targetUser?.bankDetails?.bank || "",
+        agency: targetUser?.bankDetails?.agency || "",
+        account: targetUser?.bankDetails?.account || "",
+    },
+    digitalSignature: targetUser?.digitalSignature || "",
+  }), [targetUser]);
+
   const form = useForm<AdmissionFormValues>({
     resolver: zodResolver(admissionSchema),
-    defaultValues: useMemo(() => ({
-        lgpdAccepted: targetUser?.lgpdAccepted || false,
-        storeIds: targetUser?.storeIds || [],
-        fullName: targetUser?.fullName || "",
-        email: targetUser?.email || "",
-        position: targetUser?.position || "VENDEDOR",
-        // Mapear todos os campos do usuário para o formulário
-        cpf: targetUser?.cpf || "",
-        rg: targetUser?.rg || "",
-        birthDate: targetUser?.birthDate || "",
-        nationality: targetUser?.nationality || "",
-        maritalStatus: targetUser?.maritalStatus || "",
-        phone: targetUser?.phone || "",
-        address: {
-            cep: targetUser?.address?.cep || "",
-            street: targetUser?.address?.street || "",
-            number: targetUser?.address?.number || "",
-            complement: targetUser?.address?.complement || "",
-            neighborhood: targetUser?.address?.neighborhood || "",
-            city: targetUser?.address?.city || "",
-            state: targetUser?.address?.state || "",
-        },
-        department: targetUser?.department || "",
-        hireDate: targetUser?.hireDate || "",
-        salary: targetUser?.salary || 0,
-        workload: targetUser?.workload || "",
-        bankDetails: {
-            bank: targetUser?.bankDetails?.bank || "",
-            agency: targetUser?.bankDetails?.agency || "",
-            account: targetUser?.bankDetails?.account || "",
-        },
-        digitalSignature: targetUser?.digitalSignature || "",
-    }), [targetUser]),
+    defaultValues: defaultValues,
   });
 
   // Resetar o formulário quando o usuário alvo muda
   useEffect(() => {
     if (targetUser) {
-        form.reset({
-            fullName: targetUser.fullName || "",
-            email: targetUser.email || "",
-            position: targetUser.position || "VENDEDOR",
-            storeIds: targetUser.storeIds || [],
-            lgpdAccepted: targetUser.lgpdAccepted || false,
-            // Mapear todos os campos do usuário para o formulário
-            cpf: targetUser.cpf || "",
-            rg: targetUser.rg || "",
-            birthDate: targetUser.birthDate || "",
-            nationality: targetUser.nationality || "",
-            maritalStatus: targetUser.maritalStatus || "",
-            phone: targetUser.phone || "",
-            address: {
-                cep: targetUser.address?.cep || "",
-                street: targetUser.address?.street || "",
-                number: targetUser.address?.number || "",
-                complement: targetUser.address?.complement || "",
-                neighborhood: targetUser.address?.neighborhood || "",
-                city: targetUser.address?.city || "",
-                state: targetUser.address?.state || "",
-            },
-            department: targetUser.department || "",
-            hireDate: targetUser.hireDate || "",
-            salary: targetUser.salary || 0,
-            workload: targetUser.workload || "",
-            bankDetails: {
-                bank: targetUser.bankDetails?.bank || "",
-                agency: targetUser.bankDetails?.agency || "",
-                account: targetUser.bankDetails?.account || "",
-            },
-            digitalSignature: targetUser.digitalSignature || "",
-        });
+        form.reset(defaultValues);
     }
-  }, [targetUser, form]);
+  }, [targetUser, form, defaultValues]);
+  
+  // Função para salvar o estado atual do formulário no localStorage (via AuthContext)
+  const saveStepData = async () => {
+    if (!targetUser) return;
+    const currentData = form.getValues();
+    
+    // Salvamos todos os campos, mesclando os objetos aninhados
+    await updateUser(targetUser.id, {
+        ...currentData,
+        position: currentData.position as Position,
+        address: { ...targetUser.address, ...currentData.address },
+        bankDetails: { ...targetUser.bankDetails, ...currentData.bankDetails },
+    });
+    
+    // Atualiza o targetUser localmente para refletir o estado salvo
+    setTargetUser(prev => prev ? { 
+        ...prev, 
+        ...currentData,
+        address: { ...prev.address, ...currentData.address },
+        bankDetails: { ...prev.bankDetails, ...currentData.bankDetails },
+    } : null);
+  };
 
   const nextStep = async () => {
     const fields = steps[currentStep].fields;
     const output = await form.trigger(fields as any, { shouldFocus: true });
     if (output) {
+      // Salva os dados antes de avançar
+      await saveStepData();
       setCurrentStep(prev => Math.min(prev + 1, steps.length - 1));
     }
   };
 
-  const prevStep = () => {
+  const prevStep = async () => {
+    // Salva os dados antes de voltar
+    await saveStepData();
     setCurrentStep(prev => Math.max(prev - 1, 0));
   };
 
@@ -212,7 +207,6 @@ export default function Onboarding() {
     setIsSubmitting(true);
     try {
       // 1. Atualiza o usuário com todos os dados da ficha E o novo status
-      // Mesclamos os campos aninhados para garantir que não sejam perdidos
       await updateUser(targetUser.id, {
         ...data,
         position: data.position as Position,
