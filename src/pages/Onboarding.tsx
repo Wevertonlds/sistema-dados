@@ -92,8 +92,7 @@ export default function Onboarding() {
 
   const [codeInput, setCodeInput] = useState(searchParams.get('code') || "");
   const [targetUser, setTargetUser] = useState<User | null>(null);
-  const [currentStep, setCurrentStep] = useState(0); // Mantemos o estado para navegação interna, se necessário
-  const [activeTab, setActiveTab] = useState("personal");
+  const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
@@ -161,7 +160,10 @@ export default function Onboarding() {
   const form = useForm<AdmissionFormValues>({
     resolver: zodResolver(admissionSchema),
     defaultValues: defaultValues,
+    mode: "onChange", // Adiciona modo onChange para revalidação contínua
   });
+  
+  const { isValid } = form.formState; // Captura o estado de validade
 
   // Resetar o formulário quando o usuário alvo muda
   useEffect(() => {
@@ -241,7 +243,7 @@ export default function Onboarding() {
             </Tabs>
 
             <div className="flex justify-end pt-4 border-t">
-                <Button type="submit" disabled={isSubmitting} className="gap-2">
+                <Button type="submit" disabled={isSubmitting || !isValid} className="gap-2">
                     {isSubmitting ? "Enviando..." : "Enviar Ficha"}
                     <Send className="w-4 h-4 ml-2" />
                 </Button>
