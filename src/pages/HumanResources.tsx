@@ -148,17 +148,26 @@ export default function HumanResources() {
                                   const config = statusConfig[status];
                                   return (
                                     <TableRow key={user.id}>
+                                      {/* Nome Completo */}
                                       <TableCell className="font-medium">{user.fullName}</TableCell>
+                                      
+                                      {/* Email (Visível a partir de sm) */}
                                       <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
+                                      
+                                      {/* Data de Criação (Visível a partir de md) */}
                                       <TableCell className="hidden md:table-cell">
                                         {format(new Date(user.createdAt), "dd/MM/yyyy")}
                                       </TableCell>
+                                      
+                                      {/* Status */}
                                       <TableCell>
                                         <Badge variant={config.variant} className="gap-1">
                                           <config.icon className="w-3 h-3" />
                                           {config.label}
                                         </Badge>
                                       </TableCell>
+                                      
+                                      {/* Ações */}
                                       <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
                                             {status === 'PENDENTE' && (
