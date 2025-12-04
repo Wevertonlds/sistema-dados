@@ -28,4 +28,10 @@ export const PERMISSIONS: Permission[] = [
     description: "Permite criar, editar, excluir e gerenciar permissões de arquivos e pastas.",
     levels: ["VIEW", "INSERT", "UPLOAD", "DOWNLOAD", "EDIT", "DELETE", "FULL"],
   },
+  {
+    key: "view_audit_log",
+    name: "Visualizar Log de Auditoria",
+    description: "Permite visualizar o histórico completo de ações do sistema.",
+    levels: ["VIEW"],
+  },
 ];
