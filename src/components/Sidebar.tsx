@@ -96,14 +96,10 @@ export function Sidebar() {
                 Lojas
               </NavLink>
             )}
-            {isCEO && ( // Apenas CEO pode ver Módulos
+            {/* O Log de Auditoria agora está dentro de ModuleManagement */}
+            {isCEO && (
               <NavLink to="/module-management" icon={Package}>
                 Módulos
-              </NavLink>
-            )}
-            {canViewLogs && (
-              <NavLink to="/audit-log" icon={FileText}>
-                Logs de Auditoria
               </NavLink>
             )}
             {isCEO && (

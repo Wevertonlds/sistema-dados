@@ -23,7 +23,6 @@ import AdmissionForm from "./pages/AdmissionForm";
 import AdmissionReview from "./pages/AdmissionReview";
 import TrainingManagement from "./pages/TrainingManagement";
 import Onboarding from "./pages/Onboarding";
-import AuditLog from "./pages/AuditLog"; // Importando AuditLog
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -47,7 +46,7 @@ const App = () => (
                       {/* Rotas Protegidas com o novo Layout */}
                       <Route element={<ProtectedLayout />}>
                         <Route path="/dashboard" element={<Dashboard />} />
-                        <Route path="/audit-log" element={<AuditLog />} /> {/* Rota restaurada */}
+                        {/* Rota /audit-log removida */}
                         <Route path="/management" element={<Management />} />
                         <Route path="/store-management" element={<StoreManagement />} />
                         <Route path="/system-settings" element={<SystemSettings />} />
