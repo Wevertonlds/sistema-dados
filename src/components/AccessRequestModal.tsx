@@ -151,9 +151,9 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
 
           {totalSelectedModules > 0 && (
             <div className="bg-accent/50 p-3 rounded-lg">
-              <p className="text-sm font-medium">
+              <span className="text-sm font-medium">
                 Módulos selecionados: <Badge variant="secondary">{totalSelectedModules}</Badge>
-              </p>
+              </span>
             </div>
           )}
         </div>
