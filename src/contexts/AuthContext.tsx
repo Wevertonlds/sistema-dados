@@ -574,8 +574,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updatedUser: User = { 
         ...originalUser, 
         ...data,
-        address: data.address ? { ...originalUser.address, ...data.address } : originalUser.address,
-        bankDetails: data.bankDetails ? { ...originalUser.bankDetails, ...data.bankDetails } : originalUser.bankDetails,
+        // Garante que os objetos aninhados sejam inicializados como vazios se forem undefined
+        address: data.address ? { ...(originalUser.address || {}), ...data.address } : originalUser.address,
+        bankDetails: data.bankDetails ? { ...(originalUser.bankDetails || {}), ...data.bankDetails } : originalUser.bankDetails,
     };
 
     if (data.position && data.position !== originalUser.position) {
