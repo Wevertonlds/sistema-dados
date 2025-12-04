@@ -1,6 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { History, Users, Trash2, MessageSquare } from "lucide-react";
+import { History, Users, Trash2, MessageSquare, FileText } from "lucide-react";
 import { RequestHistoryPanel } from "@/components/RequestHistoryPanel";
 import { UserManagementPanel } from "@/components/UserManagementPanel";
 import { DeletionRequestPanel } from "@/components/DeletionRequestPanel";
@@ -9,11 +9,13 @@ import { ConfirmDeletionPanel } from "@/components/ConfirmDeletionPanel";
 import { DeletionRequestHistoryPanel } from "@/components/DeletionRequestHistoryPanel";
 import { Separator } from "@/components/ui/separator";
 import { ChatManagementPanel } from "@/components/ChatManagementPanel";
+import { AuditLogPanel } from "@/components/AuditLogPanel";
 
 export default function Management() {
   const { user } = useAuth();
   const canInitiateDeletion = user?.canDeleteUsers;
   const canManageChat = user?.position === 'CEO'; // Apenas CEO pode gerenciar o chat
+  const canViewLogs = user?.approvedModules.audit_log; // Usando a permissão do módulo
 
   return (
     <>
@@ -22,7 +24,7 @@ export default function Management() {
         <p className="text-muted-foreground">Gerencie usuários, solicitações e exclusões.</p>
       </div>
       <Tabs defaultValue="history">
-        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:w-auto lg:grid-cols-4 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:w-auto lg:grid-cols-5 h-auto">
           <TabsTrigger value="history">
             <History className="w-4 h-4 mr-2" />
             Histórico de Solicitações
@@ -41,6 +43,12 @@ export default function Management() {
             <TabsTrigger value="deletions">
               <Trash2 className="w-4 h-4 mr-2" />
               Exclusões
+            </TabsTrigger>
+          )}
+          {canViewLogs && (
+            <TabsTrigger value="audit-log">
+              <FileText className="w-4 h-4 mr-2" />
+              Logs de Auditoria
             </TabsTrigger>
           )}
         </TabsList>
@@ -136,6 +144,13 @@ export default function Management() {
               <CardContent className="min-w-0">
                 <DeletionRequestHistoryPanel />
               </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+        {canViewLogs && (
+          <TabsContent value="audit-log">
+            <Card>
+              <AuditLogPanel />
             </Card>
           </TabsContent>
         )}

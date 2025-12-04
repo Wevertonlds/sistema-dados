@@ -13,7 +13,6 @@ import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
-import AuditLog from "./pages/AuditLog";
 import Management from "./pages/Management";
 import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
@@ -47,7 +46,7 @@ const App = () => (
                       {/* Rotas Protegidas com o novo Layout */}
                       <Route element={<ProtectedLayout />}>
                         <Route path="/dashboard" element={<Dashboard />} />
-                        <Route path="/audit-log" element={<AuditLog />} />
+                        {/* Rota /audit-log removida */}
                         <Route path="/management" element={<Management />} />
                         <Route path="/store-management" element={<StoreManagement />} />
                         <Route path="/system-settings" element={<SystemSettings />} />
