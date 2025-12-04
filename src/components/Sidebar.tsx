@@ -43,9 +43,11 @@ export function Sidebar() {
 
   const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
-  const canAccessDocumentation = user.approvedModules.documentation;
-  const canAccessHR = user.approvedModules.hr;
-  const canAccessTraining = user.approvedModules.hr || user.approvedModules.dashboard; // Permite acesso se tiver acesso a RH ou Dashboard
+  
+  // Para o CEO, esses módulos serão acessados via Dashboard ou Gerenciamento.
+  const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
+  const canAccessHR = user.approvedModules.hr && !isCEO;
+  const canAccessTraining = (user.approvedModules.hr || user.approvedModules.dashboard) && !isCEO;
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -76,6 +78,8 @@ export function Sidebar() {
             <NavLink to="/dashboard" icon={Gauge}>
               Dashboard
             </NavLink>
+            
+            {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
             {canAccessTraining && (
               <NavLink to="/training" icon={GraduationCap}>
                 Trilha de Aprendizado
@@ -91,6 +95,8 @@ export function Sidebar() {
                 Recursos Humanos
               </NavLink>
             )}
+            
+            {/* Módulos de Gerenciamento (Visíveis para CEO e DIRETOR) */}
             {canManage && (
               <NavLink to="/management" icon={Settings}>
                 Gerenciamento
@@ -101,6 +107,8 @@ export function Sidebar() {
                 Lojas
               </NavLink>
             )}
+            
+            {/* Módulos de Configuração (Visíveis apenas para CEO) */}
             {isCEO && (
               <NavLink to="/module-management" icon={Package}>
                 Módulos

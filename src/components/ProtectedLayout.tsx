@@ -52,9 +52,11 @@ export function ProtectedLayout() {
 
   const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2;
-  const canAccessDocumentation = user.approvedModules.documentation;
-  const canAccessHR = user.approvedModules.hr;
-  const canAccessTraining = user.approvedModules.hr || user.approvedModules.dashboard;
+  
+  // Módulos de Conteúdo (Visíveis apenas para não-CEO)
+  const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
+  const canAccessHR = user.approvedModules.hr && !isCEO;
+  const canAccessTraining = (user.approvedModules.hr || user.approvedModules.dashboard) && !isCEO;
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -95,11 +97,17 @@ export function ProtectedLayout() {
               </div>
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
+                
+                {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
                 {canAccessTraining && <MobileNavLink to="/training" icon={GraduationCap} onLinkClick={handleLinkClick}>Trilha de Aprendizado</MobileNavLink>}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 {canAccessHR && <MobileNavLink to="/hr" icon={Users} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
+                
+                {/* Módulos de Gerenciamento (Visíveis para CEO e DIRETOR) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
+                
+                {/* Módulos de Configuração (Visíveis apenas para CEO) */}
                 {isCEO && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
