@@ -11,6 +11,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale"; // Importando ptBR
 import { cn } from "@/lib/utils";
 import { POSITIONS } from "@/lib/hierarchy";
 
@@ -85,6 +86,7 @@ export function Step3ProfessionalData({ control, setValue, getValues }: Step3Pro
                   selected={field.value ? new Date(field.value) : undefined}
                   onSelect={(date) => field.onChange(date?.toISOString())}
                   initialFocus
+                  locale={ptBR} // Adicionando localização em português
                 />
               </PopoverContent>
             </Popover>
