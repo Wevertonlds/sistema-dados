@@ -71,7 +71,7 @@ export function EditAdmissionForm({ user, onSave }: EditAdmissionFormProps) {
     hireDate: user.hireDate || "",
     salary: user.salary || 0,
     workload: user.workload || "",
-    storeIds: user.storeIds || [],
+    storeIds: user.storeIds || [], // Garante que seja um array vazio se for null
     lgpdAccepted: user.lgpdAccepted || false,
     digitalSignature: user.digitalSignature || "",
     
@@ -104,16 +104,17 @@ export function EditAdmissionForm({ user, onSave }: EditAdmissionFormProps) {
   });
   
   useEffect(() => {
+      // Garante que o formulário seja resetado com os dados mais recentes do usuário
       form.reset(defaultValues);
   }, [defaultValues, form]);
 
   const onSubmit = async (data: Partial<AdmissionFormValues>) => {
     try {
+      // O updateUser no AuthContext agora lida com a mesclagem profunda,
+      // então podemos passar os dados diretamente.
       await updateUser(user.id, {
         ...data,
         position: data.position as Position,
-        address: data.address ? { ...user.address, ...data.address } : user.address,
-        bankDetails: data.bankDetails ? { ...user.bankDetails, ...data.bankDetails } : user.bankDetails,
       });
       sonnerToast.success("Ficha de admissão atualizada com sucesso!");
       onSave();
