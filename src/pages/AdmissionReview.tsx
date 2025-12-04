@@ -14,6 +14,7 @@ import { ActionModal } from "@/components/admission-review/ActionModal";
 import { TrainingProgressPanel } from "@/components/admission-review/TrainingProgressPanel";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EditAdmissionForm } from "@/components/hr/EditAdmissionForm"; // Importando o novo componente
+import { toast as sonnerToast } from "sonner";
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   PENDENTE: { label: "Pendente", variant: "secondary" },
@@ -24,7 +25,7 @@ const statusConfig: Record<MembershipStatus, { label: string; variant: "default"
 
 export default function AdmissionReview() {
   const { userId } = useParams<{ userId: string }>();
-  const { allUsers, updateMembershipStatus } = useAuth();
+  const { allUsers, updateMembershipStatus, generateInviteCode } = useAuth();
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [selectedAction, setSelectedAction] = useState<MembershipStatus | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false); // Novo estado para o modal de edição
@@ -47,8 +48,27 @@ export default function AdmissionReview() {
     setIsActionModalOpen(true);
   };
 
-  const handleConfirmAction = (status: MembershipStatus, notes: string) => {
-    updateMembershipStatus(user.id, status, notes);
+  const handleConfirmAction = async (status: MembershipStatus, notes: string) => {
+    let finalNotes = notes;
+    
+    if (status === "REVISAR_DOCUMENTOS") {
+        try {
+            // 1. Gerar um novo código de convite
+            const newCode = await generateInviteCode(user.id);
+            
+            // 2. Adicionar o código e o link nas notas
+            const onboardingLink = `${window.location.origin}/onboarding?code=${newCode}`;
+            finalNotes = `${notes}\n\n[CÓDIGO DE REVISÃO: ${newCode}]\nLink: ${onboardingLink}`;
+            
+            sonnerToast.info("Novo código de revisão gerado.", { description: `Código: ${newCode}` });
+        } catch (error) {
+            sonnerToast.error("Erro ao gerar código de convite.");
+            return;
+        }
+    }
+    
+    // 3. Atualizar o status do usuário com as notas (incluindo o código, se aplicável)
+    updateMembershipStatus(user.id, status, finalNotes);
   };
 
   const status = user.membershipStatus || "PENDENTE";

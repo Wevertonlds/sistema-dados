@@ -348,6 +348,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userToUpdate = users[userIndex];
     userToUpdate.membershipStatus = status;
     
+    // Se o status for REVISAR_DOCUMENTOS, o usuário precisa poder preencher novamente.
+    // O código de convite é gerado no AdmissionReview.tsx e incluído nas notes.
+    if (status === 'REVISAR_DOCUMENTOS') {
+        // Se o usuário já tinha preenchido a ficha, ele precisa de um novo código.
+        // O código é gerado e incluído nas notes pelo AdmissionReview.
+        // O status do invite code é verificado em validateAndUseInviteCode.
+    }
+
     const historyEntry = {
       timestamp: new Date().toISOString(),
       actorId: user.id,
@@ -731,6 +739,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const existingCode = codes.find(c => c.userId === userId && !c.used && new Date(c.expiresAt) > new Date());
     
     if (existingCode) {
+        // Se o código for para um usuário que está em revisão, podemos reutilizá-lo
+        const targetUser = getAllUsersFromStorage().find(u => u.id === userId);
+        if (targetUser?.membershipStatus === 'REVISAR_DOCUMENTOS') {
+            // Se estiver em revisão, marcamos como não usado para permitir o reenvio da ficha
+            existingCode.used = false;
+            saveInviteCodesToStorage(codes);
+            sonnerToast.info("Código existente reutilizado para revisão.", { description: `O código ${existingCode.code} ainda é válido.` });
+            return existingCode.code;
+        }
+        
         sonnerToast.info("Código existente reutilizado.", { description: `O código ${existingCode.code} ainda é válido.` });
         return existingCode.code;
     }
@@ -772,7 +790,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
     }
 
-    if (inviteCode.used) {
+    if (inviteCode.used && targetUser.membershipStatus !== 'REVISAR_DOCUMENTOS') {
         sonnerToast.error("Código já utilizado.", { description: "Este código já foi usado para preencher a ficha." });
         return null;
     }
@@ -782,8 +800,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
     }
     
-    if (targetUser.membershipStatus !== 'PENDENTE') {
-        sonnerToast.error("Ficha já preenchida.", { description: "O status da ficha não é mais 'PENDENTE'." });
+    // Permite o uso se for PENDENTE (primeiro uso) ou REVISAR_DOCUMENTOS (revisão)
+    if (targetUser.membershipStatus !== 'PENDENTE' && targetUser.membershipStatus !== 'REVISAR_DOCUMENTOS') {
+        sonnerToast.error("Ficha já processada.", { description: `O status da ficha é '${targetUser.membershipStatus}'.` });
         return null;
     }
     

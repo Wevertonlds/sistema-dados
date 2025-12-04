@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn } from "lucide-react";
+import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn, FileWarning } from "lucide-react";
 import { Form } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -80,7 +80,7 @@ const statusConfig: Record<MembershipStatus, { label: string; variant: "default"
   PENDENTE: { label: "Pendente", variant: "secondary", icon: Clock },
   APROVADO: { label: "Aprovado", variant: "default", icon: CheckCircle },
   REJEITADO: { label: "Rejeitado", variant: "destructive", icon: User },
-  REVISAR_DOCUMENTOS: { label: "Revisar Docs", variant: "outline", icon: FileText },
+  REVISAR_DOCUMENTOS: { label: "Revisar Docs", variant: "outline", icon: FileWarning },
 };
 
 export default function Onboarding() {
@@ -110,7 +110,13 @@ export default function Onboarding() {
         
         if (userFound) {
             setTargetUser(userFound);
-            sonnerToast.success("Código validado!", { description: `Ficha de admissão para ${userFound.fullName} carregada.` });
+            // Se o status for REVISAR_DOCUMENTOS, o formulário deve ser reaberto
+            if (userFound.membershipStatus === 'REVISAR_DOCUMENTOS') {
+                sonnerToast.warning("Revisão Solicitada!", { description: `Ficha de ${userFound.fullName} reaberta para correções.` });
+                // Não marca como usado aqui, pois a submissão final fará isso.
+            } else {
+                sonnerToast.success("Código validado!", { description: `Ficha de admissão para ${userFound.fullName} carregada.` });
+            }
         } else {
             setTargetUser(null);
         }
@@ -189,22 +195,24 @@ export default function Onboarding() {
     setIsSubmitting(true);
     try {
       // 1. Atualiza o usuário com todos os dados da ficha E o novo status
-      // O updateUser agora faz a mesclagem profunda de address e bankDetails
+      // Se o status anterior era REVISAR_DOCUMENTOS, ele volta para PENDENTE (aguardando análise)
+      const newStatus: MembershipStatus = 'PENDENTE'; 
+      
       await updateUser(targetUser.id, {
         ...data,
         position: data.position as Position,
-        membershipStatus: 'REVISAR_DOCUMENTOS', // Após o preenchimento, vai para revisão de documentos
+        membershipStatus: newStatus,
       });
       
-      // 2. Marca o código de convite como usado
+      // 2. Marca o código de convite como usado (se for o primeiro uso ou se for revisão)
       if (codeInput) {
           await markInviteCodeAsUsed(codeInput);
       }
       
       // 3. Atualiza o estado local para refletir a mudança de status
-      setTargetUser(prev => prev ? { ...prev, membershipStatus: 'REVISAR_DOCUMENTOS' } : null);
+      setTargetUser(prev => prev ? { ...prev, membershipStatus: newStatus } : null);
       
-      sonnerToast.success("Ficha enviada para revisão!", {
+      sonnerToast.success("Ficha enviada para análise!", {
         description: "Acompanhe o status nesta página.",
       });
     } catch (error: any) {
@@ -252,6 +260,29 @@ export default function Onboarding() {
   const renderStatus = () => {
     if (!targetUser) return null;
     const config = statusConfig[targetUser.membershipStatus || 'PENDENTE'];
+    
+    // Se o status for REVISAR_DOCUMENTOS, voltamos para a tela de código para que o usuário insira o novo código
+    if (targetUser.membershipStatus === 'REVISAR_DOCUMENTOS') {
+        return (
+            <div className="text-center space-y-6 py-10">
+                <FileWarning className="w-16 h-16 mx-auto text-warning" />
+                <h2 className="text-2xl font-bold">Revisão Solicitada</h2>
+                <Badge variant="warning" className="text-lg p-2">
+                    REVISAR DOCUMENTOS
+                </Badge>
+                <p className="text-muted-foreground max-w-md mx-auto">
+                    O RH solicitou uma revisão na sua ficha. Por favor, use o novo código de convite fornecido pelo recrutador para reabrir e corrigir os dados.
+                </p>
+                <Button onClick={() => {
+                    setTargetUser(null);
+                    setCodeInput("");
+                    navigate('/onboarding', { replace: true }); // Limpa o código da URL
+                }}>
+                    <Key className="w-4 h-4 mr-2" /> Inserir Novo Código
+                </Button>
+            </div>
+        );
+    }
 
     return (
         <div className="text-center space-y-6 py-10">
@@ -262,23 +293,21 @@ export default function Onboarding() {
             </Badge>
             <p className="text-muted-foreground max-w-md mx-auto">
                 {targetUser.membershipStatus === 'APROVADO' && "Parabéns! Sua ficha foi aprovada. O RH entrará em contato para os próximos passos."}
-                {targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' && "Sua ficha foi enviada e está em análise. Acompanhe o status aqui."}
                 {targetUser.membershipStatus === 'REJEITADO' && "Sua ficha foi rejeitada. Por favor, contate o RH para mais informações."}
+                {targetUser.membershipStatus === 'PENDENTE' && "Sua ficha foi enviada e está em análise. Acompanhe o status aqui."}
             </p>
-            {(targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' || targetUser.membershipStatus === 'REJEITADO') && (
-                <Button variant="outline" onClick={() => {
-                    setTargetUser(null);
-                    setCodeInput("");
-                    navigate('/onboarding', { replace: true }); // Limpa o código da URL
-                }}>
-                    Voltar para o Início
-                </Button>
-            )}
+            <Button variant="outline" onClick={() => {
+                setTargetUser(null);
+                setCodeInput("");
+                navigate('/onboarding', { replace: true }); // Limpa o código da URL
+            }}>
+                Voltar para o Início
+            </Button>
         </div>
     );
   };
 
-  const isFormActive = targetUser && targetUser.membershipStatus === 'PENDENTE';
+  const isFormActive = targetUser && (targetUser.membershipStatus === 'PENDENTE' || targetUser.membershipStatus === 'REVISAR_DOCUMENTOS');
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-login-gradient p-4">
@@ -302,25 +331,32 @@ export default function Onboarding() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {!targetUser ? (
+          {!targetUser || targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' ? (
             <div className="space-y-4">
-              <Label htmlFor="code-onboarding">Código de Convite</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="code-onboarding"
-                  type="text"
-                  placeholder="Digite o código (ex: A1B2C3)"
-                  value={codeInput}
-                  onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-                  className="flex-1 text-center font-mono tracking-widest"
-                  maxLength={6}
-                  disabled={isSearching}
-                />
-                <Button onClick={() => handleValidateCode(codeInput)} disabled={codeInput.length !== 6 || isSearching}>
-                  {isSearching ? <Key className="w-4 h-4 mr-2 animate-spin" /> : <Key className="w-4 h-4 mr-2" />}
-                  {isSearching ? "Validando..." : "Validar Código"}
-                </Button>
-              </div>
+              {targetUser && targetUser.membershipStatus === 'REVISAR_DOCUMENTOS' && renderStatus()}
+              
+              {/* Se não houver targetUser ou se o status for REVISAR_DOCUMENTOS, mostramos o input do código */}
+              {(!targetUser || targetUser.membershipStatus === 'REVISAR_DOCUMENTOS') && (
+                <>
+                    <Label htmlFor="code-onboarding">Código de Convite</Label>
+                    <div className="flex gap-2">
+                        <Input
+                        id="code-onboarding"
+                        type="text"
+                        placeholder="Digite o código (ex: A1B2C3)"
+                        value={codeInput}
+                        onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                        className="flex-1 text-center font-mono tracking-widest"
+                        maxLength={6}
+                        disabled={isSearching}
+                        />
+                        <Button onClick={() => handleValidateCode(codeInput)} disabled={codeInput.length !== 6 || isSearching}>
+                        {isSearching ? <Key className="w-4 h-4 mr-2 animate-spin" /> : <Key className="w-4 h-4 mr-2" />}
+                        {isSearching ? "Validando..." : "Validar Código"}
+                        </Button>
+                    </div>
+                </>
+              )}
             </div>
           ) : (
             isFormActive ? (
