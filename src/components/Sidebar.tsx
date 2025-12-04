@@ -101,7 +101,11 @@ export function Sidebar() {
                 Módulos
               </NavLink>
             )}
-            {/* O Log de Auditoria agora está dentro de Gerenciamento */}
+            {canViewLogs && (
+              <NavLink to="/audit-log" icon={FileText}>
+                Logs de Auditoria
+              </NavLink>
+            )}
             {isCEO && (
               <NavLink to="/system-settings" icon={Cog}>
                 Configurações
