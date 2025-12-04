@@ -26,6 +26,7 @@ export default function HumanResources() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"admissions" | "training">("admissions");
+  const [activeAdmissionTab, setActiveAdmissionTab] = useState<"all" | MembershipStatus>("all");
   
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [userToInvite, setUserToInvite] = useState<User | null>(null);
@@ -57,6 +58,7 @@ export default function HumanResources() {
       PENDENTE: filteredUsers.filter(u => u.membershipStatus === 'PENDENTE'),
       APROVADO: filteredUsers.filter(u => u.membershipStatus === 'APROVADO'),
       REJEITADO: filteredUsers.filter(u => u.membershipStatus === 'REJEITADO'),
+      REVISAR_DOCUMENTOS: filteredUsers.filter(u => u.membershipStatus === 'REVISAR_DOCUMENTOS'),
     };
   }, [filteredUsers]);
 
@@ -72,6 +74,7 @@ export default function HumanResources() {
   const ADMISSION_TABS: { value: "all" | MembershipStatus; label: string; icon: React.ElementType }[] = [
     { value: "all", label: "Todos", icon: Users },
     { value: "PENDENTE", label: "Pendentes", icon: FileClock },
+    { value: "REVISAR_DOCUMENTOS", label: "Revisão", icon: FileClock },
     { value: "APROVADO", label: "Aprovados", icon: UserCheck },
     { value: "REJEITADO", label: "Rejeitados", icon: UserX },
   ];
@@ -119,8 +122,8 @@ export default function HumanResources() {
               </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col">
-              <Tabs defaultValue="all" className="flex-1 flex flex-col">
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+              <Tabs value={activeAdmissionTab} onValueChange={(v) => setActiveAdmissionTab(v as "all" | MembershipStatus)} className="flex-1 flex flex-col">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 h-auto">
                   {ADMISSION_TABS.map(tab => (
                     <TabsTrigger key={tab.value} value={tab.value} className="gap-2">
                       <tab.icon className="w-4 h-4" />
@@ -139,60 +142,61 @@ export default function HumanResources() {
                             <TableHead className="w-[100px] text-right">Ações</TableHead>
                           </TableRow>
                         </TableHeader>
-                        <TableBody>
-                          {ADMISSION_TABS.map(tab => (
+                        {/* Renderiza o TableBody dentro de cada TabsContent */}
+                        {ADMISSION_TABS.map(tab => (
                             <TabsContent key={tab.value} value={tab.value} className="mt-0">
-                              {admissionsByStatus[tab.value as keyof typeof admissionsByStatus].length > 0 ? (
-                                admissionsByStatus[tab.value as keyof typeof admissionsByStatus].map((user) => {
-                                  const status = user.membershipStatus || "PENDENTE";
-                                  const config = statusConfig[status];
-                                  return (
-                                    <TableRow key={user.id}>
-                                      {/* Nome Completo */}
-                                      <TableCell className="font-medium">{user.fullName}</TableCell>
-                                      
-                                      {/* Email (Visível a partir de sm) */}
-                                      <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
-                                      
-                                      {/* Data de Criação (Visível a partir de md) */}
-                                      <TableCell className="hidden md:table-cell">
-                                        {format(new Date(user.createdAt), "dd/MM/yyyy")}
-                                      </TableCell>
-                                      
-                                      {/* Status */}
-                                      <TableCell>
-                                        <Badge variant={config.variant} className="gap-1">
-                                          <config.icon className="w-3 h-3" />
-                                          {config.label}
-                                        </Badge>
-                                      </TableCell>
-                                      
-                                      {/* Ações */}
-                                      <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            {status === 'PENDENTE' && (
-                                                <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
-                                                    <Key className="w-4 h-4" />
-                                                </Button>
-                                            )}
-                                            <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
-                                                Analisar
-                                            </Button>
-                                        </div>
-                                      </TableCell>
-                                    </TableRow>
-                                  );
-                                })
-                              ) : (
-                                <TableRow>
-                                  <TableCell colSpan={5} className="h-24 text-center">
-                                    Nenhuma ficha encontrada com este status.
-                                  </TableCell>
-                                </TableRow>
-                              )}
+                                <TableBody>
+                                    {admissionsByStatus[tab.value as keyof typeof admissionsByStatus].length > 0 ? (
+                                        admissionsByStatus[tab.value as keyof typeof admissionsByStatus].map((user) => {
+                                            const status = user.membershipStatus || "PENDENTE";
+                                            const config = statusConfig[status];
+                                            return (
+                                                <TableRow key={user.id}>
+                                                    {/* Nome Completo */}
+                                                    <TableCell className="font-medium">{user.fullName}</TableCell>
+                                                    
+                                                    {/* Email (Visível a partir de sm) */}
+                                                    <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
+                                                    
+                                                    {/* Data de Criação (Visível a partir de md) */}
+                                                    <TableCell className="hidden md:table-cell">
+                                                        {format(new Date(user.createdAt), "dd/MM/yyyy")}
+                                                    </TableCell>
+                                                    
+                                                    {/* Status */}
+                                                    <TableCell>
+                                                        <Badge variant={config.variant} className="gap-1">
+                                                            <config.icon className="w-3 h-3" />
+                                                            {config.label}
+                                                        </Badge>
+                                                    </TableCell>
+                                                    
+                                                    {/* Ações */}
+                                                    <TableCell className="text-right">
+                                                        <div className="flex justify-end gap-2">
+                                                            {status === 'PENDENTE' && (
+                                                                <Button variant="outline" size="icon" onClick={() => handleGenerateInvite(user)} title="Gerar Código de Convite">
+                                                                    <Key className="w-4 h-4" />
+                                                                </Button>
+                                                            )}
+                                                            <Button variant="outline" size="sm" onClick={() => handleReviewAdmission(user)}>
+                                                                Analisar
+                                                            </Button>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="h-24 text-center">
+                                                Nenhuma ficha encontrada com este status.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
                             </TabsContent>
-                          ))}
-                        </TableBody>
+                        ))}
                       </Table>
                 </div>
               </Tabs>
