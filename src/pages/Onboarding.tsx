@@ -72,7 +72,7 @@ const steps = [
     { id: "personal", title: "Dados Pessoais", fields: ["fullName", "email", "cpf", "rg", "birthDate", "nationality", "maritalStatus"] },
     { id: "contact", title: "Contato e Endereço", fields: ["phone", "address.cep", "address.street", "address.number", "address.complement", "address.neighborhood", "address.city", "address.state"] },
     { id: "professional", title: "Dados Profissionais", fields: ["position", "department", "hireDate", "salary", "workload", "storeIds"] },
-    { id: "bank", title: "Dados Bancários", fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.bank"] }, // Corrigido: bankDetails.account estava faltando
+    { id: "bank", title: "Dados Bancários", fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.account"] },
     { id: "docs", title: "Documentos e Termos", fields: ["digitalSignature", "lgpdAccepted"] },
 ];
 
@@ -212,9 +212,13 @@ export default function Onboarding() {
     setIsSubmitting(true);
     try {
       // 1. Atualiza o usuário com todos os dados da ficha E o novo status
+      // Mesclamos os campos aninhados para garantir que não sejam perdidos
       await updateUser(targetUser.id, {
         ...data,
+        position: data.position as Position,
         membershipStatus: 'REVISAR_DOCUMENTOS', // Após o preenchimento, vai para revisão de documentos
+        address: { ...targetUser.address, ...data.address },
+        bankDetails: { ...targetUser.bankDetails, ...data.bankDetails },
       });
       
       // 2. Marca o código de convite como usado
