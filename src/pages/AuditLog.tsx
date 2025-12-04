@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { getLogs } from "@/lib/logger";
 import { LogEntry } from "@/types/auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,13 +7,35 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 
 export default function AuditLog() {
+  const { user } = useAuth();
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
   useEffect(() => {
     setLogs(getLogs());
   }, []);
+
+  // Verifica se o usuário tem acesso ao módulo de Log de Auditoria
+  const hasAccess = user?.approvedModules.audit_log;
+
+  if (!hasAccess) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
+        <div className="text-center">
+          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
+          <p className="mb-4 text-muted-foreground">
+            Você não tem permissão para acessar o Log de Auditoria.
+          </p>
+          <Button asChild>
+            <Link to="/dashboard">Voltar ao Dashboard</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
