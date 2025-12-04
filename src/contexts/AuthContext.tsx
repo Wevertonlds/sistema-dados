@@ -133,9 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
         storeIds: storesData.map(s => s.id),
         canDeleteUsers: true,
-        // canViewSystemLogs: true, // REMOVIDO
         canUseChat: true,
-        canManageModules: true, // CEO can manage modules by default
+        canManageModules: true,
       };
       usersData.push(ceoUser);
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
@@ -148,9 +147,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const updatedUsers = usersData.map(u => {
         let userChanged = false;
         
-        // Remove a permissão antiga e adiciona o novo módulo se for CEO
-        if (u.position === 'CEO' && !u.approvedModules.audit_log) {
-            u.approvedModules.audit_log = ['VIEW'];
+        // Remove a permissão antiga do módulo audit_log se existir
+        if (u.approvedModules.audit_log) {
+            delete u.approvedModules.audit_log;
             userChanged = true;
         }
         

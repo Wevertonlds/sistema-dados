@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Package, Key, MoreVertical, FileText } from "lucide-react";
+import { Package, Key, MoreVertical } from "lucide-react";
 import { MODULES, Module } from "@/lib/hierarchy";
 import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
 import {
@@ -18,7 +18,6 @@ import { User } from "@/types/auth";
 import { SelectUserForPermissionsModal } from "@/components/SelectUserForPermissionsModal";
 import { EditUserModal } from "@/components/EditUserModal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AuditLogPanel } from "@/components/AuditLogPanel";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
@@ -38,8 +37,7 @@ export default function ModuleManagement() {
   const [selectedUserForEditing, setSelectedUserForEditing] = useState<User | null>(null);
   const [contextModule, setContextModule] = useState<Module | null>(null);
 
-  const canViewLogs = user?.approvedModules.audit_log;
-
+  // A permissão canViewLogs não é mais necessária, mas mantemos a verificação de canManageModules
   if (!user?.canManageModules) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted p-4">
@@ -155,32 +153,8 @@ export default function ModuleManagement() {
         </p>
       </div>
       
-      <Tabs defaultValue="catalog">
-        <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2 h-auto">
-          <TabsTrigger value="catalog" className="gap-2">
-            <Package className="w-4 h-4" />
-            Catálogo de Módulos
-          </TabsTrigger>
-          {canViewLogs && (
-            <TabsTrigger value="audit-log" className="gap-2">
-              <FileText className="w-4 h-4" />
-              Logs de Auditoria
-            </TabsTrigger>
-          )}
-        </TabsList>
-        
-        <TabsContent value="catalog" className="mt-6">
-          {renderModuleCatalog()}
-        </TabsContent>
-        
-        {canViewLogs && (
-          <TabsContent value="audit-log" className="mt-6">
-            <Card>
-              <AuditLogPanel />
-            </Card>
-          </TabsContent>
-        )}
-      </Tabs>
+      {/* Removendo Tabs e AuditLogPanel, voltando ao catálogo direto */}
+      {renderModuleCatalog()}
 
       {contextModule && (
         <SelectUserForPermissionsModal

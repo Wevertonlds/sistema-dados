@@ -54,7 +54,7 @@ export function ProtectedLayout() {
   const canManage = user.hierarchyLevel <= 2;
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canViewLogs = user.approvedModules.audit_log; // Usando a permissão do módulo
+  // Removendo canViewLogs
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -100,7 +100,6 @@ export function ProtectedLayout() {
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
-                {/* O Log de Auditoria agora está dentro de ModuleManagement */}
                 {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
               <div className="mt-auto border-t p-4 bg-muted/40">
@@ -117,7 +116,7 @@ export function ProtectedLayout() {
           <div className="flex items-center gap-2">
             {user.canUseChat && <StartChatModal />}
             {user.canUseChat && <ChatButton />}
-            {canViewLogs && <NotificationBell pendingCount={totalPendingCount} />}
+            {/* Removendo NotificationBell, pois dependia de canViewLogs */}
           </div>
         </header>
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">

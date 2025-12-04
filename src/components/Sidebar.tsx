@@ -45,7 +45,7 @@ export function Sidebar() {
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canViewLogs = user.approvedModules.audit_log; // Usando a permissão do módulo
+  // Removendo canViewLogs
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -96,7 +96,6 @@ export function Sidebar() {
                 Lojas
               </NavLink>
             )}
-            {/* O Log de Auditoria agora está dentro de ModuleManagement */}
             {isCEO && (
               <NavLink to="/module-management" icon={Package}>
                 Módulos
