@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn, FileWarning } from "lucide-react";
+import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn, FileWarning, Contact, Briefcase, Banknote } from "lucide-react";
 import { Form } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,6 +19,7 @@ import { Step5DocumentsTerms } from "@/components/admission-form/Step5DocumentsT
 import { Position, MembershipStatus } from "@/types/auth";
 import { toast as sonnerToast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; // Importando Tabs
 
 // --- Validação com Zod (Reutilizando o esquema) ---
 const admissionSchema = z.object({
@@ -69,11 +70,11 @@ const admissionSchema = z.object({
 type AdmissionFormValues = z.infer<typeof admissionSchema>;
 
 const steps = [
-    { id: "personal", title: "Dados Pessoais", fields: ["fullName", "email", "cpf", "rg", "birthDate", "nationality", "maritalStatus"] },
-    { id: "contact", title: "Contato e Endereço", fields: ["phone", "address.cep", "address.street", "address.number", "address.complement", "address.neighborhood", "address.city", "address.state"] },
-    { id: "professional", title: "Dados Profissionais", fields: ["position", "department", "hireDate", "salary", "workload", "storeIds"] },
-    { id: "bank", title: "Dados Bancários", fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.account"] },
-    { id: "docs", title: "Documentos e Termos", fields: ["digitalSignature", "lgpdAccepted"] },
+    { id: "personal", title: "Dados Pessoais", icon: User, fields: ["fullName", "email", "cpf", "rg", "birthDate", "nationality", "maritalStatus"] },
+    { id: "contact", title: "Contato e Endereço", icon: Contact, fields: ["phone", "address.cep", "address.street", "address.number", "address.complement", "address.neighborhood", "address.city", "address.state"] },
+    { id: "professional", title: "Dados Profissionais", icon: Briefcase, fields: ["position", "department", "hireDate", "salary", "workload", "storeIds"] },
+    { id: "bank", title: "Dados Bancários", icon: Banknote, fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.account"] },
+    { id: "docs", title: "Documentos e Termos", icon: FileText, fields: ["digitalSignature", "lgpdAccepted"] },
 ];
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
@@ -91,7 +92,8 @@ export default function Onboarding() {
 
   const [codeInput, setCodeInput] = useState(searchParams.get('code') || "");
   const [targetUser, setTargetUser] = useState<User | null>(null);
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(0); // Mantemos o estado para navegação interna, se necessário
+  const [activeTab, setActiveTab] = useState("personal");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
@@ -110,10 +112,8 @@ export default function Onboarding() {
         
         if (userFound) {
             setTargetUser(userFound);
-            // Se o status for REVISAR_DOCUMENTOS, o formulário deve ser reaberto
             if (userFound.membershipStatus === 'REVISAR_DOCUMENTOS') {
                 sonnerToast.warning("Revisão Solicitada!", { description: `Ficha de ${userFound.fullName} reaberta para correções.` });
-                // Não marca como usado aqui, pois a submissão final fará isso.
             } else {
                 sonnerToast.success("Código validado!", { description: `Ficha de admissão para ${userFound.fullName} carregada.` });
             }
@@ -172,22 +172,16 @@ export default function Onboarding() {
   
   // Função para salvar o estado atual do formulário no localStorage (via AuthContext)
   const saveStepData = async () => {
-    // Apenas para manter a função, mas sem ação de persistência intermediária
-    // O RHF mantém o estado entre as etapas.
+    // Não é mais necessário, o RHF gerencia o estado.
   };
 
+  // A navegação por botões é removida, mas mantemos a validação para a submissão final.
   const nextStep = async () => {
-    const fields = steps[currentStep].fields;
-    const output = await form.trigger(fields as any, { shouldFocus: true });
-    if (output) {
-      // Não salva no AuthContext aqui, apenas avança
-      setCurrentStep(prev => Math.min(prev + 1, steps.length - 1));
-    }
+    // Lógica de navegação sequencial removida, agora usamos abas.
   };
 
   const prevStep = () => {
-    // Não salva no AuthContext aqui, apenas volta
-    setCurrentStep(prev => Math.max(prev - 1, 0));
+    // Lógica de navegação sequencial removida, agora usamos abas.
   };
 
   const onSubmit = async (data: AdmissionFormValues) => {
@@ -227,31 +221,30 @@ export default function Onboarding() {
   const renderForm = () => (
     <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <div className="min-h-[350px]">
-                {currentStep === 0 && <Step1PersonalData control={form.control} />}
-                {currentStep === 1 && <Step2ContactAddress control={form.control} />}
-                {currentStep === 2 && <Step3ProfessionalData control={form.control} setValue={form.setValue} getValues={form.getValues} />}
-                {currentStep === 3 && <Step4BankDetails control={form.control} />}
-                {currentStep === 4 && <Step5DocumentsTerms control={form.control} />}
-            </div>
-
-            <div className="flex justify-between pt-8 border-t">
-                <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Anterior
-                </Button>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList className="grid w-full grid-cols-3 md:grid-cols-5 h-auto">
+                    {steps.map(step => (
+                        <TabsTrigger key={step.id} value={step.id} className="gap-1">
+                            <step.icon className="w-4 h-4 sm:mr-2"/> 
+                            <span className="hidden sm:inline">{step.title.split(' ')[0]}</span>
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
                 
-                {currentStep < steps.length - 1 ? (
-                    <Button type="button" onClick={nextStep}>
-                        Próximo
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                    </Button>
-                ) : (
-                    <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? "Enviando..." : "Enviar Ficha"}
-                        <Send className="w-4 h-4 ml-2" />
-                    </Button>
-                )}
+                <div className="mt-4 min-h-[350px]">
+                    <TabsContent value="personal"><Step1PersonalData control={form.control} /></TabsContent>
+                    <TabsContent value="contact"><Step2ContactAddress control={form.control} /></TabsContent>
+                    <TabsContent value="professional"><Step3ProfessionalData control={form.control} setValue={form.setValue} getValues={form.getValues} /></TabsContent>
+                    <TabsContent value="bank"><Step4BankDetails control={form.control} /></TabsContent>
+                    <TabsContent value="docs"><Step5DocumentsTerms control={form.control} /></TabsContent>
+                </div>
+            </Tabs>
+
+            <div className="flex justify-end pt-4 border-t">
+                <Button type="submit" disabled={isSubmitting} className="gap-2">
+                    {isSubmitting ? "Enviando..." : "Enviar Ficha"}
+                    <Send className="w-4 h-4 ml-2" />
+                </Button>
             </div>
         </form>
     </Form>
@@ -369,7 +362,7 @@ export default function Onboarding() {
         <CardFooter className="flex flex-col gap-2 pt-6">
             {isFormActive && (
                 <p className="text-sm text-muted-foreground justify-center">
-                    Etapa {currentStep + 1} de {steps.length}
+                    {/* Removendo a contagem de etapas, pois a navegação por abas é mais clara */}
                 </p>
             )}
             <Button variant="link" asChild className="text-sm text-primary/80 hover:text-primary">
