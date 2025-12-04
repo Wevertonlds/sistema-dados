@@ -9,7 +9,6 @@ import { ConfirmDeletionPanel } from "@/components/ConfirmDeletionPanel";
 import { DeletionRequestHistoryPanel } from "@/components/DeletionRequestHistoryPanel";
 import { Separator } from "@/components/ui/separator";
 import { ChatManagementPanel } from "@/components/ChatManagementPanel";
-import { AuditLogPanel } from "@/components/AuditLogPanel";
 
 export default function Management() {
   const { user } = useAuth();
@@ -45,12 +44,7 @@ export default function Management() {
               Exclusões
             </TabsTrigger>
           )}
-          {canViewLogs && (
-            <TabsTrigger value="audit-log">
-              <FileText className="w-4 h-4 mr-2" />
-              Logs de Auditoria
-            </TabsTrigger>
-          )}
+          {/* Removendo a aba de Log de Auditoria daqui */}
         </TabsList>
         <TabsContent value="history">
           <Card>
@@ -147,13 +141,7 @@ export default function Management() {
             </Card>
           </TabsContent>
         )}
-        {canViewLogs && (
-          <TabsContent value="audit-log">
-            <Card>
-              <AuditLogPanel />
-            </Card>
-          </TabsContent>
-        )}
+        {/* Removendo TabsContent para audit-log */}
       </Tabs>
     </>
   );
