@@ -126,14 +126,7 @@ export default function Login() {
             </CardContent>
             
             <CardFooter className="flex flex-col gap-2 pt-6 px-0">
-                <div className="flex justify-between w-full text-xs">
-                    <a 
-                      href="/onboarding" 
-                      className="text-primary hover:underline flex items-center gap-1"
-                    >
-                      <FileText className="w-3 h-3" />
-                      Preencher Ficha de Admissão
-                    </a>
+                <div className="flex justify-end w-full text-xs">
                     <a 
                       href="#" 
                       onClick={handleForgotPassword} 
