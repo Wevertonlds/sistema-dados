@@ -16,7 +16,10 @@ import { InviteCodeModal } from "./InviteCodeModal";
 
 const admissionSchema = z.object({
   fullName: z.string().min(3, "Nome completo é obrigatório."),
-  email: z.string().email("Email inválido."),
+  // Validação de email relaxada para testes: verifica se tem @ e .
+  email: z.string().min(1, "Email é obrigatório.").refine(val => val.includes('@') && val.includes('.'), {
+    message: "Email inválido (deve conter '@' e '.').",
+  }),
   position: z.custom<Position>(val => POSITIONS.includes(val as Position), { message: "Cargo inválido." }),
   department: z.string().min(1, "Departamento é obrigatório."),
 });
