@@ -1,12 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key } from "lucide-react";
+import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn } from "lucide-react";
 import { Form } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -355,11 +355,18 @@ export default function Onboarding() {
             )
           )}
         </CardContent>
-        {isFormActive && (
-            <CardFooter className="text-sm text-muted-foreground justify-center">
-                Etapa {currentStep + 1} de {steps.length}
-            </CardFooter>
-        )}
+        <CardFooter className="flex flex-col gap-2 pt-6">
+            {isFormActive && (
+                <p className="text-sm text-muted-foreground justify-center">
+                    Etapa {currentStep + 1} de {steps.length}
+                </p>
+            )}
+            <Button variant="link" asChild className="text-sm text-primary/80 hover:text-primary">
+                <Link to="/">
+                    <LogIn className="w-4 h-4 mr-2" /> Voltar para a tela de Login
+                </Link>
+            </Button>
+        </CardFooter>
       </Card>
     </div>
   );
