@@ -561,7 +561,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userIndex === -1) throw new Error("User not found");
 
     const originalUser = users[userIndex];
-    const updatedUser = { ...originalUser, ...data };
+    
+    // Mesclagem profunda para objetos aninhados
+    const updatedUser: User = { 
+        ...originalUser, 
+        ...data,
+        address: data.address ? { ...originalUser.address, ...data.address } : originalUser.address,
+        bankDetails: data.bankDetails ? { ...originalUser.bankDetails, ...data.bankDetails } : originalUser.bankDetails,
+    };
 
     if (data.position && data.position !== originalUser.position) {
       const hierarchy = getHierarchyByPosition(data.position);

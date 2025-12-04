@@ -165,7 +165,6 @@ export default function Onboarding() {
   }, [targetUser, form, defaultValues]);
   
   // Função para salvar o estado atual do formulário no localStorage (via AuthContext)
-  // Removida a chamada a updateUser aqui, confiando no estado interno do RHF
   const saveStepData = async () => {
     // Apenas para manter a função, mas sem ação de persistência intermediária
     // O RHF mantém o estado entre as etapas.
@@ -190,13 +189,11 @@ export default function Onboarding() {
     setIsSubmitting(true);
     try {
       // 1. Atualiza o usuário com todos os dados da ficha E o novo status
+      // O updateUser agora faz a mesclagem profunda de address e bankDetails
       await updateUser(targetUser.id, {
         ...data,
         position: data.position as Position,
         membershipStatus: 'REVISAR_DOCUMENTOS', // Após o preenchimento, vai para revisão de documentos
-        // Garantindo que todos os campos aninhados sejam enviados
-        address: data.address,
-        bankDetails: data.bankDetails,
       });
       
       // 2. Marca o código de convite como usado
