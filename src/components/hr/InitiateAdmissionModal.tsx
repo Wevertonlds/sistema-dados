@@ -11,9 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { POSITIONS } from "@/lib/hierarchy";
 import { User, Position } from "@/types/auth";
 import { toast as sonnerToast } from "sonner";
-import { Key, User as UserIcon, Lock } from "lucide-react";
-import { InviteCodeModal } from "./InviteCodeModal";
-import { EditableSelect } from "../EditableSelect"; // Importando EditableSelect
+import { Key, User as UserIcon, Lock, Plus } from "lucide-react";
+import { EditableSelect } from "../EditableSelect";
 
 // Simulação de armazenamento de Cargos e Departamentos
 const DEPARTMENTS_KEY = "hr_departments";
@@ -54,10 +53,8 @@ interface InitiateAdmissionModalProps {
 }
 
 export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModalProps) {
-  const { createNewAdmission, user: currentUser } = useAuth();
+  const { createEmployee, user: currentUser } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [userToInvite, setUserToInvite] = useState<User | null>(null);
-  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   
   const [departments, setDepartments] = useState<string[]>(getDepartments);
   const [positions, setPositions] = useState<string[]>(getPositions);
@@ -92,22 +89,23 @@ export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModal
   const onSubmit = async (data: AdmissionFormValues) => {
     setIsSubmitting(true);
     try {
-      // Passa a senha e garante que a posição seja tratada como Position (embora possa ser nova)
-      const newUser = await createNewAdmission({
+      // Usamos createEmployee para criar o usuário diretamente, sem o fluxo de convite
+      await createEmployee({
         ...data,
-        position: data.position as Position, // Força o cast, pois o AuthContext lida com a hierarquia
+        position: data.position as Position,
         storeIds: [],
         salary: 0,
         workload: "",
       });
       
-      if (newUser) {
-        setUserToInvite(newUser);
-        setIsInviteModalOpen(true);
-        form.reset();
-      }
+      form.reset();
+      onClose();
+      sonnerToast.success("Usuário criado com sucesso!", {
+        description: `O acesso para ${data.fullName} foi criado.`,
+      });
+      
     } catch (error: any) {
-      sonnerToast.error("Erro ao iniciar admissão", {
+      sonnerToast.error("Erro ao criar usuário", {
         description: error.message,
       });
     } finally {
@@ -115,51 +113,52 @@ export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModal
     }
   };
   
-  const handleCloseInviteModal = () => {
-      setIsInviteModalOpen(false);
-      setUserToInvite(null);
-      onClose();
-  };
+  // Resetar o formulário ao abrir/fechar
+  useEffect(() => {
+    if (!open) {
+        form.reset();
+    }
+  }, [open, form]);
+
 
   return (
-    <>
-      <Dialog open={open} onOpenChange={onClose}>
-        <DialogContent className="w-full max-w-md sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-                <UserIcon className="w-5 h-5" />
-                Iniciar Nova Admissão
-            </DialogTitle>
-            <DialogDescription>
-              Preencha os dados básicos para gerar um código de convite para o novo associado.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-              <FormField control={form.control} name="fullName" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nome Completo</FormLabel>
-                  <FormControl><Input placeholder="Nome do novo associado" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="email" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl><Input type="email" placeholder="email@empresa.com" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="password" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Lock className="w-4 h-4" /> Senha Inicial</FormLabel>
-                  <FormControl><Input type="password" placeholder="Defina uma senha inicial" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <div className="grid grid-cols-2 gap-4">
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="w-full max-w-2xl"> {/* Aumentado para max-w-2xl */}
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <UserIcon className="w-5 h-5" />
+            Criar Novo Usuário
+          </DialogTitle>
+          <DialogDescription>
+            Preencha os dados básicos para criar um novo perfil de acesso.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField control={form.control} name="fullName" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                    <FormLabel>Nome Completo</FormLabel>
+                    <FormControl><Input placeholder="Nome do novo associado" {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="email" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl><Input type="email" placeholder="email@empresa.com" {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="password" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel className="flex items-center gap-2"><Lock className="w-4 h-4" /> Senha Inicial</FormLabel>
+                    <FormControl><Input type="password" placeholder="Defina uma senha inicial" {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
                 <FormField control={form.control} name="position" render={({ field }) => (
-                  <FormItem>
+                    <FormItem>
                     <FormLabel>Cargo</FormLabel>
                     <FormControl>
                         <EditableSelect
@@ -173,10 +172,10 @@ export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModal
                         />
                     </FormControl>
                     <FormMessage />
-                  </FormItem>
+                    </FormItem>
                 )} />
                 <FormField control={form.control} name="department" render={({ field }) => (
-                  <FormItem>
+                    <FormItem>
                     <FormLabel>Departamento</FormLabel>
                     <FormControl>
                         <EditableSelect
@@ -190,28 +189,19 @@ export function InitiateAdmissionModal({ open, onClose }: InitiateAdmissionModal
                         />
                     </FormControl>
                     <FormMessage />
-                  </FormItem>
+                    </FormItem>
                 )} />
-              </div>
-              <DialogFooter className="pt-4">
-                <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Cancelar</Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Criando..." : "Gerar Código de Convite"}
-                  <Key className="w-4 h-4 ml-2" />
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-      
-      {userToInvite && (
-        <InviteCodeModal
-          open={isInviteModalOpen}
-          onClose={handleCloseInviteModal}
-          targetUser={userToInvite}
-        />
-      )}
-    </>
+            </div>
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Cancelar</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Criando..." : "Criar Usuário"}
+                <UserIcon className="w-4 h-4 ml-2" />
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }
