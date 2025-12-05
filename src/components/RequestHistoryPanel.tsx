@@ -54,7 +54,7 @@ export function RequestHistoryPanel() {
             <TableRow>
               <TableHead>Solicitante</TableHead>
               <TableHead>Data</TableHead>
-              <TableHead>Solicitação</TableHead> {/* NOVA COLUNA */}
+              <TableHead>Solicitação</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Aprovador</TableHead>
             </TableRow>
