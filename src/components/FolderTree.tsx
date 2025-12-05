@@ -4,7 +4,7 @@ import { useDocumentation } from "@/contexts/DocumentationContext";
 import { DocItem } from "@/types/documentation";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search, Clock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { FileIcon } from "./FileIcon";
@@ -121,8 +121,11 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
   const { rootItems, childrenMap, allVisibleFolderIds } = useMemo(() => {
     const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
     
+    // Filtra itens que não estão na lixeira
+    const activeItems = items.filter(item => !item.isDeleted);
+
     if (!lowerCaseSearchTerm) {
-      const folders = items.filter(item => item.type === 'folder');
+      const folders = activeItems.filter(item => item.type === 'folder');
       const map = new Map<string | null, DocItem[]>();
       
       // Inclui a raiz virtual (null) se estivermos no modo de seleção de pasta
@@ -135,6 +138,7 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
               createdAt: '', 
               updatedAt: '', 
               ownerId: '',
+              lastModifiedBy: '',
               accessControlList: undefined,
           } as DocItem]);
       }
@@ -158,9 +162,9 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
     }
 
     const visibleItemIds = new Set<string>();
-    const itemsById = new Map(items.map(item => [item.id, item]));
+    const itemsById = new Map(activeItems.map(item => [item.id, item]));
 
-    items.forEach(item => {
+    activeItems.forEach(item => {
       if (item.name.toLowerCase().includes(lowerCaseSearchTerm)) {
         visibleItemIds.add(item.id);
         let current = itemsById.get(item.parentId || '');
@@ -171,7 +175,7 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
       }
     });
 
-    const visibleItems = items.filter(item => visibleItemIds.has(item.id));
+    const visibleItems = activeItems.filter(item => visibleItemIds.has(item.id));
     const map = new Map<string | null, DocItem[]>();
     const allFolderIds = new Set<string>();
 
@@ -210,6 +214,11 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
 
   // Se estiver no modo de seleção de pasta (modal), usamos o ID selecionado localmente
   const activeFolderId = onFolderClick ? selectedFolderId : currentFolderId;
+  
+  // Verifica se estamos na raiz, recentes ou lixeira
+  const isRoot = !activeFolderId;
+  const isRecent = activeFolderId === 'recent';
+  const isTrash = activeFolderId === 'trash';
 
   return (
     <div className="p-2 flex flex-col h-full">
@@ -224,23 +233,55 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
       </div>
       <ScrollArea className="flex-1">
         <div className="space-y-1">
-          {/* Adiciona a opção de Raiz se estiver no modo de seleção de pasta */}
-          {onFolderClick && !searchTerm && (
-              <div 
-                  onClick={() => onFolderClick(null)}
+          
+          {/* Seções Especiais */}
+          <Link
+            to="/documentation?folderId=recent"
+            onClick={onFolderSelect}
+            className={cn(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
+              isRecent && "bg-accent text-accent-foreground"
+            )}
+          >
+            <Clock className="h-4 w-4" />
+            Recentes
+          </Link>
+          
+          <Link
+            to="/documentation?folderId=trash"
+            onClick={onFolderSelect}
+            className={cn(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
+              isTrash && "bg-accent text-accent-foreground"
+            )}
+          >
+            <Trash2 className="h-4 w-4" />
+            Lixeira
+          </Link>
+          
+          <div className="h-px bg-border my-2" />
+
+          {/* Árvore de Pastas */}
+          <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase">
+            Pastas
+          </div>
+          
+          {/* Opção Raiz (Meus Documentos) */}
+          {!onFolderClick && (
+              <Link
+                  to="/documentation"
+                  onClick={onFolderSelect}
                   className={cn(
-                      "flex items-center rounded-md pr-2 group cursor-pointer hover:bg-muted",
-                      selectedFolderId === null && "bg-accent text-accent-foreground"
+                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
+                      isRoot && !isRecent && !isTrash && "bg-accent text-accent-foreground"
                   )}
-                  style={{ paddingLeft: `1.25rem` }}
               >
-                  <div className="flex flex-1 items-center gap-2 py-2 text-sm font-medium ml-8">
-                      <FileIcon item={{ type: 'folder', id: 'root_virtual', name: 'Raiz' } as DocItem} className="h-4 w-4" />
-                      Raiz (Meus Documentos)
-                  </div>
-              </div>
+                  <FileIcon item={{ type: 'folder', id: 'root_virtual', name: 'Raiz' } as DocItem} className="h-4 w-4" />
+                  Meus Documentos
+              </Link>
           )}
           
+          {/* Renderiza a árvore de pastas */}
           {rootItems.filter(item => item.id !== 'root_virtual').map(item => (
             <Node
               key={item.id}

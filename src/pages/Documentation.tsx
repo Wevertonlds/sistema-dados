@@ -1,9 +1,9 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useDocumentation } from "@/contexts/DocumentationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Breadcrumb,
@@ -18,11 +18,11 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from "@/components/ui/resizable";
-import { FolderPlus, Upload, Menu, Download } from "lucide-react";
+import { FolderPlus, Upload, Menu, Download, Clock, Trash2, RotateCcw } from "lucide-react";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
 import { MoveItemModal } from "@/components/MoveItemModal"; 
-import { ShareLinkModal } from "@/components/ShareLinkModal"; // NOVO
+import { ShareLinkModal } from "@/components/ShareLinkModal";
 import { DocItem } from "@/types/documentation";
 import { FolderTree } from "@/components/FolderTree";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -40,6 +40,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
+import { format } from "date-fns";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -52,7 +53,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems, restoreItem } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -60,17 +61,18 @@ export default function Documentation() {
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
   const [isMoveItemModalOpen, setIsMoveItemModalOpen] = useState(false); 
-  const [isShareLinkModalOpen, setIsShareLinkModalOpen] = useState(false); // NOVO
+  const [isShareLinkModalOpen, setIsShareLinkModalOpen] = useState(false);
   const [isFolderSheetOpen, setIsFolderSheetOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [isRenaming, setIsRenaming] = useState<DocItem | null>(null);
   const [newName, setNewName] = useState("");
   const [isDragOverFolder, setIsDragOverFolder] = useState(false); 
-  
-  // Estado para gerenciar a substituição de arquivos
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
 
   const currentFolderId = searchParams.get("folderId") || null;
+  
+  const isRecentView = currentFolderId === 'recent';
+  const isTrashView = currentFolderId === 'trash';
 
   // --- Permissões do Usuário (Módulo Geral) ---
   const userPermissions = user?.approvedModules.documentation || [];
@@ -80,8 +82,14 @@ export default function Documentation() {
   const canUploadModule = userPermissions.includes('UPLOAD') || isFullAccess;
   // -----------------------------
 
-  const items = canViewModule ? getAccessibleItemsForUserInFolder(currentFolderId) : [];
-  const folderPath = canViewModule ? getFolderPath(currentFolderId) : [];
+  const items = useMemo(() => {
+      if (!canViewModule) return [];
+      if (isRecentView) return getRecentItems();
+      if (isTrashView) return getTrashItems();
+      return getAccessibleItemsForUserInFolder(currentFolderId);
+  }, [canViewModule, isRecentView, isTrashView, getRecentItems, getTrashItems, getAccessibleItemsForUserInFolder, currentFolderId]);
+  
+  const folderPath = canViewModule && !isRecentView && !isTrashView ? getFolderPath(currentFolderId) : [];
 
   const findOwnerName = (ownerId: string) => {
     return allUsers.find(u => u.id === ownerId)?.fullName || "Desconhecido";
@@ -97,7 +105,7 @@ export default function Documentation() {
     setIsMoveItemModalOpen(true);
   };
   
-  const handleOpenShareLinkModal = (item: DocItem) => { // NOVO
+  const handleOpenShareLinkModal = (item: DocItem) => {
     setSelectedItem(item);
     setIsShareLinkModalOpen(true);
   };
@@ -116,8 +124,7 @@ export default function Documentation() {
     if (existingItem) {
         // Se for substituição, excluímos o antigo e fazemos o upload do novo
         sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
-        // @ts-ignore - deleteItem retorna Promise<void>
-        await deleteItem(existingItem.id); 
+        await deleteItem(existingItem.id, true); // Exclusão permanente para substituição
     }
     
     uploadFile({
@@ -126,10 +133,8 @@ export default function Documentation() {
       fileType: extension,
     }, currentFolderId);
     
-    // Limpa o estado de duplicidade
     setDuplicateFile(null);
     
-    // Limpa o input para permitir o upload do mesmo arquivo novamente
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -147,10 +152,8 @@ export default function Documentation() {
     const existingItem = items.find(item => item.name === file.name && item.type === 'file');
     
     if (existingItem) {
-      // Arquivo duplicado encontrado, abre o modal de confirmação
       setDuplicateFile({ file, existingItem });
     } else {
-      // Arquivo novo, faz o upload diretamente
       performUpload(file);
     }
   };
@@ -158,7 +161,6 @@ export default function Documentation() {
   const handleDownload = (item: DocItem) => {
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
 
-    // Simula o conteúdo do arquivo (apenas texto para demonstração)
     const content = `Este é um arquivo simulado: ${item.name}\nTipo: ${item.fileType}\nTamanho: ${formatBytes(item.size || 0)}\nProprietário: ${findOwnerName(item.ownerId)}`;
     
     const blob = new Blob([content], { type: 'application/octet-stream' });
@@ -185,13 +187,11 @@ export default function Documentation() {
     const draggedItem = getItem(draggedItemId);
     if (!draggedItem) return;
     
-    // 1. Verificar permissão de EDIT na origem
     if (!canUserPerformAction(draggedItem, 'EDIT')) {
         sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${draggedItem.name}".` });
         return;
     }
 
-    // 2. Verificar permissão de INSERT na pasta de destino (pasta atual)
     const currentFolder = currentFolderId ? getItem(currentFolderId) : null;
     
     if (currentFolder) {
@@ -200,12 +200,10 @@ export default function Documentation() {
             return;
         }
     } else if (currentFolderId === null && !canInsertModule) {
-        // Se for a raiz (currentFolderId === null), a permissão é verificada pelo módulo geral (canInsertModule)
         sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para inserir itens na raiz da documentação." });
         return;
     }
     
-    // 3. Executa a movimentação
     const movedItem = moveItem(draggedItemId, currentFolderId);
     
     if (movedItem) {
@@ -213,108 +211,197 @@ export default function Documentation() {
         sonnerToast.success(`Item "${movedItem.name}" movido para ${targetName} com sucesso.`);
     }
   };
-
-  const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
-
-  if (!canViewModule) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
-        <div className="text-center">
-          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
-          <p className="mb-4 text-muted-foreground">
-            Você não tem permissão para visualizar o módulo de Documentação.
-          </p>
-          <Button asChild>
-            <Link to="/dashboard">Voltar ao Dashboard</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  const renderContent = () => (
-    <Card className="h-full border-0 shadow-none rounded-none">
-      <CardHeader>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/documentation">Início</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            {folderPath.map((folder, index) => (
-              <React.Fragment key={folder.id}>
-                <BreadcrumbSeparator />
+  
+  const renderBreadcrumb = () => {
+      if (isRecentView) {
+          return <CardTitle className="mt-2 flex items-center gap-2"><Clock className="w-5 h-5" /> Recentes</CardTitle>;
+      }
+      if (isTrashView) {
+          return <CardTitle className="mt-2 flex items-center gap-2"><Trash2 className="w-5 h-5" /> Lixeira</CardTitle>;
+      }
+      
+      const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
+      
+      return (
+        <>
+            <Breadcrumb>
+              <BreadcrumbList>
                 <BreadcrumbItem>
-                  {index === folderPath.length - 1 ? (
-                    <BreadcrumbPage>{folder.name}</BreadcrumbPage>
-                  ) : (
-                    <BreadcrumbLink asChild>
-                      <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
-                    </BreadcrumbLink>
-                  )}
+                  <BreadcrumbLink asChild>
+                    <Link to="/documentation">Início</Link>
+                  </BreadcrumbLink>
                 </BreadcrumbItem>
-              </React.Fragment>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
-        <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div 
-            className={cn(
-                "rounded-md border",
-                isDragOverFolder && "border-4 border-dashed border-primary/50 bg-primary/5"
-            )}
-            onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                setIsDragOverFolder(true);
-            }}
-            onDragLeave={() => setIsDragOverFolder(false)}
-            onDrop={handleDropOnCurrentFolder}
-        >
+                {folderPath.map((folder, index) => (
+                  <React.Fragment key={folder.id}>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      {index === folderPath.length - 1 ? (
+                        <BreadcrumbPage>{folder.name}</BreadcrumbPage>
+                      ) : (
+                        <BreadcrumbLink asChild>
+                          <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
+                        </BreadcrumbLink>
+                      )}
+                    </BreadcrumbItem>
+                  </React.Fragment>
+                ))}
+              </BreadcrumbList>
+            </Breadcrumb>
+            <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
+        </>
+      );
+  };
+  
+  const renderTrashContent = () => (
+      <div className="rounded-md border">
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead className="hidden sm:table-cell">Modificado por</TableHead>
-                <TableHead className="hidden lg:table-cell">Modificado em</TableHead>
-                <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map(item => (
-                <DocumentationItemRow
-                    key={item.id}
-                    item={item}
-                    findOwnerName={findOwnerName}
-                    formatBytes={formatBytes}
-                    isRenaming={isRenaming}
-                    newName={newName}
-                    setNewName={setNewName}
-                    setIsRenaming={setIsRenaming}
-                    handleRenameSubmit={handleRenameSubmit}
-                    handleOpenAccessModal={handleOpenAccessModal}
-                    handleDownload={handleDownload}
-                    onOpenMoveModal={handleOpenMoveModal}
-                    onOpenShareLinkModal={handleOpenShareLinkModal} // NOVO
-                />
-              ))}
-              {items.length === 0 && (
+              <TableHeader>
                   <TableRow>
-                      <TableCell colSpan={5} className="h-24 text-center">
-                          Esta pasta está vazia.
-                      </TableCell>
+                      <TableHead>Nome</TableHead>
+                      <TableHead className="hidden sm:table-cell">Proprietário</TableHead>
+                      <TableHead className="hidden lg:table-cell">Excluído em</TableHead>
+                      <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
-              )}
-            </TableBody>
+              </TableHeader>
+              <TableBody>
+                  {items.map(item => (
+                      <DocumentationItemRow
+                          key={item.id}
+                          item={item}
+                          findOwnerName={findOwnerName}
+                          formatBytes={formatBytes}
+                          isRenaming={isRenaming}
+                          newName={newName}
+                          setNewName={setNewName}
+                          setIsRenaming={setIsRenaming}
+                          handleRenameSubmit={handleRenameSubmit}
+                          handleOpenAccessModal={handleOpenAccessModal}
+                          handleDownload={handleDownload}
+                          onOpenMoveModal={handleOpenMoveModal}
+                          onOpenShareLinkModal={handleOpenShareLinkModal}
+                          isTrashView={true}
+                      />
+                  ))}
+                  {items.length === 0 && (
+                      <TableRow>
+                          <TableCell colSpan={5} className="h-24 text-center">
+                              A lixeira está vazia.
+                          </TableCell>
+                      </TableRow>
+                  )}
+              </TableBody>
           </Table>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
   );
+  
+  const renderRecentContent = () => (
+      <div className="rounded-md border">
+          <Table>
+              <TableHeader>
+                  <TableRow>
+                      <TableHead>Nome</TableHead>
+                      <TableHead className="hidden sm:table-cell">Tipo</TableHead>
+                      <TableHead className="hidden lg:table-cell">Último Acesso</TableHead>
+                      <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {items.map(item => (
+                      <TableRow key={item.id}>
+                          <TableCell className="font-medium">
+                              <div className="flex items-center gap-3">
+                                  <FileIcon item={item} />
+                                  <Link to={`/documentation?folderId=${item.parentId || ''}`} className="hover:underline">
+                                      {item.name}
+                                  </Link>
+                              </div>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">{item.type === 'folder' ? 'Pasta' : item.fileType?.toUpperCase() || 'Arquivo'}</TableCell>
+                          <TableCell className="hidden lg:table-cell">{item.lastAccessedAt ? format(new Date(item.lastAccessedAt), "dd/MM/yyyy HH:mm") : '--'}</TableCell>
+                          <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
+                          <TableCell>
+                              <Button variant="ghost" size="icon" asChild>
+                                  <Link to={`/documentation?folderId=${item.parentId || ''}`}>
+                                      <RotateCcw className="w-4 h-4" />
+                                  </Link>
+                              </Button>
+                          </TableCell>
+                      </TableRow>
+                  ))}
+                  {items.length === 0 && (
+                      <TableRow>
+                          <TableCell colSpan={5} className="h-24 text-center">
+                              Nenhum item acessado recentemente.
+                          </TableCell>
+                      </TableRow>
+                  )}
+              </TableBody>
+          </Table>
+      </div>
+  );
+
+  const renderFolderContent = () => (
+    <div 
+        className={cn(
+            "rounded-md border",
+            isDragOverFolder && "border-4 border-dashed border-primary/50 bg-primary/5"
+        )}
+        onDragOver={(e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            setIsDragOverFolder(true);
+        }}
+        onDragLeave={() => setIsDragOverFolder(false)}
+        onDrop={handleDropOnCurrentFolder}
+    >
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Nome</TableHead>
+            <TableHead className="hidden sm:table-cell">Modificado por</TableHead>
+            <TableHead className="hidden lg:table-cell">Modificado em</TableHead>
+            <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
+            <TableHead className="w-[50px]"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map(item => (
+            <DocumentationItemRow
+                key={item.id}
+                item={item}
+                findOwnerName={findOwnerName}
+                formatBytes={formatBytes}
+                isRenaming={isRenaming}
+                newName={newName}
+                setNewName={setNewName}
+                setIsRenaming={setIsRenaming}
+                handleRenameSubmit={handleRenameSubmit}
+                handleOpenAccessModal={handleOpenAccessModal}
+                handleDownload={handleDownload}
+                onOpenMoveModal={handleOpenMoveModal}
+                onOpenShareLinkModal={handleOpenShareLinkModal}
+                isTrashView={false}
+            />
+          ))}
+          {items.length === 0 && (
+              <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                      Esta pasta está vazia.
+                  </TableCell>
+              </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
+  const renderMainContent = () => {
+      if (isTrashView) return renderTrashContent();
+      if (isRecentView) return renderRecentContent();
+      return renderFolderContent();
+  };
 
   return (
     <>
@@ -340,32 +427,67 @@ export default function Documentation() {
           </div>
         </div>
         <div className="flex gap-2">
-          {(canInsertModule) && (
-            <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)} size={isMobile ? "icon" : "default"}>
-              <FolderPlus className="w-4 h-4" />
-              {!isMobile && <span className="ml-2">Nova Pasta</span>}
-            </Button>
-          )}
-          {(canUploadModule) && (
+          {!isTrashView && !isRecentView && (
             <>
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              <Button onClick={() => fileInputRef.current?.click()} size={isMobile ? "icon" : "default"}>
-                <Upload className="w-4 h-4" />
-                {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
-              </Button>
+              {(canInsertModule) && (
+                <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)} size={isMobile ? "icon" : "default"}>
+                  <FolderPlus className="w-4 h-4" />
+                  {!isMobile && <span className="ml-2">Nova Pasta</span>}
+                </Button>
+              )}
+              {(canUploadModule) && (
+                <>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <Button onClick={() => fileInputRef.current?.click()} size={isMobile ? "icon" : "default"}>
+                    <Upload className="w-4 h-4" />
+                    {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
+                  </Button>
+                </>
+              )}
             </>
+          )}
+          {isTrashView && items.length > 0 && (
+              <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                      <Button variant="destructive" size={isMobile ? "icon" : "default"}>
+                          <Trash2 className="w-4 h-4" />
+                          {!isMobile && <span className="ml-2">Esvaziar Lixeira</span>}
+                      </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                      <AlertDialogHeader>
+                          <AlertDialogTitle>Esvaziar Lixeira?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                              Esta ação excluirá permanentemente todos os {items.length} itens na lixeira. Esta ação é irreversível.
+                          </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => items.forEach(item => deleteItem(item.id, true))}>
+                              Sim, Excluir Todos
+                          </AlertDialogAction>
+                      </AlertDialogFooter>
+                  </AlertDialogContent>
+              </AlertDialog>
           )}
         </div>
       </div>
 
       {isMobile ? (
         <div className="flex-1">
-          {renderContent()}
+          <Card className="h-full border-0 shadow-none rounded-none">
+            <CardHeader>
+                {renderBreadcrumb()}
+            </CardHeader>
+            <CardContent>
+                {renderMainContent()}
+            </CardContent>
+          </Card>
         </div>
       ) : (
         <ResizablePanelGroup direction="horizontal" className="rounded-lg border flex-1">
@@ -374,7 +496,18 @@ export default function Documentation() {
           </ResizablePanel>
           <ResizableHandle withHandle />
           <ResizablePanel defaultSize={75}>
-            {renderContent()}
+            <Card className="h-full border-0 shadow-none rounded-none">
+              <CardHeader>
+                {renderBreadcrumb()}
+                <CardDescription>
+                    {isTrashView && "Itens excluídos são mantidos por 30 dias antes da exclusão permanente."}
+                    {isRecentView && "Seus 10 itens mais recentemente acessados."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {renderMainContent()}
+              </CardContent>
+            </Card>
           </ResizablePanel>
         </ResizablePanelGroup>
       )}
@@ -382,7 +515,7 @@ export default function Documentation() {
       <CreateFolderModal
         open={isCreateFolderModalOpen}
         onClose={() => setCreateFolderModalOpen(false)}
-        parentId={currentFolderId}
+        parentId={currentFolderId && !isRecentView && !isTrashView ? currentFolderId : null}
       />
       <ManageAccessModal
         item={selectedItem}
@@ -395,7 +528,6 @@ export default function Documentation() {
         onClose={() => setIsMoveItemModalOpen(false)}
       />
       
-      {/* NOVO MODAL */}
       <ShareLinkModal
         item={selectedItem}
         open={isShareLinkModalOpen}

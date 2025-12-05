@@ -22,4 +22,12 @@ export interface DocItem {
   // File-specific properties
   fileType?: string; // e.g., 'pdf', 'xlsx', 'docx'
   size?: number; // in bytes
+  
+  // Soft Delete
+  isDeleted?: boolean;
+  deletedAt?: string;
+  
+  // Rastreamento de Acesso
+  lastAccessedBy?: string;
+  lastAccessedAt?: string;
 }

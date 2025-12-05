@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -20,7 +21,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { MoreVertical, Trash2, Edit, Share2, Download, ArrowRight, Link } from "lucide-react";
+import { MoreVertical, Trash2, Edit, Share2, Download, ArrowRight, Link, RotateCcw } from "lucide-react";
 import { FileIcon } from "./FileIcon";
 import { DocItem } from "@/types/documentation";
 import { useDocumentation } from "@/contexts/DocumentationContext";
@@ -41,7 +42,8 @@ interface DocumentationItemRowProps {
   handleOpenAccessModal: (item: DocItem) => void;
   handleDownload: (item: DocItem) => void;
   onOpenMoveModal: (item: DocItem) => void; 
-  onOpenShareLinkModal: (item: DocItem) => void; // NOVO
+  onOpenShareLinkModal: (item: DocItem) => void;
+  isTrashView: boolean; // NOVO
 }
 
 export function DocumentationItemRow({
@@ -56,10 +58,11 @@ export function DocumentationItemRow({
   handleOpenAccessModal,
   handleDownload,
   onOpenMoveModal,
-  onOpenShareLinkModal, // NOVO
+  onOpenShareLinkModal,
+  isTrashView,
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
-  const { deleteItem, canUserPerformAction, moveItem, getItem } = useDocumentation();
+  const { deleteItem, canUserPerformAction, moveItem, getItem, restoreItem } = useDocumentation();
   const [isDragOver, setIsDragOver] = useState(false);
 
   // Permissões baseadas no ACL do item OU permissão de módulo (se não houver ACL)
@@ -73,13 +76,16 @@ export function DocumentationItemRow({
   
   // Permissão para Compartilhar Link: Proprietário ou CEO (que tem FULL)
   const canShareLink = user?.id === item.ownerId || user?.position === 'CEO';
+  
+  // Permissão para exclusão permanente (apenas CEO ou se o item já estiver na lixeira)
+  const canDeletePermanently = user?.position === 'CEO' || isTrashView;
 
   // --- Drag and Drop Handlers ---
 
   const handleDragStart = (e: React.DragEvent<HTMLTableRowElement>) => {
-    if (!canMoveItem) {
+    if (!canMoveItem || isTrashView) { // Não permite arrastar da lixeira
         e.preventDefault();
-        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${item.name}".` });
+        if (!isTrashView) sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${item.name}".` });
         return;
     }
     e.dataTransfer.setData("itemId", item.id);
@@ -87,7 +93,7 @@ export function DocumentationItemRow({
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLTableRowElement>) => {
-    if (item.type === 'folder') {
+    if (item.type === 'folder' && !isTrashView) {
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
         setIsDragOver(true);
@@ -143,18 +149,27 @@ export function DocumentationItemRow({
     setIsRenaming(item);
     setNewName(item.name);
   };
+  
+  const handleMoveToTrash = () => {
+      deleteItem(item.id, false); // Soft delete
+  };
+  
+  const handleDeletePermanently = () => {
+      deleteItem(item.id, true); // Hard delete
+  };
 
   return (
     <TableRow
       key={item.id}
-      draggable={canMoveItem}
+      draggable={canMoveItem && !isTrashView}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
         "group transition-colors",
-        item.type === 'folder' && isDragOver && "bg-primary/10 border-primary border-2"
+        item.type === 'folder' && isDragOver && "bg-primary/10 border-primary border-2",
+        isTrashView && "opacity-70"
       )}
     >
       <TableCell className="font-medium">
@@ -170,7 +185,7 @@ export function DocumentationItemRow({
                 className="h-8 w-40"
               />
             </form>
-          ) : item.type === 'folder' ? (
+          ) : item.type === 'folder' && !isTrashView ? (
             <RouterLink to={`/documentation?folderId=${item.id}`} className="hover:underline">
               {item.name}
             </RouterLink>
@@ -181,75 +196,137 @@ export function DocumentationItemRow({
           )}
         </div>
       </TableCell>
-      <TableCell className="hidden sm:table-cell">{findOwnerName(item.lastModifiedBy)}</TableCell>
-      <TableCell className="hidden lg:table-cell">{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
+      <TableCell className="hidden sm:table-cell">{isTrashView ? findOwnerName(item.ownerId) : findOwnerName(item.lastModifiedBy)}</TableCell>
+      <TableCell className="hidden lg:table-cell">{isTrashView ? format(new Date(item.deletedAt!), "dd/MM/yyyy HH:mm") : format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
       <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
       <TableCell>
-        {(canEditItem || canDeleteItem || canShareItem || canDownloadItem || canShareLink) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreVertical className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {canDownloadItem && (
-                  <DropdownMenuItem onClick={() => handleDownload(item)}>
-                      <Download className="w-4 h-4 mr-2" /> Baixar
-                  </DropdownMenuItem>
-              )}
-              {canMoveItem && (
-                  <DropdownMenuItem onClick={() => onOpenMoveModal(item)}>
-                      <ArrowRight className="w-4 h-4 mr-2" /> Mover
-                  </DropdownMenuItem>
-              )}
-              
-              {/* NOVO: Compartilhar Link (Visível se for Proprietário ou CEO) */}
-              {canShareLink && (
-                  <DropdownMenuItem onClick={() => onOpenShareLinkModal(item)}>
-                      <Link className="w-4 h-4 mr-2" /> Compartilhar Link
-                  </DropdownMenuItem>
-              )}
-              
-              {canShareItem && (
-                  <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
-                      <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
-                  </DropdownMenuItem>
-              )}
-              {canEditItem && (
-                  <DropdownMenuItem onClick={handleStartRename}>
-                      <Edit className="w-4 h-4 mr-2" /> Renomear
-                  </DropdownMenuItem>
-              )}
-              {canDeleteItem && (
-                  <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                          <DropdownMenuItem 
-                              onSelect={(e) => e.preventDefault()}
-                              className="text-destructive focus:bg-destructive/10"
-                          >
-                              <Trash2 className="w-4 h-4 mr-2" /> Excluir
-                          </DropdownMenuItem>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                          <AlertDialogHeader>
-                              <AlertDialogTitle>Tem certeza que deseja excluir?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                  Esta ação é irreversível. O item "{item.name}" e todo o seu conteúdo (se for uma pasta) serão permanentemente removidos.
-                              </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => deleteItem(item.id)}>
-                                  Sim, Excluir
-                              </AlertDialogAction>
-                          </AlertDialogFooter>
-                      </AlertDialogContent>
-                  </AlertDialog>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <MoreVertical className="w-4 h-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            
+            {isTrashView ? (
+                // Opções na Lixeira
+                <>
+                    <DropdownMenuItem onClick={() => restoreItem(item.id)}>
+                        <RotateCcw className="w-4 h-4 mr-2" /> Restaurar
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <DropdownMenuItem 
+                                onSelect={(e) => e.preventDefault()}
+                                className="text-destructive focus:bg-destructive/10"
+                            >
+                                <Trash2 className="w-4 h-4 mr-2" /> Excluir Definitivamente
+                            </DropdownMenuItem>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir Definitivamente?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta ação é irreversível. O item "{item.name}" será permanentemente removido do sistema.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDeletePermanently}>
+                                    Sim, Excluir
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </>
+            ) : (
+                // Opções na Navegação Normal
+                <>
+                    {canDownloadItem && (
+                        <DropdownMenuItem onClick={() => handleDownload(item)}>
+                            <Download className="w-4 h-4 mr-2" /> Baixar
+                        </DropdownMenuItem>
+                    )}
+                    {canMoveItem && (
+                        <DropdownMenuItem onClick={() => onOpenMoveModal(item)}>
+                            <ArrowRight className="w-4 h-4 mr-2" /> Mover
+                        </DropdownMenuItem>
+                    )}
+                    {canShareLink && (
+                        <DropdownMenuItem onClick={() => onOpenShareLinkModal(item)}>
+                            <Link className="w-4 h-4 mr-2" /> Compartilhar Link
+                        </DropdownMenuItem>
+                    )}
+                    {canShareItem && (
+                        <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
+                            <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
+                        </DropdownMenuItem>
+                    )}
+                    {canEditItem && (
+                        <DropdownMenuItem onClick={handleStartRename}>
+                            <Edit className="w-4 h-4 mr-2" /> Renomear
+                        </DropdownMenuItem>
+                    )}
+                    
+                    {canDeleteItem && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem 
+                                        onSelect={(e) => e.preventDefault()}
+                                        className="text-destructive focus:bg-destructive/10"
+                                    >
+                                        <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                                    </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Opções de Exclusão</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Selecione como deseja excluir o item "{item.name}".
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter className="flex flex-col sm:flex-row sm:justify-between gap-2">
+                                        <AlertDialogCancel className="w-full sm:w-auto">Cancelar</AlertDialogCancel>
+                                        <div className="flex gap-2 w-full sm:w-auto">
+                                            <Button variant="outline" onClick={handleMoveToTrash} className="flex-1">
+                                                Mover para Lixeira
+                                            </Button>
+                                            {canDeletePermanently && (
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <Button variant="destructive" className="flex-1">
+                                                            Excluir Definitivamente
+                                                        </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>Excluir Definitivamente?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                Esta ação é irreversível e não passará pela lixeira.
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Voltar</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={handleDeletePermanently}>
+                                                                Confirmar Exclusão
+                                                            </AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            )}
+                                        </div>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </>
+                    )}
+                </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </TableCell>
     </TableRow>
   );
