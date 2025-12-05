@@ -55,7 +55,7 @@ export function DocumentationItemRow({
   handleDownload,
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
-  const { deleteItem, canUserPerformAction, moveItem } = useDocumentation();
+  const { deleteItem, canUserPerformAction, moveItem, getItem } = useDocumentation();
   const [isDragOver, setIsDragOver] = useState(false);
 
   // Permissões baseadas no ACL do item OU permissão de módulo (se não houver ACL)
@@ -64,7 +64,7 @@ export function DocumentationItemRow({
   const canDownloadItem = item.type === 'file' && canUserPerformAction(item, 'DOWNLOAD');
   const canShareItem = user?.id === item.ownerId;
   
-  // Permissão para mover (requer EDIT na origem e INSERT no destino)
+  // Permissão para mover (requer EDIT na origem)
   const canMoveItem = canUserPerformAction(item, 'EDIT');
 
   // --- Drag and Drop Handlers ---
@@ -72,6 +72,7 @@ export function DocumentationItemRow({
   const handleDragStart = (e: React.DragEvent<HTMLTableRowElement>) => {
     if (!canMoveItem) {
         e.preventDefault();
+        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${item.name}".` });
         return;
     }
     e.dataTransfer.setData("itemId", item.id);
@@ -99,30 +100,32 @@ export function DocumentationItemRow({
 
     if (!draggedItemId || draggedItemId === targetFolderId) return;
 
-    const draggedItem = moveItem(draggedItemId, targetFolderId);
+    const draggedItem = getItem(draggedItemId);
+    if (!draggedItem) return;
+
+    // 1. Verificar se o destino é uma pasta
+    if (item.type !== 'folder') {
+        sonnerToast.error("Erro", { description: "Você só pode soltar itens em pastas." });
+        return;
+    }
     
-    if (draggedItem) {
-        // Verifica se o usuário tem permissão de INSERT na pasta de destino
-        if (!canUserPerformAction(item, 'INSERT')) {
-            sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para inserir itens na pasta "${item.name}".` });
-            return;
-        }
-        
-        // Verifica se o item arrastado pode ser movido (EDIT na origem)
-        if (!canMoveItem) {
-            sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${draggedItem.name}".` });
-            return;
-        }
-        
-        // Se for uma pasta, não pode ser movida para dentro de si mesma ou de seus filhos
-        if (draggedItem.type === 'folder' && draggedItem.id === targetFolderId) {
-            sonnerToast.error("Erro", { description: "Não é possível mover uma pasta para dentro de si mesma." });
-            return;
-        }
-        
-        // Executa a movimentação
-        moveItem(draggedItemId, targetFolderId);
-        sonnerToast.success(`Item movido para "${item.name}" com sucesso.`);
+    // 2. Verificar permissão de INSERT na pasta de destino
+    if (!canUserPerformAction(item, 'INSERT')) {
+        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para inserir itens na pasta "${item.name}".` });
+        return;
+    }
+    
+    // 3. Verificar se a pasta não está sendo movida para dentro de si mesma ou de seus filhos (lógica já está no contexto, mas é bom ter uma verificação rápida)
+    if (draggedItem.type === 'folder' && draggedItem.id === targetFolderId) {
+        sonnerToast.error("Erro", { description: "Não é possível mover uma pasta para dentro de si mesma." });
+        return;
+    }
+    
+    // 4. Executa a movimentação (a função moveItem no contexto já faz as verificações de ciclo e nome duplicado)
+    const movedItem = moveItem(draggedItemId, targetFolderId);
+    
+    if (movedItem) {
+        sonnerToast.success(`Item "${movedItem.name}" movido para "${item.name}" com sucesso.`);
     }
   };
 

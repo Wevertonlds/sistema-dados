@@ -50,7 +50,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -103,6 +103,7 @@ export default function Documentation() {
         // Se for substituição, excluímos o antigo e fazemos o upload do novo
         sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
         // A função deleteItem já retorna uma Promise, então podemos aguardar
+        // @ts-ignore - deleteItem retorna Promise<void>
         await deleteItem(existingItem.id); 
     }
     
@@ -168,25 +169,35 @@ export default function Documentation() {
     const draggedItemId = e.dataTransfer.getData("itemId");
     if (!draggedItemId) return;
 
-    const draggedItem = moveItem(draggedItemId, currentFolderId);
+    const draggedItem = getItem(draggedItemId);
+    if (!draggedItem) return;
     
-    if (draggedItem) {
-        // Verifica se o usuário tem permissão de INSERT na pasta de destino (pasta atual)
-        const currentFolder = currentFolderId ? items.find(i => i.id === currentFolderId) : null;
-        
-        // Se a pasta atual não for a raiz, verificamos a permissão de INSERT nela
-        if (currentFolder && !canUserPerformAction(currentFolder, 'INSERT')) {
+    // 1. Verificar permissão de EDIT na origem
+    if (!canUserPerformAction(draggedItem, 'EDIT')) {
+        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${draggedItem.name}".` });
+        return;
+    }
+
+    // 2. Verificar permissão de INSERT na pasta de destino (pasta atual)
+    const currentFolder = currentFolderId ? getItem(currentFolderId) : null;
+    
+    if (currentFolder) {
+        if (!canUserPerformAction(currentFolder, 'INSERT')) {
             sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para inserir itens na pasta "${currentFolder.name}".` });
             return;
         }
-        
+    } else if (currentFolderId === null && !canInsertModule) {
         // Se for a raiz (currentFolderId === null), a permissão é verificada pelo módulo geral (canInsertModule)
-        if (currentFolderId === null && !canInsertModule) {
-            sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para inserir itens na raiz da documentação." });
-            return;
-        }
-        
-        sonnerToast.success(`Item movido para a pasta atual com sucesso.`);
+        sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para inserir itens na raiz da documentação." });
+        return;
+    }
+    
+    // 3. Executa a movimentação
+    const movedItem = moveItem(draggedItemId, currentFolderId);
+    
+    if (movedItem) {
+        const targetName = currentFolder?.name || "a raiz";
+        sonnerToast.success(`Item "${movedItem.name}" movido para ${targetName} com sucesso.`);
     }
   };
 
