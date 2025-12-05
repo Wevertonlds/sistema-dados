@@ -79,15 +79,15 @@ export function Sidebar() {
               Dashboard
             </NavLink>
             
-            {/* Módulos de Conteúdo */}
-            {canAccessDocumentation && (
+            {/* Módulos de Conteúdo (Visíveis apenas se não for CEO E tiver permissão) */}
+            {!isCEO && canAccessDocumentation && (
               <NavLink to="/documentation" icon={Folder}>
                 Documentação
               </NavLink>
             )}
             
-            {/* Módulo de RH */}
-            {canAccessHR && (
+            {/* Módulo de RH (Visível apenas se não for CEO E tiver permissão) */}
+            {!isCEO && canAccessHR && (
               <NavLink to="/hr" icon={Briefcase}>
                 Recursos Humanos
               </NavLink>

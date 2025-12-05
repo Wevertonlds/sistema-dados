@@ -97,11 +97,11 @@ export function ProtectedLayout() {
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 
-                {/* Módulos de Conteúdo */}
-                {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
+                {/* Módulos de Conteúdo (Visíveis apenas se não for CEO E tiver permissão) */}
+                {!isCEO && canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 
-                {/* Módulo de RH */}
-                {canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
+                {/* Módulo de RH (Visível apenas se não for CEO E tiver permissão) */}
+                {!isCEO && canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 
                 {/* Módulos de Gerenciamento (Visíveis para CEO/DIRETOR) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
