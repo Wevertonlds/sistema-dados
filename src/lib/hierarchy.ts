@@ -37,6 +37,7 @@ export const MODULES: Record<ModuleKey, Module> = {
 export interface HierarchyLevel {
   level: number;
   position: Position;
+  department: string; // NOVO CAMPO
   canApproveUpToLevel: number;
   defaultPermissions: {
     module: ModuleKey;
@@ -48,7 +49,8 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
   {
     level: 1,
     position: "CEO",
-    canApproveUpToLevel: 8,
+    department: "Diretoria",
+    canApproveUpToLevel: 10,
     defaultPermissions: [
       { module: "hr", level: "FULL" },
       { module: "documentation", level: "FULL" },
@@ -58,45 +60,64 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
   {
     level: 2,
     position: "DIRETOR",
-    canApproveUpToLevel: 7,
-    defaultPermissions: [
-      { module: "hr", level: "EDIT" },
-    ],
+    department: "Diretoria",
+    canApproveUpToLevel: 9,
+    defaultPermissions: [{ module: "hr", level: "EDIT" }],
   },
   {
     level: 3,
-    position: "GERENTE",
-    canApproveUpToLevel: 6,
+    position: "GERENTE_FARMACIA",
+    department: "Operações de Loja",
+    canApproveUpToLevel: 8,
     defaultPermissions: [],
   },
   {
     level: 4,
-    position: "SUB_GERENTE",
-    canApproveUpToLevel: 5,
+    position: "FARMACEUTICO_RT",
+    department: "Farmacêutico",
+    canApproveUpToLevel: 7,
     defaultPermissions: [],
   },
   {
     level: 5,
-    position: "INSPETOR",
-    canApproveUpToLevel: 4,
+    position: "FARMACEUTICO",
+    department: "Farmacêutico",
+    canApproveUpToLevel: 6,
     defaultPermissions: [],
   },
   {
     level: 6,
     position: "VENDEDOR",
-    canApproveUpToLevel: 3,
+    department: "Vendas",
+    canApproveUpToLevel: 5,
     defaultPermissions: [],
   },
   {
     level: 7,
-    position: "ENTREGADOR",
-    canApproveUpToLevel: 2,
+    position: "OPERADOR_CAIXA",
+    department: "Operações de Loja",
+    canApproveUpToLevel: 4,
     defaultPermissions: [],
   },
   {
     level: 8,
-    position: "ANALISTA",
+    position: "ENTREGADOR",
+    department: "Logística",
+    canApproveUpToLevel: 3,
+    defaultPermissions: [],
+  },
+  {
+    level: 9,
+    position: "ANALISTA_RH",
+    department: "Recursos Humanos",
     canApproveUpToLevel: 2,
+    defaultPermissions: [],
+  },
+  {
+    level: 10,
+    position: "AUXILIAR_LIMPEZA",
+    department: "Serviços Gerais",
+    canApproveUpToLevel: 1,
     defaultPermissions: [],
   },
 ];
@@ -107,6 +128,7 @@ export function getHierarchyByPosition(position: Position): HierarchyLevel {
   return HIERARCHY_LEVELS.find(h => h.position === position) || {
     level: 99,
     position: position,
+    department: "Indefinido",
     canApproveUpToLevel: 0,
     defaultPermissions: [],
   };

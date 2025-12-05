@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
-import { POSITIONS } from "@/lib/hierarchy";
+import { POSITIONS, getHierarchyByPosition } from "@/lib/hierarchy";
 import { Position } from "@/types/auth";
 import { ScrollArea } from "./ui/scroll-area";
 
@@ -18,10 +18,15 @@ const employeeSchema = z.object({
   fullName: z.string().min(3, "Nome completo é obrigatório."),
   email: z.string().email("Email inválido."),
   password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres."),
+  confirmPassword: z.string().min(6, "A confirmação de senha é obrigatória."),
   position: z.enum(POSITIONS as [Position, ...Position[]], {
     required_error: "O cargo é obrigatório.",
   }),
+  department: z.string().min(1, "Departamento é obrigatório."),
   storeIds: z.array(z.string()).min(1, "Selecione pelo menos uma loja."),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "As senhas não coincidem.",
+  path: ["confirmPassword"],
 });
 
 type EmployeeFormValues = z.infer<typeof employeeSchema>;
@@ -40,10 +45,21 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
       fullName: "",
       email: "",
       password: "",
+      confirmPassword: "",
       position: "VENDEDOR",
+      department: getHierarchyByPosition("VENDEDOR").department,
       storeIds: [],
     },
   });
+
+  const selectedPosition = form.watch('position');
+
+  useEffect(() => {
+    if (selectedPosition) {
+      const hierarchy = getHierarchyByPosition(selectedPosition);
+      form.setValue('department', hierarchy.department);
+    }
+  }, [selectedPosition, form]);
 
   useEffect(() => {
     if (!open) {
@@ -53,33 +69,13 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
 
   const onSubmit = async (data: EmployeeFormValues) => {
     try {
-      // O AuthContext.createEmployee não aceita 'password' diretamente, 
-      // mas o AuthContext.createNewAdmission sim.
-      // Como o objetivo é criar um perfil completo, vamos usar a lógica de criação de usuário com senha.
-      // No entanto, o `createEmployee` atual no AuthContext não lida com a senha.
-      // Vou assumir que o `createEmployee` deve ser atualizado para aceitar a senha, mas por enquanto, 
-      // vou usar a função `register` que já existe no AuthContext e lida com a senha.
-      // Se o objetivo é criar um colaborador que já está ativo, o `register` é mais adequado.
-      
-      // Vou usar a função `register` que simula a criação de um usuário ativo com senha.
+      const { confirmPassword, ...employeeData } = data;
       await createEmployee({
-        fullName: data.fullName,
-        email: data.email,
-        position: data.position,
-        storeIds: data.storeIds,
-        // Adicionei campos vazios para satisfazer o tipo Omit<User, ...>
-        cpf: "", rg: "", birthDate: "", nationality: "", maritalStatus: "", phone: "", department: "", hireDate: "", salary: 0, workload: "",
-        password: data.password, // Passando a senha
+        ...employeeData,
+        cpf: "", rg: "", birthDate: "", nationality: "", maritalStatus: "", phone: "", hireDate: "", salary: 0, workload: "",
       });
-      
-      // Nota: O AuthContext.createEmployee precisa ser ajustado para lidar com a senha.
-      // Como o `createEmployee` atual não aceita senha, vou simular a criação de um usuário ativo.
-      // Para manter a funcionalidade de senha, vou usar o `register` que já existe e lida com a senha.
-      // No entanto, o `register` é para auto-cadastro. Vou manter o `createEmployee` e farei a alteração no AuthContext.
-      
       onClose();
     } catch (error) {
-      // O erro já é tratado pelo toast dentro do AuthContext
       console.error(error);
     }
   };
@@ -88,60 +84,77 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-xs sm:max-w-lg h-[90vh] flex flex-col">
+      <DialogContent className="sm:max-w-2xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Criar Novo Colaborador</DialogTitle>
           <DialogDescription>
-            Preencha os dados básicos para criar um novo perfil de acesso.
+            Preencha os dados para criar um novo perfil de acesso.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
             <ScrollArea className="flex-1 pr-4">
               <div className="space-y-4 py-4">
-                <FormField control={form.control} name="fullName" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nome Completo</FormLabel>
-                    <FormControl><Input {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="email" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl><Input type="email" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="password" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Senha Inicial</FormLabel>
-                    <FormControl><Input type="password" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="position" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cargo</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o cargo" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {POSITIONS.map(pos => (
-                          <SelectItem key={pos} value={pos}>{pos}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField control={form.control} name="fullName" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel>Nome Completo</FormLabel>
+                      <FormControl><Input {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="email" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl><Input type="email" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <div />
+                  <FormField control={form.control} name="password" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Senha Inicial</FormLabel>
+                      <FormControl><Input type="password" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="confirmPassword" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Confirmar Senha</FormLabel>
+                      <FormControl><Input type="password" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="position" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cargo</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o cargo" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {POSITIONS.map(pos => (
+                            <SelectItem key={pos} value={pos}>{pos.replace(/_/g, ' ')}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="department" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Departamento</FormLabel>
+                      <FormControl><Input {...field} disabled /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
                 <FormField control={form.control} name="storeIds" render={() => (
-                  <FormItem>
-                    <FormLabel>Loja(s) de Atuação</FormLabel>
-                    <div className="space-y-2 pt-2">
+                  <FormItem className="border-t pt-4">
+                    <FormLabel className="text-base font-medium">Loja(s) de Atuação</FormLabel>
+                    <div className="grid grid-cols-2 gap-4 pt-2">
                       {stores.map((store) => (
                         <div key={store.id} className="flex items-center space-x-2">
                           <FormControl>
@@ -155,7 +168,7 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
                               }}
                             />
                           </FormControl>
-                          <Label htmlFor={`store-${store.id}`} className="text-sm font-medium">
+                          <Label className="text-sm font-normal cursor-pointer">
                             {store.name}
                           </Label>
                         </div>

@@ -8,12 +8,14 @@ export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" |
 export type Position = 
   | "CEO"
   | "DIRETOR"
-  | "GERENTE"
-  | "SUB_GERENTE"
-  | "INSPETOR"
+  | "GERENTE_FARMACIA"
+  | "FARMACEUTICO_RT"
+  | "FARMACEUTICO"
   | "VENDEDOR"
+  | "OPERADOR_CAIXA"
   | "ENTREGADOR"
-  | "ANALISTA";
+  | "ANALISTA_RH"
+  | "AUXILIAR_LIMPEZA";
 
 export type ApprovedModules = Partial<Record<ModuleKey, PermissionLevel[]>>;
 
