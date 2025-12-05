@@ -20,13 +20,13 @@ export const PERMISSIONS: Permission[] = [
     key: "manage_users",
     name: "Gerenciar Usuários",
     description: "Permite alterar cargos e status de outros usuários.",
-    levels: ["VIEW", "EDIT", "FULL"],
+    levels: ["VIEW", "EDIT"], // FULL removido
   },
   {
     key: "manage_documents",
     name: "Gerenciar Documentos",
     description: "Permite criar, editar, excluir e gerenciar permissões de arquivos e pastas.",
-    levels: ["VIEW", "INSERT", "UPLOAD", "DOWNLOAD", "EDIT", "DELETE", "FULL"],
+    levels: ["VIEW", "INSERT", "UPLOAD", "DOWNLOAD", "EDIT", "DELETE"], // FULL removido
   },
   {
     key: "view_audit_log",

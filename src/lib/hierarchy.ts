@@ -52,8 +52,8 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     department: "Diretoria",
     canApproveUpToLevel: 10,
     defaultPermissions: [
-      { module: "hr", level: "FULL" },
-      { module: "documentation", level: "FULL" },
+      { module: "hr", level: "FULL" }, // CEO recebe FULL
+      { module: "documentation", level: "FULL" }, // CEO recebe FULL
       { module: "audit_log", level: "VIEW" },
     ],
   },
