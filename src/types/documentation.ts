@@ -17,6 +17,7 @@ export interface DocItem {
   createdAt: string;
   updatedAt: string;
   ownerId: string;
+  lastModifiedBy: string; // NOVO: ID do usuário que modificou por último
   accessControlList?: AccessControl[]; // Lista de usuários e suas permissões
   // File-specific properties
   fileType?: string; // e.g., 'pdf', 'xlsx', 'docx'

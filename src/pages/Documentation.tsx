@@ -271,7 +271,7 @@ export default function Documentation() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead>
-                <TableHead className="hidden sm:table-cell">Proprietário</TableHead>
+                <TableHead className="hidden sm:table-cell">Modificado por</TableHead>
                 <TableHead className="hidden lg:table-cell">Modificado em</TableHead>
                 <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
                 <TableHead className="w-[50px]"></TableHead>

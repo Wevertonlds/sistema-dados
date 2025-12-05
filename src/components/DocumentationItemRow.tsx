@@ -177,7 +177,7 @@ export function DocumentationItemRow({
           )}
         </div>
       </TableCell>
-      <TableCell className="hidden sm:table-cell">{findOwnerName(item.ownerId)}</TableCell>
+      <TableCell className="hidden sm:table-cell">{findOwnerName(item.lastModifiedBy)}</TableCell>
       <TableCell className="hidden lg:table-cell">{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
       <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
       <TableCell>

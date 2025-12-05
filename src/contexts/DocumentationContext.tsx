@@ -30,8 +30,10 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const savedItems = localStorage.getItem(STORAGE_KEY);
+      let initialItems: DocItem[] = [];
+      
       if (savedItems) {
-        setItems(JSON.parse(savedItems));
+        initialItems = JSON.parse(savedItems);
       } else {
         const initialFolder: DocItem = {
           id: "root_folder_1",
@@ -41,11 +43,21 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           ownerId: "ceo-default-user",
+          lastModifiedBy: "ceo-default-user", // Inicializando o novo campo
           accessControlList: undefined, // Alterado para herdar permissão de módulo
         };
-        setItems([initialFolder]);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([initialFolder]));
+        initialItems = [initialFolder];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialItems));
       }
+      
+      // Migração/Garantia do campo lastModifiedBy
+      const migratedItems = initialItems.map(item => ({
+          ...item,
+          lastModifiedBy: item.lastModifiedBy || item.ownerId,
+      })) as DocItem[];
+      
+      setItems(migratedItems);
+      
     } catch (error) {
       console.error("Failed to load documentation items from storage", error);
       setItems([]);
@@ -131,8 +143,10 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     const newFolder: DocItem = {
       id: Math.random().toString(36).substr(2, 9),
       name, type: "folder", parentId,
-      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(), 
+      updatedAt: new Date().toISOString(),
       ownerId: user.id, 
+      lastModifiedBy: user.id, // Atualiza o modificador
       accessControlList: undefined, // Alterado para undefined
     };
     saveItems([...items, newFolder]);
@@ -150,6 +164,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       ownerId: user.id,
+      lastModifiedBy: user.id, // Atualiza o modificador
       fileType: file.fileType,
       size: file.size,
       accessControlList: undefined, // Herda permissão de módulo
@@ -160,8 +175,14 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   };
 
   const renameItem = (itemId: string, newName: string) => {
+    if (!user) return;
     const updatedItems = items.map(item =>
-      item.id === itemId ? { ...item, name: newName, updatedAt: new Date().toISOString() } : item
+      item.id === itemId ? { 
+          ...item, 
+          name: newName, 
+          updatedAt: new Date().toISOString(),
+          lastModifiedBy: user.id, // Atualiza o modificador
+      } : item
     );
     saveItems(updatedItems);
     sonnerToast.success("Item renomeado com sucesso.");
@@ -192,11 +213,17 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   };
 
   const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {
+    if (!user) return;
     // Se o ACL for vazio, definimos como [] para que a herança seja anulada.
     const aclToSave = newAcl.length > 0 ? newAcl : [];
     
     const updatedItems = items.map(item =>
-      item.id === itemId ? { ...item, accessControlList: aclToSave, updatedAt: new Date().toISOString() } : item
+      item.id === itemId ? { 
+          ...item, 
+          accessControlList: aclToSave, 
+          updatedAt: new Date().toISOString(),
+          lastModifiedBy: user.id, // Atualiza o modificador
+      } : item
     );
     saveItems(updatedItems);
 
@@ -214,6 +241,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   };
   
   const moveItem = useCallback((itemId: string, newParentId: string | null): DocItem | null => {
+    if (!user) return null;
     const itemToMove = items.find(i => i.id === itemId);
     const newParent = newParentId ? items.find(i => i.id === newParentId) : null;
 
@@ -255,14 +283,19 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     // 3. Executa a movimentação
     const updatedItems = items.map(item => {
         if (item.id === itemId) {
-            return { ...item, parentId: newParentId, updatedAt: new Date().toISOString() };
+            return { 
+                ...item, 
+                parentId: newParentId, 
+                updatedAt: new Date().toISOString(),
+                lastModifiedBy: user.id, // Atualiza o modificador
+            };
         }
         return item;
     });
 
     saveItems(updatedItems);
     return { ...itemToMove, parentId: newParentId };
-  }, [items, saveItems]);
+  }, [items, saveItems, user]);
 
 
   return (
