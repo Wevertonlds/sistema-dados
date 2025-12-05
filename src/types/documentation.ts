@@ -26,6 +26,7 @@ export interface DocItem {
   // Soft Delete
   isDeleted?: boolean;
   deletedAt?: string;
+  originalParentId?: string | null; // NOVO: Armazena o parentId antes de ir para a lixeira
   
   // Rastreamento de Acesso
   lastAccessedBy?: string;

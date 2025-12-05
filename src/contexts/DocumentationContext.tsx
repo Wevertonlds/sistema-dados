@@ -271,6 +271,12 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
             return;
         }
         
+        const itemToDelete = getItem(itemId);
+        if (!itemToDelete) {
+            resolve();
+            return;
+        }
+        
         if (permanent) {
             // Exclusão definitiva (CEO ou após 30 dias)
             const updatedItems = deleteItemPermanently(itemId, items);
@@ -287,6 +293,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
                         deletedAt: now,
                         updatedAt: now,
                         lastModifiedBy: user.id,
+                        originalParentId: item.parentId, // SALVA O PARENT ID ORIGINAL
                         // Remove parentId para que não apareça na navegação normal
                         parentId: null, 
                     };
@@ -306,23 +313,32 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       const itemToRestore = getItem(itemId);
       if (!itemToRestore) return;
       
-      // Tenta restaurar para a raiz (parentId: null)
+      // Determina o destino: originalParentId ou null (raiz) se o original não existir
+      const targetParentId = itemToRestore.originalParentId || null;
+      
+      // Verifica se a pasta de destino ainda existe e não está na lixeira
+      const targetParent = targetParentId ? getItem(targetParentId) : null;
+      const finalParentId = targetParent && !targetParent.isDeleted ? targetParentId : null;
+      
       const updatedItems = items.map(item => {
           if (item.id === itemId) {
               return {
                   ...item,
                   isDeleted: false,
                   deletedAt: undefined,
+                  originalParentId: undefined, // Limpa o campo de origem
                   updatedAt: new Date().toISOString(),
                   lastModifiedBy: user.id,
-                  parentId: null, // Restaura para a raiz
+                  parentId: finalParentId, // Restaura para a pasta de origem (ou raiz)
               };
           }
           return item;
       });
       
       saveItems(updatedItems);
-      sonnerToast.success(`Item "${itemToRestore.name}" restaurado da Lixeira.`);
+      
+      const destinationName = finalParentId ? (targetParent?.name || 'pasta de origem') : 'a raiz';
+      sonnerToast.success(`Item "${itemToRestore.name}" restaurado para ${destinationName}.`);
   };
 
   const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {
