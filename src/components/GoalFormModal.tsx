@@ -20,9 +20,9 @@ const goalSchema = z.object({
   name: z.string().min(3, "O nome é obrigatório."),
   
   // Campos de entrada
-  grossValue: z.coerce.number().optional(),
+  grossValue: z.coerce.number().min(0, "Deve ser um valor positivo.").optional(),
   netPercentage: z.coerce.number().min(0).max(100).optional(),
-  value: z.coerce.number().positive("O valor deve ser positivo."), // Mantido para CUSTOM/CLIENTES
+  value: z.coerce.number().positive("O valor deve ser positivo."), // Valor final (calculado ou manual)
   
   type: z.enum(["BRUTA", "LIQUIDA", "CLIENTES", "CUSTOM"]),
   timeframe: z.enum(["DAILY", "WEEKLY", "MONTHLY", "CUSTOM"]),
@@ -52,6 +52,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
     resolver: zodResolver(goalSchema),
     defaultValues: goal ? {
         ...goal,
+        // Garante que os campos de cálculo sejam números, mesmo que 0
         grossValue: goal.grossValue || 0,
         netPercentage: goal.netPercentage || 0,
     } : {
@@ -87,12 +88,14 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
 
   const selectedDimension = form.watch('dimension');
   const selectedType = form.watch('type');
-  const grossValue = form.watch('grossValue');
-  const netPercentage = form.watch('netPercentage');
+  
+  // Observa os valores de entrada, garantindo que sejam tratados como números
+  const grossValue = form.watch('grossValue') || 0;
+  const netPercentage = form.watch('netPercentage') || 0;
 
   // Lógica de Cálculo da Meta Líquida
   const netValue = useMemo(() => {
-    if (selectedType === 'LIQUIDA' && grossValue && netPercentage !== undefined) {
+    if (selectedType === 'LIQUIDA') {
       return grossValue * (netPercentage / 100);
     }
     return 0;
@@ -100,7 +103,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
 
   // Atualiza o campo 'value' (o valor que será salvo no Goal)
   useEffect(() => {
-    if (selectedType === 'BRUTA' && grossValue !== undefined) {
+    if (selectedType === 'BRUTA') {
         form.setValue('value', grossValue, { shouldValidate: true });
     } else if (selectedType === 'LIQUIDA') {
         form.setValue('value', netValue, { shouldValidate: true });
@@ -132,8 +135,9 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
         dimension: data.dimension,
         targetId: data.targetId,
         description: data.description,
-        grossValue: data.type === 'LIQUIDA' || data.type === 'BRUTA' ? data.grossValue : undefined,
-        netPercentage: data.type === 'LIQUIDA' ? data.netPercentage : undefined,
+        // Salva os campos de cálculo apenas se forem relevantes
+        grossValue: isFinancialGoal ? grossValue : undefined,
+        netPercentage: isNetGoal ? netPercentage : undefined,
     };
 
     if (goal) {
@@ -213,7 +217,8 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                             <FormLabel>{isNetGoal ? "Meta Líquida Calculada (R$)" : "Valor Final da Meta (R$)"}</FormLabel>
                             <FormControl>
                                 <Input 
-                                    value={isNetGoal ? netValue.toFixed(2) : (grossValue || 0).toFixed(2)} 
+                                    // Usamos toFixed(2) aqui, pois netValue e grossValue são garantidos como números (ou 0)
+                                    value={isNetGoal ? netValue.toFixed(2) : grossValue.toFixed(2)} 
                                     disabled 
                                     className="font-bold bg-muted"
                                 />
