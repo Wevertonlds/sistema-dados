@@ -115,13 +115,13 @@ export function DocumentationItemRow({
         return;
     }
     
-    // 3. Verificar se a pasta não está sendo movida para dentro de si mesma ou de seus filhos (lógica já está no contexto, mas é bom ter uma verificação rápida)
+    // 3. Verificar se a pasta não está sendo movida para dentro de si mesma ou de seus filhos
     if (draggedItem.type === 'folder' && draggedItem.id === targetFolderId) {
         sonnerToast.error("Erro", { description: "Não é possível mover uma pasta para dentro de si mesma." });
         return;
     }
     
-    // 4. Executa a movimentação (a função moveItem no contexto já faz as verificações de ciclo e nome duplicado)
+    // 4. Executa a movimentação
     const movedItem = moveItem(draggedItemId, targetFolderId);
     
     if (movedItem) {
