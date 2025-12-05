@@ -64,10 +64,8 @@ export default function Dashboard() {
   const totalPendingRequests = totalPendingAccess + totalPendingDeletionCEO + totalPendingDeletionConfirm;
   // ------------------------
 
+  // O Dashboard é sempre visível, então filtramos apenas os módulos gerenciáveis
   const modulesToShow = useMemo(() => {
-    if (user.position === 'CEO') {
-      return Object.keys(MODULES) as ModuleKey[];
-    }
     return Object.keys(user.approvedModules || {}) as ModuleKey[];
   }, [user]);
 
@@ -257,10 +255,10 @@ export default function Dashboard() {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">
-                {user.position === 'CEO' ? "Catálogo de Módulos" : "Módulos Ativos"}
+                Módulos Ativos
               </h2>
               <p className="text-muted-foreground">
-                {user.position === 'CEO' ? "Visão geral de todos os módulos do sistema." : "Módulos e permissões que você pode acessar"}
+                Módulos e permissões que você pode acessar
               </p>
             </div>
             <div className="relative w-full md:w-72">
@@ -283,7 +281,7 @@ export default function Dashboard() {
                 {paginatedModules.map((moduleKey) => {
                   const module = MODULES[moduleKey];
                   if (!module) return null;
-                  const permissions = user.position === 'CEO' ? ['FULL'] as PermissionLevel[] : (user.approvedModules[moduleKey] || []);
+                  const permissions = user.approvedModules[moduleKey] || [];
                   
                   return (
                     <Card

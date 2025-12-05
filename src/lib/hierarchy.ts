@@ -1,7 +1,7 @@
 import { PermissionLevel } from "./permissions";
 import { Position } from "@/types/auth";
 
-export type ModuleKey = "dashboard" | "hr" | "documentation" | "audit_log";
+export type ModuleKey = "hr" | "documentation" | "audit_log";
 
 export interface Module {
   key: ModuleKey;
@@ -14,12 +14,6 @@ export interface Module {
 }
 
 export const MODULES: Record<ModuleKey, Module> = {
-  dashboard: {
-    key: "dashboard",
-    name: "Dashboard Principal",
-    description: "Acesso à visão geral do sistema.",
-    permissions: [{ key: "view_reports", defaultLevel: "VIEW" }],
-  },
   hr: {
     key: "hr",
     name: "Recursos Humanos", // Renomeado
@@ -56,7 +50,6 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "CEO",
     canApproveUpToLevel: 8,
     defaultPermissions: [
-      { module: "dashboard", level: "FULL" },
       { module: "hr", level: "FULL" },
       { module: "documentation", level: "FULL" },
       { module: "audit_log", level: "VIEW" },
@@ -67,7 +60,6 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "DIRETOR",
     canApproveUpToLevel: 7,
     defaultPermissions: [
-      { module: "dashboard", level: "FULL" },
       { module: "hr", level: "EDIT" },
     ],
   },
@@ -75,49 +67,37 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     level: 3,
     position: "GERENTE",
     canApproveUpToLevel: 6,
-    defaultPermissions: [
-      { module: "dashboard", level: "VIEW" },
-    ],
+    defaultPermissions: [],
   },
   {
     level: 4,
     position: "SUB_GERENTE",
     canApproveUpToLevel: 5,
-    defaultPermissions: [
-      { module: "dashboard", level: "VIEW" },
-    ],
+    defaultPermissions: [],
   },
   {
     level: 5,
     position: "INSPETOR",
     canApproveUpToLevel: 4,
-    defaultPermissions: [
-      { module: "dashboard", level: "VIEW" },
-    ],
+    defaultPermissions: [],
   },
   {
     level: 6,
     position: "VENDEDOR",
     canApproveUpToLevel: 3,
-    defaultPermissions: [
-      { module: "dashboard", level: "VIEW" },
-    ],
+    defaultPermissions: [],
   },
   {
     level: 7,
     position: "ENTREGADOR",
     canApproveUpToLevel: 2,
-    defaultPermissions: [
-      { module: "dashboard", level: "VIEW" },
-    ],
+    defaultPermissions: [],
   },
   {
     level: 8,
     position: "ANALISTA",
     canApproveUpToLevel: 2,
-    defaultPermissions: [
-      { module: "dashboard", level: "VIEW" },
-    ],
+    defaultPermissions: [],
   },
 ];
 

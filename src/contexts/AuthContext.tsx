@@ -165,6 +165,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             userChanged = true;
         }
         
+        // REMOVENDO O DASHBOARD DE TODOS OS USUÁRIOS
+        if (u.approvedModules.dashboard) {
+            delete u.approvedModules.dashboard;
+            userChanged = true;
+        }
+        
         if (u.canUseChat === undefined) {
           u.canUseChat = true;
           userChanged = true;

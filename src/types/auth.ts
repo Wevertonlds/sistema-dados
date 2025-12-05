@@ -2,7 +2,7 @@ import { Store } from "@/lib/stores";
 import { PermissionLevel, Permission } from "@/lib/permissions";
 import { ModuleKey, Module } from "@/lib/hierarchy";
 
-export type ModuleKey = "dashboard" | "hr" | "documentation" | "audit_log";
+export type ModuleKey = "hr" | "documentation" | "audit_log";
 export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
 
 export type Position = 
