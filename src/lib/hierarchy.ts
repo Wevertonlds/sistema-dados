@@ -1,7 +1,7 @@
 import { PermissionLevel } from "./permissions";
 import { Position } from "@/types/auth";
 
-export type ModuleKey = "hr" | "documentation";
+export type ModuleKey = "hr" | "documentation" | "goals";
 
 export interface Module {
   key: ModuleKey;
@@ -26,6 +26,12 @@ export const MODULES: Record<ModuleKey, Module> = {
     description: "Gerenciamento de arquivos e pastas com controle de permissões.",
     permissions: [{ key: "manage_documents", defaultLevel: "VIEW" }],
   },
+  goals: { // NOVO MÓDULO
+    key: "goals",
+    name: "Metas e Objetivos",
+    description: "Definição e acompanhamento de metas por cargo, loja e departamento.",
+    permissions: [{ key: "manage_goals", defaultLevel: "VIEW" }],
+  },
 };
 
 export interface HierarchyLevel {
@@ -48,6 +54,7 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     defaultPermissions: [
       { module: "hr", level: "FULL" }, // CEO recebe FULL
       { module: "documentation", level: "FULL" }, // CEO recebe FULL
+      { module: "goals", level: "FULL" }, // CEO recebe FULL em Metas
     ],
   },
   {
@@ -55,7 +62,10 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "DIRETOR",
     department: "Diretoria",
     canApproveUpToLevel: 9,
-    defaultPermissions: [{ module: "hr", level: "EDIT" }],
+    defaultPermissions: [
+      { module: "hr", level: "EDIT" },
+      { module: "goals", level: "EDIT" }, // DIRETOR recebe EDIT em Metas
+    ],
   },
   {
     level: 3,
