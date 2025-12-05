@@ -4,10 +4,28 @@ import { useDocumentation } from "@/contexts/DocumentationContext";
 import { DocItem } from "@/types/documentation";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Search, Clock, Trash2 } from "lucide-react";
+import { ChevronRight, Search, Clock, Trash2, MoreVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { FileIcon } from "./FileIcon";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast as sonnerToast } from "sonner";
 
 interface NodeProps {
   item: DocItem;
@@ -22,6 +40,7 @@ interface NodeProps {
 }
 
 function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect, onFolderClick, selectedFolderId }: NodeProps) {
+  const { canUserPerformAction, deleteItem } = useDocumentation();
   const isFolder = item.type === 'folder';
   const children = isFolder ? (childrenMap.get(item.id) || []) : [];
   const isOpen = openFolders.has(item.id);
@@ -30,6 +49,8 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
   const isActive = onFolderClick 
     ? selectedFolderId === item.id 
     : currentFolderId === item.id;
+    
+  const canDeleteItem = isFolder && canUserPerformAction(item, 'DELETE');
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -58,14 +79,18 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
       }
     }
   };
+  
+  const handleMoveToTrash = () => {
+      deleteItem(item.id, false); // Soft delete
+  };
 
   return (
-    <div>
+    <div className="relative">
       <Link
         to={linkTo}
         onClick={handleLinkClick}
         className={cn(
-          "flex items-center rounded-md pr-2 group",
+          "flex items-center rounded-md pr-2 group transition-colors",
           isActive && isFolder && "bg-accent text-accent-foreground",
           onFolderClick && isFolder && "cursor-pointer hover:bg-muted" // Estilo de seleção se estiver no modo modal
         )}
@@ -78,14 +103,56 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
         )}
         <div
           className={cn(
-            "flex flex-1 items-center gap-2 py-2 text-sm font-medium group-hover:underline",
+            "flex flex-1 items-center gap-2 py-2 text-sm font-medium group-hover:underline min-w-0",
             isFolder && children.length === 0 && "ml-8",
             !isFolder && "ml-8"
           )}
         >
-          <FileIcon item={item} className="h-4 w-4" />
-          {item.name}
+          <FileIcon item={item} className="h-4 w-4 shrink-0" />
+          <span className="truncate">{item.name}</span>
         </div>
+        
+        {/* Menu de Ações (Três Pontos) */}
+        {isFolder && !onFolderClick && canDeleteItem && (
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                        onClick={(e) => e.preventDefault()} // Previne a navegação ao abrir o menu
+                    >
+                        <MoreVertical className="w-4 h-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <DropdownMenuItem 
+                                onSelect={(e) => e.preventDefault()}
+                                className="text-destructive focus:bg-destructive/10"
+                            >
+                                <Trash2 className="w-4 h-4 mr-2" /> Excluir Pasta
+                            </DropdownMenuItem>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Mover para Lixeira?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    A pasta "{item.name}" e todo o seu conteúdo serão movidos para a lixeira.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleMoveToTrash}>
+                                    Sim, Mover para Lixeira
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        )}
       </Link>
       {isFolder && isOpen && children.map(child => (
         <Node
@@ -109,14 +176,17 @@ interface FolderTreeProps {
   onFolderSelect?: () => void; // Usado para fechar o sheet (mobile)
   onFolderClick?: (folderId: string | null) => void; // NOVO: Usado para selecionar o ID da pasta
   selectedFolderId?: string | null; // NOVO: ID da pasta selecionada no modal
+  isTrashDropTarget?: boolean; // NOVO: Indica se a lixeira está sendo arrastada
+  onTrashDrop?: (itemId: string) => void; // NOVO: Handler para soltar na lixeira
 }
 
-export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: FolderTreeProps) {
-  const { items } = useDocumentation();
+export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId, isTrashDropTarget, onTrashDrop }: FolderTreeProps) {
+  const { items, canUserPerformAction } = useDocumentation();
   const [searchParams] = useSearchParams();
   const currentFolderId = searchParams.get("folderId") || null;
   const [openFolders, setOpenFolders] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState("");
+  const [isTrashDragOver, setIsTrashDragOver] = useState(false);
 
   const { rootItems, childrenMap, allVisibleFolderIds } = useMemo(() => {
     const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
@@ -219,6 +289,38 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
   const isRoot = !activeFolderId;
   const isRecent = activeFolderId === 'recent';
   const isTrash = activeFolderId === 'trash';
+  
+  // --- Drag and Drop na Lixeira ---
+  const handleDragOverTrash = (e: React.DragEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setIsTrashDragOver(true);
+  };
+
+  const handleDragLeaveTrash = () => {
+    setIsTrashDragOver(false);
+  };
+
+  const handleDropTrash = (e: React.DragEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    setIsTrashDragOver(false);
+
+    const draggedItemId = e.dataTransfer.getData("itemId");
+    if (!draggedItemId) return;
+    
+    const draggedItem = items.find(i => i.id === draggedItemId);
+    if (!draggedItem) return;
+    
+    // Verifica se o usuário pode deletar o item
+    if (!canUserPerformAction(draggedItem, 'DELETE')) {
+        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para excluir o item "${draggedItem.name}".` });
+        return;
+    }
+
+    if (onTrashDrop) {
+        onTrashDrop(draggedItemId);
+    }
+  };
 
   return (
     <div className="p-2 flex flex-col h-full">
@@ -250,9 +352,13 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: 
           <Link
             to="/documentation?folderId=trash"
             onClick={onFolderSelect}
+            onDragOver={handleDragOverTrash}
+            onDragLeave={handleDragLeaveTrash}
+            onDrop={handleDropTrash}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
-              isTrash && "bg-accent text-accent-foreground"
+              isTrash && "bg-accent text-accent-foreground",
+              isTrashDragOver && "bg-destructive/20 border border-destructive"
             )}
           >
             <Trash2 className="h-4 w-4" />

@@ -83,7 +83,8 @@ export function DocumentationItemRow({
   // --- Drag and Drop Handlers ---
 
   const handleDragStart = (e: React.DragEvent<HTMLTableRowElement>) => {
-    if (!canMoveItem || isTrashView) { // Não permite arrastar da lixeira
+    // Permite arrastar se puder mover E não estiver na lixeira
+    if (!canMoveItem || isTrashView) { 
         e.preventDefault();
         if (!isTrashView) sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${item.name}".` });
         return;
@@ -93,6 +94,7 @@ export function DocumentationItemRow({
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLTableRowElement>) => {
+    // Só permite soltar se for uma pasta E não estiver na lixeira
     if (item.type === 'folder' && !isTrashView) {
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
@@ -228,7 +230,7 @@ export function DocumentationItemRow({
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Excluir Definitivamente?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Esta ação é irreversível. O item "{item.name}" será permanentemente removido do sistema.
+                                    Esta ação é irreversível e excluirá permanentemente o item {item.name}.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>

@@ -213,6 +213,13 @@ export default function Documentation() {
     }
   };
   
+  const handleTrashDrop = (itemId: string) => {
+      const item = getItem(itemId);
+      if (item && canUserPerformAction(item, 'DELETE')) {
+          deleteItem(itemId, false); // Soft delete
+      }
+  };
+  
   const renderBreadcrumb = () => {
       if (isRecentView) {
           return <CardTitle className="mt-2 flex items-center gap-2"><Clock className="w-5 h-5" /> Recentes</CardTitle>;
@@ -417,7 +424,7 @@ export default function Documentation() {
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-64 sm:w-72">
                 <div className="h-full pt-10">
-                  <FolderTree onFolderSelect={() => setIsFolderSheetOpen(false)} />
+                  <FolderTree onFolderSelect={() => setIsFolderSheetOpen(false)} onTrashDrop={handleTrashDrop} />
                 </div>
               </SheetContent>
             </Sheet>
@@ -493,7 +500,7 @@ export default function Documentation() {
       ) : (
         <ResizablePanelGroup direction="horizontal" className="rounded-lg border flex-1">
           <ResizablePanel defaultSize={25} minSize={20} className="bg-muted/40">
-            <FolderTree />
+            <FolderTree onTrashDrop={handleTrashDrop} />
           </ResizablePanel>
           <ResizableHandle withHandle />
           <ResizablePanel defaultSize={75}>
