@@ -40,7 +40,7 @@ function getPresenceStatus(userId: string): PresenceStatus {
 // ---------------------------
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const { user, allUsers } = useAuth();
+  const { user, allUsers } = useAuth(); // Chamada useAuth aqui
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeChatSession, setActiveChatSession] = useState<ChatSession | null>(null);
   const [refreshKey, setRefreshKey] = useState(0); // Force refresh for unread count
