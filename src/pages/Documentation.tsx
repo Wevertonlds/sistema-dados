@@ -116,13 +116,13 @@ export default function Documentation() {
     setNewName("");
   };
   
-  const performUpload = (file: File, existingItem?: DocItem) => {
+  const performUpload = async (file: File, existingItem?: DocItem) => {
     const extension = getFileExtension(file.name);
     
     if (existingItem) {
         // Se for substituição, excluímos o antigo e fazemos o upload do novo
-        deleteItem(existingItem.id);
         sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
+        await deleteItem(existingItem.id); // <--- AGUARDA A EXCLUSÃO
     }
     
     uploadFile({

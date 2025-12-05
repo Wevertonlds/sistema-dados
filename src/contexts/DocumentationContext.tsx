@@ -13,7 +13,7 @@ interface DocumentationContextType {
   createFolder: (name: string, parentId: string | null) => void;
   uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void; // NOVO
   renameItem: (itemId: string, newName: string) => void;
-  deleteItem: (itemId: string) => void;
+  deleteItem: (itemId: string) => Promise<void>; // Alterado para retornar Promise<void>
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
   canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean;
 }
@@ -40,7 +40,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           ownerId: "ceo-default-user",
-          accessControlList: undefined, // Alterado para undefined para herdar permissão de módulo
+          accessControlList: undefined, // Alterado para herdar permissão de módulo
         };
         setItems([initialFolder]);
         localStorage.setItem(STORAGE_KEY, JSON.stringify([initialFolder]));
@@ -166,20 +166,28 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     sonnerToast.success("Item renomeado com sucesso.");
   };
 
-  const deleteItem = (itemId: string) => {
-    const itemsToDelete = new Set<string>([itemId]);
-    const queue = [itemId];
-    while (queue.length > 0) {
-      const currentId = queue.shift()!;
-      items.forEach(item => {
-        if (item.parentId === currentId) {
-          itemsToDelete.add(item.id);
-          if (item.type === 'folder') queue.push(item.id);
+  const deleteItem = (itemId: string): Promise<void> => {
+    return new Promise((resolve) => {
+        const itemsToDelete = new Set<string>([itemId]);
+        const queue = [itemId];
+        while (queue.length > 0) {
+          const currentId = queue.shift()!;
+          items.forEach(item => {
+            if (item.parentId === currentId) {
+              itemsToDelete.add(item.id);
+              if (item.type === 'folder') queue.push(item.id);
+            }
+          });
         }
-      });
-    }
-    saveItems(items.filter(item => !itemsToDelete.has(item.id)));
-    sonnerToast.warning("Item excluído com sucesso.");
+        
+        // Atualiza o estado e o localStorage
+        const updatedItems = items.filter(item => !itemsToDelete.has(item.id));
+        saveItems(updatedItems);
+        
+        // Resolve a Promise após a atualização do estado
+        resolve();
+        sonnerToast.warning("Item excluído com sucesso.");
+    });
   };
 
   const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {
