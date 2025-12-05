@@ -433,9 +433,9 @@ export default function Documentation() {
             <AlertDialogTitle>Arquivo Duplicado</AlertDialogTitle>
             <AlertDialogDescription>
               Já existe um arquivo chamado "{duplicateFile?.file.name}" nesta pasta. Deseja substituí-lo?
-              <p className="mt-2 text-sm text-warning-foreground">
+              <div className="mt-2 text-sm text-warning-foreground"> {/* Alterado <p> para <div> */}
                 A substituição removerá o arquivo existente e suas permissões de acesso.
-              </p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
