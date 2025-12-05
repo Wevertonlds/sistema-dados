@@ -9,6 +9,7 @@ import { Check, X } from "lucide-react";
 import { format } from "date-fns";
 import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { ApprovalRequestCard } from "./ApprovalRequestCard"; // Importando o novo componente
+import { formatPosition } from "@/lib/utils";
 
 export function ApprovalPanel() {
   const { user, pendingRequests, allUsers, deletionRequests, approveUserDeletion, rejectUserDeletion } = useAuth();
@@ -128,7 +129,7 @@ export function ApprovalPanel() {
                   <TableBody>
                     {deletionRequestsToApprove.map(request => (
                       <TableRow key={request.id}>
-                        <TableCell className="whitespace-nowrap">{request.targetUser?.fullName}</TableCell>
+                        <TableCell className="whitespace-nowrap">{request.targetUser?.fullName} ({formatPosition(request.targetUser!.position)})</TableCell>
                         <TableCell className="whitespace-nowrap">{request.requester?.fullName}</TableCell>
                         <TableCell className="whitespace-nowrap">{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
                         <TableCell className="text-right whitespace-nowrap">

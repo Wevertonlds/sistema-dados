@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { User } from "@/types/auth";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatPosition } from "@/lib/utils";
 
 export function ChatManagementPanel() {
   const { allUsers, user: currentUser, updateUser } = useAuth();
@@ -35,7 +36,7 @@ export function ChatManagementPanel() {
               usersToList.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>{user.fullName}</TableCell>
-                  <TableCell>{user.position}</TableCell>
+                  <TableCell>{formatPosition(user.position)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end space-x-2">
                       <Switch
@@ -71,7 +72,7 @@ export function ChatManagementPanel() {
               </CardHeader>
               <CardContent>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">{user.position}</span>
+                  <span className="text-sm text-muted-foreground">{formatPosition(user.position)}</span>
                   <div className="flex items-center space-x-2">
                     <Switch
                       id={`chat-switch-mob-${user.id}`}

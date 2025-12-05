@@ -9,6 +9,7 @@ import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
+import { formatPosition } from "@/lib/utils";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
@@ -79,7 +80,7 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
         <div className="font-medium">{request.requester.fullName}</div>
         <div className="text-sm text-muted-foreground hidden md:inline">{request.requester.email}</div>
       </TableCell>
-      <TableCell className="hidden sm:table-cell whitespace-nowrap">{request.requester.position}</TableCell>
+      <TableCell className="hidden sm:table-cell whitespace-nowrap">{formatPosition(request.requester.position)}</TableCell>
       <TableCell>
         <div className="flex flex-col gap-4">
           <p className="font-medium mb-2">Módulos e Permissões:</p>

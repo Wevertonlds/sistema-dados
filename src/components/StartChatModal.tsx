@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageSquarePlus, Users, Store, Check, ArrowLeft } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatPosition } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChat } from "@/contexts/ChatContext";
 import { User, Position } from "@/types/auth";
@@ -33,7 +33,7 @@ function UserList({ users, onSelectUser }: UserListProps) {
             className="cursor-pointer"
           >
             <Check className="mr-2 h-4 w-4 opacity-0" />
-            {user.fullName} ({user.position})
+            {user.fullName} ({formatPosition(user.position)})
           </CommandItem>
         ))}
       </CommandGroup>
@@ -56,7 +56,7 @@ function SearchByPosition({ availableUsers, onSelectUser }: { availableUsers: Us
           Voltar para Cargos
         </Button>
         <Command>
-          <CommandInput placeholder={`Buscar em ${activePosition}...`} />
+          <CommandInput placeholder={`Buscar em ${formatPosition(activePosition)}...`} />
           <UserList users={usersByPosition} onSelectUser={onSelectUser} />
         </Command>
       </div>
@@ -79,7 +79,7 @@ function SearchByPosition({ availableUsers, onSelectUser }: { availableUsers: Us
                 onSelect={() => setActivePosition(position)}
                 className="flex justify-between cursor-pointer"
               >
-                {position}
+                {formatPosition(position)}
                 <span className="text-muted-foreground text-sm">({count})</span>
               </CommandItem>
             );

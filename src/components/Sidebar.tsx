@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import { cn } from "@/lib/utils";
+import { cn, formatPosition } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Cog,
@@ -64,7 +64,7 @@ export function Sidebar() {
             )}
             <div className="flex-1 overflow-hidden">
               <p className="text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{user.fullName}</p>
-              <p className="text-xs text-muted-foreground">{user.position}</p>
+              <p className="text-xs text-muted-foreground">{formatPosition(user.position)}</p>
             </div>
             <Button variant="ghost" size="icon" onClick={logout} className="shrink-0">
               <LogOut className="w-4 w-4" />

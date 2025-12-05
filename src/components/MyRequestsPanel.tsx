@@ -10,6 +10,7 @@ import { User } from "@/types/auth";
 import { Button } from "@/components/ui/button";
 import { MessageSquare } from "lucide-react";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
+import { formatPosition } from "@/lib/utils";
 
 export function MyRequestsPanel() {
   const { user, allRequests, allUsers } = useAuth();
@@ -129,7 +130,7 @@ export function MyRequestsPanel() {
                                 <TooltipContent>
                                   <p>Aprovação necessária por:</p>
                                   <ul className="list-disc pl-4">
-                                    {request.pendingWith.map(approver => <li key={approver.id}>{approver.fullName} ({approver.position})</li>)}
+                                    {request.pendingWith.map(approver => <li key={approver.id}>{approver.fullName} ({formatPosition(approver.position)})</li>)}
                                   </ul>
                                 </TooltipContent>
                               </Tooltip>
@@ -193,7 +194,7 @@ export function MyRequestsPanel() {
                               <TooltipContent>
                                 <p>Aprovação por:</p>
                                 <ul className="list-disc pl-4">
-                                  {request.pendingWith.map(approver => <li key={approver.id}>{approver.fullName}</li>)}
+                                  {request.pendingWith.map(approver => <li key={approver.id}>{approver.fullName} ({formatPosition(approver.position)})</li>)}
                                 </ul>
                               </TooltipContent>
                             </Tooltip>

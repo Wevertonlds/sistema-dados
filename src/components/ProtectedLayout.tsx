@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap, Briefcase } from "lucide-react";
 import { ChatButton } from "./ChatButton";
 import { StartChatModal } from "./StartChatModal";
-import { cn } from "@/lib/utils";
+import { cn, formatPosition } from "@/lib/utils";
 
 // Helper component for mobile navigation links
 const MobileNavLink = ({ to, icon: Icon, children, onLinkClick }: { to: string; icon: React.ElementType; children: React.ReactNode; onLinkClick: () => void }) => {
@@ -86,7 +86,7 @@ export function ProtectedLayout() {
                   )}
                   <div className="flex-1 overflow-hidden">
                     <p className="text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{user.fullName}</p>
-                    <p className="text-xs text-muted-foreground">{user.position}</p>
+                    <p className="text-xs text-muted-foreground">{formatPosition(user.position)}</p>
                   </div>
                   <Button variant="ghost" size="icon" onClick={() => { logout(); handleLinkClick(); }} className="shrink-0">
                     <LogOut className="w-4 h-4" />

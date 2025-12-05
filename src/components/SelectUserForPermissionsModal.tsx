@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { User } from "@/types/auth";
+import { formatPosition } from "@/lib/utils";
 
 interface SelectUserForPermissionsModalProps {
   open: boolean;
@@ -38,7 +39,7 @@ export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, mod
                   }}
                   className="cursor-pointer"
                 >
-                  {user.fullName} ({user.position})
+                  {user.fullName} ({formatPosition(user.position)})
                 </CommandItem>
               ))}
             </CommandGroup>

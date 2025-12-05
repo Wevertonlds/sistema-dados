@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { formatPosition } from "@/lib/utils";
 
 export function UserManagementPanel() {
   const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm, stores } = useAuth();
@@ -68,7 +69,7 @@ export function UserManagementPanel() {
                 <TableRow key={user.id}>
                   <TableCell>{user.fullName}</TableCell>
                   <TableCell>{user.email}</TableCell>
-                  <TableCell>{user.position}</TableCell>
+                  <TableCell>{formatPosition(user.position)}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
                       {userStores.map(storeName => <Badge key={storeName} variant="outline">{storeName}</Badge>)}
@@ -147,7 +148,7 @@ export function UserManagementPanel() {
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Briefcase className="w-4 h-4" />
-                  <span>{user.position}</span>
+                  <span>{formatPosition(user.position)}</span>
                 </div>
                 <div className="flex items-start gap-2 text-muted-foreground">
                   <Building className="w-4 h-4 mt-1 shrink-0" />

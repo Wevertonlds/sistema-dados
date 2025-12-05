@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
+import { formatPosition } from "@/lib/utils";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
@@ -66,7 +67,7 @@ export function ApprovalRequestCard({ request }: ApprovalRequestCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{request.requester.fullName}</CardTitle>
-        <CardDescription>{request.requester.position}</CardDescription>
+        <CardDescription>{formatPosition(request.requester.position)}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-3">

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { ModuleKey } from "@/types/auth";
+import { formatPosition } from "@/lib/utils";
 // InitiateAdmissionModal e o estado isInitiateModalOpen foram removidos
 
 export default function Dashboard() {
@@ -92,7 +93,7 @@ export default function Dashboard() {
 
 
   const userHierarchy = getHierarchyByPosition(user.position);
-  const canApprove = user.canApproveUpToLevel ? user.canApproveUpUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
+  const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
   
   // Apenas CEO e DIRETOR podem iniciar admissão (simulando RH)
   const canInitiateAdmission = user.position === 'CEO' || user.position === 'DIRETOR';
@@ -189,7 +190,7 @@ export default function Dashboard() {
                     <Shield className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">{user.position}</div>
+                    <div className="text-2xl font-bold">{formatPosition(user.position)}</div>
                     <p className="text-xs text-muted-foreground mt-1">
                         Nível {user.hierarchyLevel}
                     </p>

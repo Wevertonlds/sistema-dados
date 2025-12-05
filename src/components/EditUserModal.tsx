@@ -12,7 +12,7 @@ import { X, Check, ChevronsUpDown, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, formatPosition } from "@/lib/utils";
 import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ModuleAdder } from "./ModuleAdder";
@@ -179,7 +179,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {POSITIONS.map((pos) => (
-                      <SelectItem key={pos} value={pos}>{pos}</SelectItem>
+                      <SelectItem key={pos} value={pos}>{formatPosition(pos)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -271,7 +271,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       .sort((a, b) => a.level - b.level)
                       .map(levelInfo => (
                         <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
-                          Até Nível {levelInfo.level} ({levelInfo.position})
+                          Até Nível {levelInfo.level} ({formatPosition(levelInfo.position)})
                         </SelectItem>
                       ))}
                     <SelectItem value="0">Nenhum (Não pode aprovar)</SelectItem>
