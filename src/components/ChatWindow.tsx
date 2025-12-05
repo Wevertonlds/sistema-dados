@@ -37,6 +37,33 @@ function PresenceIndicator({ status }: { status: PresenceStatus }) {
     );
 }
 
+// Função auxiliar para detectar e renderizar URLs
+function renderMessageContent(text: string) {
+    // Regex simples para detectar URLs (http/https)
+    const urlRegex = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#/%?=~_|!:,.;]*[-A-Z0-9+&@#/%=~_|])/gi;
+    
+    const parts = text.split(urlRegex);
+    
+    return parts.map((part, index) => {
+        if (part.match(urlRegex)) {
+            // É uma URL
+            return (
+                <a 
+                    key={index} 
+                    href={part} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="text-blue-300 underline break-all"
+                >
+                    {part}
+                </a>
+            );
+        }
+        // É texto normal
+        return <span key={index}>{part}</span>;
+    });
+}
+
 export function ChatWindow() {
   const { isChatOpen, activeChatSession, closeChat, sendMessage, getPresenceStatus } = useChat();
   const { user, allUsers } = useAuth();
@@ -102,7 +129,9 @@ export function ChatWindow() {
                     <p className="text-xs font-bold mb-1">
                       {msg.senderId === user.id ? "Você" : msg.senderName}
                     </p>
-                    <p className="text-sm">{msg.text}</p>
+                    <p className="text-sm whitespace-pre-wrap">
+                        {renderMessageContent(msg.text)}
+                    </p>
                     <p className="text-[10px] mt-1 opacity-70 text-right">
                       {format(new Date(msg.timestamp), "HH:mm")}
                     </p>
