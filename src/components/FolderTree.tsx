@@ -16,10 +16,11 @@ interface NodeProps {
   currentFolderId: string | null;
   openFolders: Set<string>;
   setOpenFolders: React.Dispatch<React.SetStateAction<Set<string>>>;
-  onFolderSelect?: () => void; // Nova prop
+  onFolderSelect?: () => void; // Usado para fechar menus (mobile)
+  onFolderClick?: (folderId: string | null) => void; // NOVO: Usado para selecionar o ID
 }
 
-function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect }: NodeProps) {
+function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect, onFolderClick }: NodeProps) {
   const isFolder = item.type === 'folder';
   const children = isFolder ? (childrenMap.get(item.id) || []) : [];
   const isOpen = openFolders.has(item.id);
@@ -41,9 +42,15 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
 
   const linkTo = isFolder ? `/documentation?folderId=${item.id}` : `/documentation?folderId=${item.parentId || ''}`;
 
-  const handleLinkClick = () => {
-    if (isFolder && onFolderSelect) {
-      onFolderSelect();
+  const handleLinkClick = (e: React.MouseEvent) => {
+    if (isFolder) {
+      if (onFolderClick) {
+        e.preventDefault(); // Previne a navegação padrão se houver um seletor de pasta
+        onFolderClick(item.id);
+      }
+      if (onFolderSelect) {
+        onFolderSelect();
+      }
     }
   };
 
@@ -54,7 +61,8 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
         onClick={handleLinkClick}
         className={cn(
           "flex items-center rounded-md pr-2 group",
-          isActive && isFolder && "bg-accent text-accent-foreground"
+          isActive && isFolder && "bg-accent text-accent-foreground",
+          onFolderClick && isFolder && "cursor-pointer hover:bg-muted" // Estilo de seleção se estiver no modo modal
         )}
         style={{ paddingLeft: `${level * 1.25}rem` }}
       >
@@ -84,6 +92,7 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
           openFolders={openFolders}
           setOpenFolders={setOpenFolders}
           onFolderSelect={onFolderSelect}
+          onFolderClick={onFolderClick} // Passando a nova prop
         />
       ))}
     </div>
@@ -91,10 +100,11 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
 }
 
 interface FolderTreeProps {
-  onFolderSelect?: () => void;
+  onFolderSelect?: () => void; // Usado para fechar o sheet (mobile)
+  onFolderClick?: (folderId: string | null) => void; // NOVO: Usado para selecionar o ID da pasta
 }
 
-export function FolderTree({ onFolderSelect }: FolderTreeProps) {
+export function FolderTree({ onFolderSelect, onFolderClick }: FolderTreeProps) {
   const { items } = useDocumentation();
   const [searchParams] = useSearchParams();
   const currentFolderId = searchParams.get("folderId") || null;
@@ -107,12 +117,32 @@ export function FolderTree({ onFolderSelect }: FolderTreeProps) {
     if (!lowerCaseSearchTerm) {
       const folders = items.filter(item => item.type === 'folder');
       const map = new Map<string | null, DocItem[]>();
+      
+      // Inclui a raiz virtual (null) se estivermos no modo de seleção de pasta
+      if (onFolderClick) {
+          map.set(null, [{ 
+              id: 'root_virtual', 
+              name: 'Raiz (Meus Documentos)', 
+              type: 'folder', 
+              parentId: null, 
+              createdAt: '', 
+              updatedAt: '', 
+              ownerId: '',
+              accessControlList: undefined,
+          } as DocItem]);
+      }
+      
       folders.forEach(folder => {
         if (!map.has(folder.parentId)) {
           map.set(folder.parentId, []);
         }
         map.get(folder.parentId)!.push(folder);
       });
+      
+      // Garante que os itens da raiz sejam apenas pastas (exceto o item virtual)
+      const root = map.get(null) || [];
+      map.set(null, root.filter(item => item.type === 'folder'));
+      
       return {
         rootItems: map.get(null) || [],
         childrenMap: map,
@@ -153,7 +183,7 @@ export function FolderTree({ onFolderSelect }: FolderTreeProps) {
       childrenMap: map,
       allVisibleFolderIds: allFolderIds
     };
-  }, [items, searchTerm]);
+  }, [items, searchTerm, onFolderClick]);
 
   useEffect(() => {
     if (searchTerm) {
@@ -171,6 +201,9 @@ export function FolderTree({ onFolderSelect }: FolderTreeProps) {
     }
   }, [currentFolderId, items, searchTerm, allVisibleFolderIds]);
 
+  // Se estiver no modo de seleção de pasta (modal), usamos o ID selecionado localmente
+  const activeFolderId = onFolderClick ? null : currentFolderId;
+
   return (
     <div className="p-2 flex flex-col h-full">
       <div className="relative mb-2">
@@ -184,16 +217,34 @@ export function FolderTree({ onFolderSelect }: FolderTreeProps) {
       </div>
       <ScrollArea className="flex-1">
         <div className="space-y-1">
-          {rootItems.map(item => (
+          {/* Adiciona a opção de Raiz se estiver no modo de seleção de pasta */}
+          {onFolderClick && !searchTerm && (
+              <div 
+                  onClick={() => onFolderClick(null)}
+                  className={cn(
+                      "flex items-center rounded-md pr-2 group cursor-pointer hover:bg-muted",
+                      selectedFolderId === null && "bg-accent text-accent-foreground"
+                  )}
+                  style={{ paddingLeft: `1.25rem` }}
+              >
+                  <div className="flex flex-1 items-center gap-2 py-2 text-sm font-medium ml-8">
+                      <FileIcon item={{ type: 'folder', id: 'root_virtual', name: 'Raiz' } as DocItem} className="h-4 w-4" />
+                      Raiz (Meus Documentos)
+                  </div>
+              </div>
+          )}
+          
+          {rootItems.filter(item => item.id !== 'root_virtual').map(item => (
             <Node
               key={item.id}
               item={item}
               childrenMap={childrenMap}
               level={0}
-              currentFolderId={currentFolderId}
+              currentFolderId={activeFolderId}
               openFolders={openFolders}
               setOpenFolders={setOpenFolders}
               onFolderSelect={onFolderSelect}
+              onFolderClick={onFolderClick}
             />
           ))}
         </div>

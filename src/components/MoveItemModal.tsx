@@ -18,9 +18,18 @@ export function MoveItemModal({ item, open, onClose }: MoveItemModalProps) {
   const { moveItem, getItem, getFolderPath } = useDocumentation();
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
 
+  // Resetar o estado ao abrir o modal
+  useEffect(() => {
+    if (open && item) {
+        setSelectedFolderId(item.parentId);
+    }
+  }, [open, item]);
+
   const currentPath = useMemo(() => {
     if (!item) return [];
     // Obtém o caminho da pasta selecionada (ou da raiz se null)
+    // Se selectedFolderId for null, getFolderPath(null) retorna [].
+    // Se selectedFolderId for um ID, retorna o caminho até ele.
     const path = getFolderPath(selectedFolderId);
     return path;
   }, [selectedFolderId, item, getFolderPath]);
@@ -69,13 +78,6 @@ export function MoveItemModal({ item, open, onClose }: MoveItemModalProps) {
     setSelectedFolderId(folderId);
   };
   
-  // Resetar o estado ao abrir o modal
-  useEffect(() => {
-    if (open && item) {
-        setSelectedFolderId(item.parentId);
-    }
-  }, [open, item]);
-
   if (!item) return null;
 
   const targetFolder = selectedFolderId ? getItem(selectedFolderId) : null;
@@ -105,9 +107,7 @@ export function MoveItemModal({ item, open, onClose }: MoveItemModalProps) {
             
             <div className="flex-1 border rounded-md overflow-hidden">
                 <FolderTree 
-                    onFolderSelect={handleFolderSelect} 
-                    // Passamos o item.id para que a árvore possa desabilitar a seleção do próprio item e seus filhos
-                    // Embora a lógica de ciclo esteja no handler, é bom ter a árvore focada.
+                    onFolderClick={handleFolderSelect} // Usando a nova prop para seleção
                 />
             </div>
         </div>
