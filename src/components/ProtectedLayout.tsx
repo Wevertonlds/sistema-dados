@@ -7,7 +7,6 @@ import { Sidebar } from "./Sidebar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap, Briefcase } from "lucide-react";
-import { NotificationBell } from "./NotificationBell";
 import { ChatButton } from "./ChatButton";
 import { StartChatModal } from "./StartChatModal";
 import { cn } from "@/lib/utils";
@@ -57,7 +56,7 @@ export function ProtectedLayout() {
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
 
-  // Calculate total pending count for NotificationBell
+  // Calculate total pending count for NotificationBell (now only for requests)
   const totalPendingAccess = pendingRequests.length;
   const totalPendingDeletionCEO = isCEO ? deletionRequests.length : 0;
   const totalPendingDeletionConfirm = user?.canDeleteUsers && !isCEO ? requestsToConfirm.length : 0;
@@ -129,7 +128,7 @@ export function ProtectedLayout() {
           <div className="flex items-center gap-2">
             {user.canUseChat && <StartChatModal />}
             {user.canUseChat && <ChatButton />}
-            {/* Removendo NotificationBell, pois dependia de canViewLogs */}
+            {/* NotificationBell removido */}
           </div>
         </header>
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">

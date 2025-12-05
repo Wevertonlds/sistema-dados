@@ -2,7 +2,7 @@ import { Store } from "@/lib/stores";
 import { PermissionLevel, Permission } from "@/lib/permissions";
 import { ModuleKey, Module } from "@/lib/hierarchy";
 
-export type ModuleKey = "hr" | "documentation" | "audit_log";
+export type ModuleKey = "hr" | "documentation";
 export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
 
 export type Position = string;
@@ -98,13 +98,4 @@ export interface DeletionRequest {
   requesterId: string;
   status: "pending_ceo_approval" | "pending_final_confirmation" | "completed" | "rejected";
   createdAt: string;
-}
-
-export interface LogEntry {
-  id: string;
-  timestamp: string;
-  actorId: string;
-  actorName: string;
-  action: string;
-  details: Record<string, any>;
 }

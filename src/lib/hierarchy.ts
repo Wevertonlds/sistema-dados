@@ -1,7 +1,7 @@
 import { PermissionLevel } from "./permissions";
 import { Position } from "@/types/auth";
 
-export type ModuleKey = "hr" | "documentation" | "audit_log";
+export type ModuleKey = "hr" | "documentation";
 
 export interface Module {
   key: ModuleKey;
@@ -26,12 +26,6 @@ export const MODULES: Record<ModuleKey, Module> = {
     description: "Gerenciamento de arquivos e pastas com controle de permissões.",
     permissions: [{ key: "manage_documents", defaultLevel: "VIEW" }],
   },
-  audit_log: {
-    key: "audit_log",
-    name: "Log de Auditoria",
-    description: "Registro de todas as ações importantes no sistema.",
-    permissions: [{ key: "view_audit_log", defaultLevel: "VIEW" }],
-  },
 };
 
 export interface HierarchyLevel {
@@ -54,7 +48,6 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     defaultPermissions: [
       { module: "hr", level: "FULL" }, // CEO recebe FULL
       { module: "documentation", level: "FULL" }, // CEO recebe FULL
-      { module: "audit_log", level: "VIEW" },
     ],
   },
   {
