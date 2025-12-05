@@ -25,7 +25,7 @@ import { DocItem } from "@/types/documentation";
 import { FolderTree } from "@/components/FolderTree";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { getFileExtension } from "@/lib/utils";
+import { getFileExtension, cn } from "@/lib/utils";
 import { toast as sonnerToast } from "sonner";
 import {
   AlertDialog,
