@@ -15,9 +15,15 @@ import { useGoals } from "@/contexts/GoalsContext";
 import { Goal, GoalDimension, GoalTimeframe, GoalType } from "@/types/goals";
 import { POSITIONS, HIERARCHY_LEVELS } from "@/lib/hierarchy";
 
+// O schema agora valida os campos de entrada (grossValue, netPercentage)
 const goalSchema = z.object({
   name: z.string().min(3, "O nome é obrigatório."),
-  value: z.coerce.number().positive("O valor deve ser positivo."),
+  
+  // Campos de entrada
+  grossValue: z.coerce.number().optional(),
+  netPercentage: z.coerce.number().min(0).max(100).optional(),
+  value: z.coerce.number().positive("O valor deve ser positivo."), // Mantido para CUSTOM/CLIENTES
+  
   type: z.enum(["BRUTA", "LIQUIDA", "CLIENTES", "CUSTOM"]),
   timeframe: z.enum(["DAILY", "WEEKLY", "MONTHLY", "CUSTOM"]),
   dimension: z.enum(["POSITION", "STORE", "DEPARTMENT"]),
@@ -44,9 +50,15 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
 
   const form = useForm<GoalFormValues>({
     resolver: zodResolver(goalSchema),
-    defaultValues: goal || {
+    defaultValues: goal ? {
+        ...goal,
+        grossValue: goal.grossValue || 0,
+        netPercentage: goal.netPercentage || 0,
+    } : {
       name: "",
       value: 0,
+      grossValue: 0,
+      netPercentage: 0,
       type: "BRUTA",
       timeframe: "MONTHLY",
       dimension: "POSITION",
@@ -56,9 +68,15 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   });
 
   useEffect(() => {
-    form.reset(goal || {
+    form.reset(goal ? {
+        ...goal,
+        grossValue: goal.grossValue || 0,
+        netPercentage: goal.netPercentage || 0,
+    } : {
       name: "",
       value: 0,
+      grossValue: 0,
+      netPercentage: 0,
       type: "BRUTA",
       timeframe: "MONTHLY",
       dimension: "POSITION",
@@ -68,6 +86,28 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   }, [goal, form]);
 
   const selectedDimension = form.watch('dimension');
+  const selectedType = form.watch('type');
+  const grossValue = form.watch('grossValue');
+  const netPercentage = form.watch('netPercentage');
+
+  // Lógica de Cálculo da Meta Líquida
+  const netValue = useMemo(() => {
+    if (selectedType === 'LIQUIDA' && grossValue && netPercentage !== undefined) {
+      return grossValue * (netPercentage / 100);
+    }
+    return 0;
+  }, [selectedType, grossValue, netPercentage]);
+
+  // Atualiza o campo 'value' (o valor que será salvo no Goal)
+  useEffect(() => {
+    if (selectedType === 'BRUTA' && grossValue !== undefined) {
+        form.setValue('value', grossValue, { shouldValidate: true });
+    } else if (selectedType === 'LIQUIDA') {
+        form.setValue('value', netValue, { shouldValidate: true });
+    }
+    // Para CLIENTES/CUSTOM, o campo 'value' é preenchido diretamente pelo usuário
+  }, [selectedType, grossValue, netValue, form]);
+
 
   const targetOptions = useMemo(() => {
     switch (selectedDimension) {
@@ -83,13 +123,30 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   }, [selectedDimension, positions, stores, departments]);
 
   const onSubmit = async (data: GoalFormValues) => {
+    // O campo 'value' já foi calculado via useEffect para BRUTA/LIQUIDA
+    const finalData: Omit<Goal, 'id' | 'createdAt' | 'createdBy'> = {
+        name: data.name,
+        value: data.value,
+        type: data.type,
+        timeframe: data.timeframe,
+        dimension: data.dimension,
+        targetId: data.targetId,
+        description: data.description,
+        grossValue: data.type === 'LIQUIDA' || data.type === 'BRUTA' ? data.grossValue : undefined,
+        netPercentage: data.type === 'LIQUIDA' ? data.netPercentage : undefined,
+    };
+
     if (goal) {
-      await updateGoal(goal.id, data);
+      await updateGoal(goal.id, finalData);
     } else {
-      await createGoal(data);
+      await createGoal(finalData);
     }
     onClose();
   };
+  
+  const isFinancialGoal = selectedType === 'BRUTA' || selectedType === 'LIQUIDA';
+  const isNetGoal = selectedType === 'LIQUIDA';
+  const isCustomValueGoal = selectedType === 'CLIENTES' || selectedType === 'CUSTOM';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -105,7 +162,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
             <ScrollArea className="flex-1 pr-4">
               <div className="space-y-4 py-4">
                 
-                {/* Nome e Valor */}
+                {/* Nome e Tipo */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
@@ -114,17 +171,6 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="value" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Valor Alvo</FormLabel>
-                      <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-
-                {/* Tipo e Periodicidade */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="type" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tipo de Meta</FormLabel>
@@ -140,6 +186,59 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                       <FormMessage />
                     </FormItem>
                   )} />
+                </div>
+                
+                {/* Campos Financeiros (Bruta/Líquida) */}
+                {isFinancialGoal && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4">
+                        <FormField control={form.control} name="grossValue" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Valor da Meta Bruta (R$)</FormLabel>
+                                <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        
+                        {isNetGoal && (
+                            <FormField control={form.control} name="netPercentage" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Percentual Líquido (%)</FormLabel>
+                                    <FormControl><Input type="number" step="0.1" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        )}
+                        
+                        <FormItem>
+                            <FormLabel>{isNetGoal ? "Meta Líquida Calculada (R$)" : "Valor Final da Meta (R$)"}</FormLabel>
+                            <FormControl>
+                                <Input 
+                                    value={isNetGoal ? netValue.toFixed(2) : (grossValue || 0).toFixed(2)} 
+                                    disabled 
+                                    className="font-bold bg-muted"
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    </div>
+                )}
+                
+                {/* Campo de Valor Customizado (Clientes/Custom) */}
+                {isCustomValueGoal && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
+                        <FormField control={form.control} name="value" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Valor Alvo ({selectedType === 'CLIENTES' ? 'Qtd. Clientes' : 'Custom'})</FormLabel>
+                                <FormControl><Input type="number" step="1" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <div />
+                    </div>
+                )}
+
+                {/* Periodicidade, Dimensão e Alvo */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4">
                   <FormField control={form.control} name="timeframe" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Periodicidade</FormLabel>
@@ -155,10 +254,6 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                       <FormMessage />
                     </FormItem>
                   )} />
-                </div>
-                
-                {/* Dimensão e Alvo */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="dimension" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Dimensão da Meta</FormLabel>

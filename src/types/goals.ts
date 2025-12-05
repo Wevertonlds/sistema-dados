@@ -7,7 +7,14 @@ export type GoalTimeframe = "DAILY" | "WEEKLY" | "MONTHLY" | "CUSTOM";
 export interface Goal {
   id: string;
   name: string;
-  value: number;
+  
+  // O valor final que a meta representa (pode ser bruto, líquido, ou clientes)
+  value: number; 
+  
+  // Novos campos para metas financeiras
+  grossValue?: number; // Valor da Meta Bruta (se aplicável)
+  netPercentage?: number; // Percentual de Meta Líquida (se aplicável)
+  
   type: GoalType;
   timeframe: GoalTimeframe;
   dimension: GoalDimension;
