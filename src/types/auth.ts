@@ -5,17 +5,7 @@ import { ModuleKey, Module } from "@/lib/hierarchy";
 export type ModuleKey = "hr" | "documentation" | "audit_log";
 export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
 
-export type Position = 
-  | "CEO"
-  | "DIRETOR"
-  | "GERENTE_FARMACIA"
-  | "FARMACEUTICO_RT"
-  | "FARMACEUTICO"
-  | "VENDEDOR"
-  | "OPERADOR_CAIXA"
-  | "ENTREGADOR"
-  | "ANALISTA_RH"
-  | "AUXILIAR_LIMPEZA";
+export type Position = string;
 
 export type ApprovedModules = Partial<Record<ModuleKey, PermissionLevel[]>>;
 

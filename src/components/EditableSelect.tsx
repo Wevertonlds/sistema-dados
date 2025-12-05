@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "./ui/scroll-area";
 
@@ -12,21 +12,31 @@ interface EditableSelectProps {
   options: string[];
   placeholder: string;
   label: string;
-  // canAdd e onAdd não são mais usados, mas mantidos para compatibilidade de tipo se necessário
-  canAdd: boolean; 
   onAdd: (newValue: string) => void;
 }
 
-export function EditableSelect({ value, onChange, options, placeholder, label }: EditableSelectProps) {
+export function EditableSelect({ value, onChange, options, placeholder, label, onAdd }: EditableSelectProps) {
   const [open, setOpen] = useState(false);
+  const [inputValue, setInputValue] = useState("");
 
   const sortedOptions = useMemo(() => {
-    // Garante que o valor atual esteja nas opções se não estiver
-    if (value && !options.includes(value)) {
-        return [value, ...options].sort();
-    }
-    return options.sort();
-  }, [options, value]);
+    return [...options].sort();
+  }, [options]);
+
+  const showCreateOption = inputValue && !sortedOptions.some(opt => opt.toLowerCase() === inputValue.toLowerCase());
+
+  const handleSelect = (option: string) => {
+    onChange(option);
+    setInputValue("");
+    setOpen(false);
+  };
+
+  const handleCreate = () => {
+    onAdd(inputValue);
+    onChange(inputValue);
+    setInputValue("");
+    setOpen(false);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -37,35 +47,47 @@ export function EditableSelect({ value, onChange, options, placeholder, label }:
           aria-expanded={open}
           className="w-full justify-between"
         >
-          {value ? value : placeholder}
+          {value ? value.replace(/_/g, ' ') : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
         <Command>
-          <CommandInput placeholder={`Buscar ${label}...`} />
+          <CommandInput 
+            placeholder={`Buscar ou criar ${label.toLowerCase()}...`} 
+            value={inputValue}
+            onValueChange={setInputValue}
+          />
           <CommandList>
-            <CommandEmpty>Nenhum {label.toLowerCase()} encontrado.</CommandEmpty>
+            <CommandEmpty>
+              {showCreateOption ? `Nenhum ${label.toLowerCase()} encontrado.` : `Nenhum ${label.toLowerCase()} encontrado.`}
+            </CommandEmpty>
             <ScrollArea className="max-h-60">
                 <CommandGroup>
-                {sortedOptions.map((option) => (
+                  {sortedOptions.map((option) => (
+                      <CommandItem
+                        key={option}
+                        value={option}
+                        onSelect={() => handleSelect(option)}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            value === option ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {option.replace(/_/g, ' ')}
+                      </CommandItem>
+                  ))}
+                  {showCreateOption && (
                     <CommandItem
-                    key={option}
-                    value={option}
-                    onSelect={() => {
-                        onChange(option);
-                        setOpen(false);
-                    }}
+                      onSelect={handleCreate}
+                      className="text-primary cursor-pointer"
                     >
-                    <Check
-                        className={cn(
-                        "mr-2 h-4 w-4",
-                        value === option ? "opacity-100" : "opacity-0"
-                        )}
-                    />
-                    {option}
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Criar "{inputValue}"
                     </CommandItem>
-                ))}
+                  )}
                 </CommandGroup>
             </ScrollArea>
           </CommandList>

@@ -7,21 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
-import { POSITIONS, getHierarchyByPosition } from "@/lib/hierarchy";
+import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { Position } from "@/types/auth";
 import { ScrollArea } from "./ui/scroll-area";
+import { EditableSelect } from "./EditableSelect";
 
 const employeeSchema = z.object({
   fullName: z.string().min(3, "Nome completo é obrigatório."),
   email: z.string().email("Email inválido."),
   password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres."),
   confirmPassword: z.string().min(6, "A confirmação de senha é obrigatória."),
-  position: z.enum(POSITIONS as [Position, ...Position[]], {
-    required_error: "O cargo é obrigatório.",
-  }),
+  position: z.string().min(1, "O cargo é obrigatório."),
   department: z.string().min(1, "Departamento é obrigatório."),
   storeIds: z.array(z.string()).min(1, "Selecione pelo menos uma loja."),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -37,7 +35,7 @@ interface CreateEmployeeModalProps {
 }
 
 export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps) {
-  const { createEmployee, stores } = useAuth();
+  const { createEmployee, stores, positions, addPosition } = useAuth();
   
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
@@ -84,7 +82,7 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl h-[90vh] flex flex-col">
+      <DialogContent className="sm:max-w-3xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Criar Novo Colaborador</DialogTitle>
           <DialogDescription>
@@ -128,18 +126,16 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
                   <FormField control={form.control} name="position" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Cargo</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o cargo" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {POSITIONS.map(pos => (
-                            <SelectItem key={pos} value={pos}>{pos.replace(/_/g, ' ')}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <EditableSelect
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={positions}
+                          placeholder="Selecione ou crie um cargo"
+                          label="Cargo"
+                          onAdd={addPosition}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
