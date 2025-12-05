@@ -5,6 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { MODULES } from "@/lib/hierarchy";
 
 export function RequestHistoryPanel() {
   const { allRequests, allUsers } = useAuth();
@@ -44,7 +46,7 @@ export function RequestHistoryPanel() {
   };
 
   return (
-    <>
+    <TooltipProvider>
       {/* Desktop View */}
       <div className="rounded-md border overflow-x-auto hidden md:block">
         <Table>
@@ -52,6 +54,7 @@ export function RequestHistoryPanel() {
             <TableRow>
               <TableHead>Solicitante</TableHead>
               <TableHead>Data</TableHead>
+              <TableHead>Solicitação</TableHead> {/* NOVA COLUNA */}
               <TableHead>Status</TableHead>
               <TableHead>Aprovador</TableHead>
             </TableRow>
@@ -63,6 +66,28 @@ export function RequestHistoryPanel() {
                   <TableCell>{request.requester?.fullName || "Usuário não encontrado"}</TableCell>
                   <TableCell>{format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</TableCell>
                   <TableCell>
+                    <div className="flex flex-wrap gap-1 max-w-xs">
+                      {(request.requestedModules || []).map((req, index) => {
+                        const module = MODULES[req.moduleKey];
+                        const uniqueKey = `${request.id}-${req.moduleKey}-${index}`;
+                        const permissions = req.permissionLevels.join(', ');
+                        return (
+                            <Tooltip key={uniqueKey}>
+                                <TooltipTrigger asChild>
+                                    <Badge variant="outline" className="cursor-default">
+                                        {module?.name || req.moduleKey}
+                                    </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p className="font-medium">{module?.name || req.moduleKey}</p>
+                                    <p className="text-sm text-muted-foreground">Permissões: {permissions}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        );
+                      })}
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     <Badge variant={getStatusVariant(request.status)}>{getStatusLabel(request.status)}</Badge>
                   </TableCell>
                   <TableCell>{request.approver?.fullName || "N/A"}</TableCell>
@@ -70,7 +95,7 @@ export function RequestHistoryPanel() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
+                <TableCell colSpan={5} className="h-24 text-center">
                   Nenhuma solicitação encontrada.
                 </TableCell>
               </TableRow>
@@ -90,9 +115,23 @@ export function RequestHistoryPanel() {
                   <Badge variant={getStatusVariant(request.status)}>{getStatusLabel(request.status)}</Badge>
                 </div>
               </CardHeader>
-              <CardContent className="text-sm space-y-1">
+              <CardContent className="text-sm space-y-2">
                 <p><span className="font-medium">Data:</span> {format(new Date(request.createdAt), "dd/MM/yyyy HH:mm")}</p>
                 <p><span className="font-medium">Aprovador:</span> {request.approver?.fullName || "N/A"}</p>
+                <div>
+                    <p className="font-medium mb-1">Solicitação:</p>
+                    <div className="flex flex-wrap gap-1">
+                        {(request.requestedModules || []).map((req, index) => {
+                            const module = MODULES[req.moduleKey];
+                            const permissions = req.permissionLevels.join(', ');
+                            return (
+                                <Badge key={index} variant="outline" className="h-auto py-1">
+                                    {module?.name || req.moduleKey} ({permissions})
+                                </Badge>
+                            );
+                        })}
+                    </div>
+                </div>
               </CardContent>
             </Card>
           ))
@@ -102,6 +141,6 @@ export function RequestHistoryPanel() {
           </div>
         )}
       </div>
-    </>
+    </TooltipProvider>
   );
 }
