@@ -104,12 +104,14 @@ export function GoalList({ goals, goalProgress, onEdit, canEdit }: GoalListProps
           </TableHeader>
           <TableBody>
             {goalsWithDetails.length > 0 ? (
-              goalsWithDetails.map((goal) => (
+              goalsWithDetails.map((goal) => {
+                const IconComponent = TYPE_LABELS[goal.type].icon; // Renomeando para começar com maiúscula
+                return (
                 <TableRow key={goal.id}>
                   <TableCell className="font-medium">{goal.name}</TableCell>
                   <TableCell>
                     <Badge variant="secondary" className="gap-1">
-                        <TYPE_LABELS[goal.type].icon className="w-3 h-3" />
+                        <IconComponent className="w-3 h-3" />
                         {TYPE_LABELS[goal.type].label}
                     </Badge>
                   </TableCell>
@@ -159,7 +161,7 @@ export function GoalList({ goals, goalProgress, onEdit, canEdit }: GoalListProps
                     </TableCell>
                   )}
                 </TableRow>
-              ))
+              )})
             ) : (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center">
@@ -174,13 +176,15 @@ export function GoalList({ goals, goalProgress, onEdit, canEdit }: GoalListProps
       {/* Mobile View */}
       <div className="space-y-4 md:hidden">
         {goalsWithDetails.length > 0 ? (
-          goalsWithDetails.map((goal) => (
+          goalsWithDetails.map((goal) => {
+            const IconComponent = TYPE_LABELS[goal.type].icon; // Renomeando para começar com maiúscula
+            return (
             <Card key={goal.id}>
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
                     <CardTitle className="text-base">{goal.name}</CardTitle>
                     <Badge variant="secondary" className="gap-1">
-                        <TYPE_LABELS[goal.type].icon className="w-3 h-3" />
+                        <IconComponent className="w-3 h-3" />
                         {TYPE_LABELS[goal.type].label}
                     </Badge>
                 </div>
@@ -231,7 +235,7 @@ export function GoalList({ goals, goalProgress, onEdit, canEdit }: GoalListProps
                 </CardFooter>
               )}
             </Card>
-          ))
+          )})
         ) : (
           <div className="text-center py-10 text-muted-foreground">
             Nenhuma meta cadastrada.
