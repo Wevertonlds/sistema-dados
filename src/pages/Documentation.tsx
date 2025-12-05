@@ -35,6 +35,17 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { getFileExtension } from "@/lib/utils";
 import { toast as sonnerToast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -58,6 +69,9 @@ export default function Documentation() {
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [isRenaming, setIsRenaming] = useState<DocItem | null>(null);
   const [newName, setNewName] = useState("");
+  
+  // Estado para gerenciar a substituição de arquivos
+  const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
 
   const currentFolderId = searchParams.get("folderId") || null;
 
@@ -102,26 +116,47 @@ export default function Documentation() {
     setNewName("");
   };
   
+  const performUpload = (file: File, existingItem?: DocItem) => {
+    const extension = getFileExtension(file.name);
+    
+    if (existingItem) {
+        // Se for substituição, excluímos o antigo e fazemos o upload do novo
+        deleteItem(existingItem.id);
+        sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
+    }
+    
+    uploadFile({
+      name: file.name,
+      size: file.size,
+      fileType: extension,
+    }, currentFolderId);
+    
+    // Limpa o estado de duplicidade
+    setDuplicateFile(null);
+    
+    // Limpa o input para permitir o upload do mesmo arquivo novamente
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      if (!canUploadModule) {
-        sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para carregar arquivos." });
-        return;
-      }
-      
-      const extension = getFileExtension(file.name);
-      
-      uploadFile({
-        name: file.name,
-        size: file.size,
-        fileType: extension,
-      }, currentFolderId);
-      
-      // Limpa o input para permitir o upload do mesmo arquivo novamente
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+    if (!file) return;
+
+    if (!canUploadModule) {
+      sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para carregar arquivos." });
+      return;
+    }
+    
+    const existingItem = items.find(item => item.name === file.name && item.type === 'file');
+    
+    if (existingItem) {
+      // Arquivo duplicado encontrado, abre o modal de confirmação
+      setDuplicateFile({ file, existingItem });
+    } else {
+      // Arquivo novo, faz o upload diretamente
+      performUpload(file);
     }
   };
   
@@ -271,9 +306,30 @@ export default function Documentation() {
                                 </DropdownMenuItem>
                             )}
                             {canDeleteItem && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => deleteItem(item.id)}>
-                                    <Trash2 className="w-4 h-4 mr-2" /> Excluir
-                                </DropdownMenuItem>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem 
+                                            onSelect={(e) => e.preventDefault()} // Previne o fechamento do DropdownMenu
+                                            className="text-destructive focus:bg-destructive/10"
+                                        >
+                                            <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Tem certeza que deseja excluir?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Esta ação é irreversível. O item "{item.name}" e todo o seu conteúdo (se for uma pasta) serão permanentemente removidos.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => deleteItem(item.id)}>
+                                                Sim, Excluir
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -369,6 +425,32 @@ export default function Documentation() {
         open={isManageAccessModalOpen}
         onClose={() => setIsManageAccessModalOpen(false)}
       />
+      
+      {/* Modal de Confirmação de Substituição de Arquivo */}
+      <AlertDialog open={!!duplicateFile} onOpenChange={() => setDuplicateFile(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Arquivo Duplicado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Já existe um arquivo chamado "{duplicateFile?.file.name}" nesta pasta. Deseja substituí-lo?
+              <p className="mt-2 text-sm text-warning-foreground">
+                A substituição removerá o arquivo existente e suas permissões de acesso.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+                setDuplicateFile(null);
+                if (fileInputRef.current) fileInputRef.current.value = "";
+            }}>
+                Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={() => performUpload(duplicateFile!.file, duplicateFile!.existingItem)}>
+              Sim, Substituir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
