@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import { useSidebar } from "@/contexts/SidebarContext"; // Importando o hook
+import { useSidebar } from "@/contexts/SidebarContext";
 import { cn, formatPosition } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,7 +65,6 @@ export function Sidebar() {
   const canAccessHR = user.approvedModules.hr;
 
   return (
-    // A sidebar é visível apenas em telas > md. Em telas > lg, ela pode ser expandida/recolhida.
     <div 
       className={cn(
         "hidden md:flex flex-col border-r bg-background shrink-0 transition-all duration-300",
@@ -73,7 +72,7 @@ export function Sidebar() {
       )}
     >
       <div className="flex h-full max-h-screen flex-col gap-2">
-        {/* Header do Perfil com fundo sutil */}
+        {/* Header do Perfil e Botão de Recolhimento */}
         <div 
           className={cn(
             "flex h-14 lg:h-[60px] items-center border-b px-4 bg-muted/40 transition-all duration-300",
@@ -94,11 +93,19 @@ export function Sidebar() {
                 <p className="text-xs text-muted-foreground">{formatPosition(user.position)}</p>
               </div>
             )}
-            {!isCollapsed && (
-              <Button variant="ghost" size="icon" onClick={logout} className="shrink-0">
-                <LogOut className="w-4 w-4" />
-              </Button>
-            )}
+            {/* Botão de Recolhimento/Expansão no Header */}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={toggleCollapse} 
+              className="shrink-0"
+            >
+              {isCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </Button>
           </div>
         </div>
         
@@ -146,24 +153,25 @@ export function Sidebar() {
           </nav>
         </div>
         
-        {/* Rodapé do Sistema e Botão de Recolhimento */}
+        {/* Rodapé do Sistema e Botão de Logout */}
         <div className={cn("mt-auto p-4 border-t bg-muted/40 transition-all duration-300", isCollapsed && "p-2")}>
           <div className={cn("flex items-center gap-2 font-semibold text-sm text-muted-foreground", isCollapsed && "justify-center")}>
             <Shield className="h-5 w-5 text-primary shrink-0" />
             {!isCollapsed && <span className="truncate">{settings.systemName}</span>}
           </div>
           <div className={cn("pt-4", isCollapsed && "pt-2")}>
+            {/* Botão de Logout no Rodapé */}
             <Button 
               variant="outline" 
               className={cn("w-full gap-2", isCollapsed && "w-10 h-10 p-0")}
-              onClick={toggleCollapse}
+              onClick={logout}
             >
               {isCollapsed ? (
-                <PanelLeftOpen className="w-4 h-4" />
+                <LogOut className="w-4 h-4" />
               ) : (
                 <>
-                  <PanelLeftClose className="w-4 h-4" />
-                  Recolher
+                  <LogOut className="w-4 h-4" />
+                  Sair do Sistema
                 </>
               )}
             </Button>
