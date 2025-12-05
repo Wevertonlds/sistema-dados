@@ -138,7 +138,7 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       autoFocus
-                      className="h-7 w-full text-sm"
+                      className="h-7 w-full text-sm bg-background text-foreground" // Adicionado bg-background e text-foreground
                       onKeyDown={(e) => {
                           if (e.key === 'Escape') setIsRenaming(false);
                       }}
