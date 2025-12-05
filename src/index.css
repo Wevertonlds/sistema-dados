@@ -65,9 +65,9 @@ All colors MUST be HSL.
     --login-button-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%)); /* NOVO */
     
     /* Cores para o novo efeito de destaque */
-    --highlight-color: 240 100% 60%; /* Usando um tom de azul/índigo para a barra */
-    --highlight-bg-start: 240 100% 98%; /* Fundo muito claro */
-    --highlight-bg-end: 0 0% 100%; /* Branco */
+    --highlight-color: var(--primary); /* Usa a cor primária do sistema */
+    --highlight-bg-start: 210 40% 94%; /* Muted mais claro */
+    --highlight-bg-end: var(--background); /* Fundo */
   }
 
   .dark {
@@ -120,9 +120,9 @@ All colors MUST be HSL.
     --login-button-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%)); /* NOVO */
     
     /* Cores para o novo efeito de destaque (Dark Mode) */
-    --highlight-color: 215 85% 55%; /* Azul mais claro para contraste */
-    --highlight-bg-start: 217.2 32.6% 10%; /* Fundo escuro sutil */
-    --highlight-bg-end: 222.2 84% 4.9%; /* Fundo escuro */
+    --highlight-color: var(--primary); /* Usa a cor primária do sistema */
+    --highlight-bg-start: 217.2 32.6% 17.5%; /* Muted */
+    --highlight-bg-end: var(--background); /* Fundo escuro */
   }
 }
 
