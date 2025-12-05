@@ -22,10 +22,10 @@ const MobileNavLink = ({ to, icon: Icon, children, onLinkClick }: { to: string; 
       onClick={onLinkClick}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:bg-muted hover:text-foreground",
-        isActive && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+        isActive && "dyad-active-link"
       )}
     >
-      <Icon className="h-5 w-5" />
+      <Icon className="h-5 w-5 shrink-0" />
       {children}
     </Link>
   );

@@ -113,8 +113,12 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
         onClick={handleLinkClick}
         className={cn(
           "flex items-center rounded-md pr-2 group transition-colors",
-          isActive && isFolder && "bg-accent text-accent-foreground",
-          onFolderClick && isFolder && "cursor-pointer hover:bg-muted" // Estilo de seleção se estiver no modo modal
+          // Aplica o novo estilo de destaque
+          isActive && isFolder && "dyad-active-link",
+          // Remove o padding padrão do Link e aplica o padding-right
+          "px-0 py-0",
+          // Estilo de seleção se estiver no modo modal
+          onFolderClick && isFolder && "cursor-pointer hover:bg-muted" 
         )}
         style={{ paddingLeft: `${level * 1.25}rem` }}
       >
@@ -126,6 +130,8 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
         <div
           className={cn(
             "flex flex-1 items-center gap-2 py-2 text-sm font-medium min-w-0",
+            // Ajusta o padding-left para compensar a barra vertical, se não estiver ativo
+            !isActive && "pl-3",
             isFolder && children.length === 0 && "ml-8",
             !isFolder && "ml-8"
           )}
@@ -138,7 +144,7 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       autoFocus
-                      className="h-7 w-full text-sm bg-background text-foreground" // Adicionado bg-background e text-foreground
+                      className="h-7 w-full text-sm bg-background text-foreground"
                       onKeyDown={(e) => {
                           if (e.key === 'Escape') setIsRenaming(false);
                       }}
@@ -213,7 +219,7 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
           setOpenFolders={setOpenFolders}
           onFolderSelect={onFolderSelect}
           onFolderClick={onFolderClick}
-          selectedFolderId={selectedFolderId} // Passando a nova prop
+          selectedFolderId={selectedFolderId}
         />
       ))}
     </div>
@@ -390,10 +396,10 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId, is
             onClick={onFolderSelect}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
-              isRecent && "bg-accent text-accent-foreground"
+              isRecent && "dyad-active-link"
             )}
           >
-            <Clock className="h-4 w-4" />
+            <Clock className="h-4 w-4 shrink-0" />
             Recentes
           </Link>
           
@@ -405,11 +411,11 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId, is
             onDrop={handleDropTrash}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
-              isTrash && "bg-accent text-accent-foreground",
+              isTrash && "dyad-active-link",
               isTrashDragOver && "bg-destructive/20 border border-destructive"
             )}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4 shrink-0" />
             Lixeira
           </Link>
           
@@ -427,10 +433,10 @@ export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId, is
                   onClick={onFolderSelect}
                   className={cn(
                       "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all hover:bg-muted hover:text-foreground",
-                      isRoot && !isRecent && !isTrash && "bg-accent text-accent-foreground"
+                      isRoot && !isRecent && !isTrash && "dyad-active-link"
                   )}
               >
-                  <FileIcon item={{ type: 'folder', id: 'root_virtual', name: 'Raiz' } as DocItem} className="h-4 w-4" />
+                  <FileIcon item={{ type: 'folder', id: 'root_virtual', name: 'Raiz' } as DocItem} className="h-4 w-4 shrink-0" />
                   Meus Documentos
               </Link>
           )}

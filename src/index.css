@@ -63,6 +63,11 @@ All colors MUST be HSL.
     --quote-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
     --system-name-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
     --login-button-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%)); /* NOVO */
+    
+    /* Cores para o novo efeito de destaque */
+    --highlight-color: 240 100% 60%; /* Usando um tom de azul/índigo para a barra */
+    --highlight-bg-start: 240 100% 98%; /* Fundo muito claro */
+    --highlight-bg-end: 0 0% 100%; /* Branco */
   }
 
   .dark {
@@ -113,6 +118,11 @@ All colors MUST be HSL.
     --quote-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
     --system-name-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
     --login-button-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%)); /* NOVO */
+    
+    /* Cores para o novo efeito de destaque (Dark Mode) */
+    --highlight-color: 215 85% 55%; /* Azul mais claro para contraste */
+    --highlight-bg-start: 217.2 32.6% 10%; /* Fundo escuro sutil */
+    --highlight-bg-end: 222.2 84% 4.9%; /* Fundo escuro */
   }
 }
 
@@ -123,6 +133,21 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  /* Efeito de Destaque Global para itens ativos/selecionados */
+  .dyad-active-link {
+    background: linear-gradient(90deg, hsl(var(--highlight-bg-start)), hsl(var(--highlight-bg-end)));
+    border-left: 4px solid hsl(var(--highlight-color));
+    border-radius: 6px;
+    transition: all 0.2s ease;
+  }
+  
+  /* Ajuste de padding para compensar a barra */
+  .dyad-active-link > * {
+    padding-left: 10px;
   }
 }
 
