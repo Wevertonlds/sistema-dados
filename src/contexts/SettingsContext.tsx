@@ -13,12 +13,14 @@ interface Settings {
   
   // Cores Principais
   primaryColor: PrimaryColor;
-  secondaryColor: PrimaryColor; // NOVO
-  accentColor: PrimaryColor;     // NOVO
+  secondaryColor: PrimaryColor; 
+  accentColor: PrimaryColor;     
   
   // Cores da Sidebar
-  sidebarBackgroundColor: PrimaryColor; // NOVO
-  sidebarPrimaryColor: PrimaryColor;    // NOVO (Cor de destaque dos links)
+  sidebarBackgroundColor: PrimaryColor; 
+  sidebarForegroundColor: PrimaryColor; // NOVO: Cor do texto normal da sidebar
+  sidebarPrimaryColor: PrimaryColor;    
+  sidebarPrimaryForegroundColor: PrimaryColor; // NOVO: Cor do texto ativo da sidebar
   
   loginBackgroundGradient: {
     startColor: PrimaryColor;
@@ -50,12 +52,14 @@ interface SettingsContextType {
   
   // Funções de Cores Principais
   setPrimaryColor: (color: PrimaryColor) => void;
-  setSecondaryColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
-  setAccentColor: (color: PrimaryColor) => void;     // NOVA FUNÇÃO
+  setSecondaryColor: (color: PrimaryColor) => void; 
+  setAccentColor: (color: PrimaryColor) => void;     
   
   // Funções de Cores da Sidebar
-  setSidebarBackgroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
-  setSidebarPrimaryColor: (color: PrimaryColor) => void;    // NOVA FUNÇÃO
+  setSidebarBackgroundColor: (color: PrimaryColor) => void; 
+  setSidebarForegroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
+  setSidebarPrimaryColor: (color: PrimaryColor) => void;    
+  setSidebarPrimaryForegroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
   
   setLoginBackgroundGradient: (gradient: Settings['loginBackgroundGradient']) => void;
   setQuoteTextColorGradient: (gradient: Settings['quoteTextColorGradient']) => void;
@@ -81,6 +85,8 @@ const availableColors: PrimaryColor[] = [
   { name: "Roxo", hsl: "262 84% 54%" },
   { name: "Cinza Claro", hsl: "210 40% 92%" },
   { name: "Cinza Escuro", hsl: "215 25% 15%" },
+  { name: "Branco", hsl: "0 0% 100%" }, // Adicionando Branco
+  { name: "Preto", hsl: "0 0% 0%" }, // Adicionando Preto
 ];
 
 const defaultSettings: Settings = {
@@ -93,8 +99,10 @@ const defaultSettings: Settings = {
   accentColor: availableColors[0], // Azul
   
   // Cores da Sidebar Padrão (Dark Blue/Gray)
-  sidebarBackgroundColor: { name: "Dark Blue", hsl: "215 30% 20%" },
-  sidebarPrimaryColor: availableColors[0], // Azul
+  sidebarBackgroundColor: { name: "Cinza Escuro", hsl: "215 30% 20%" },
+  sidebarForegroundColor: { name: "Branco", hsl: "210 40% 98%" }, // Texto normal
+  sidebarPrimaryColor: availableColors[0], // Azul (Fundo ativo)
+  sidebarPrimaryForegroundColor: { name: "Branco", hsl: "0 0% 100%" }, // Texto ativo
   
   loginBackgroundGradient: {
     startColor: availableColors[0], // Azul
@@ -152,7 +160,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         secondaryColor: restSettings.secondaryColor || defaultSettings.secondaryColor,
         accentColor: restSettings.accentColor || defaultSettings.accentColor,
         sidebarBackgroundColor: restSettings.sidebarBackgroundColor || defaultSettings.sidebarBackgroundColor,
+        sidebarForegroundColor: restSettings.sidebarForegroundColor || defaultSettings.sidebarForegroundColor, // NOVO
         sidebarPrimaryColor: restSettings.sidebarPrimaryColor || defaultSettings.sidebarPrimaryColor,
+        sidebarPrimaryForegroundColor: restSettings.sidebarPrimaryForegroundColor || defaultSettings.sidebarPrimaryForegroundColor, // NOVO
         
         loginBackgroundGradient,
         quoteTextColorGradient,
@@ -194,7 +204,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     
     // Aplica as cores da Sidebar
     document.documentElement.style.setProperty("--sidebar-background", settings.sidebarBackgroundColor.hsl);
+    document.documentElement.style.setProperty("--sidebar-foreground", settings.sidebarForegroundColor.hsl); // NOVO
     document.documentElement.style.setProperty("--sidebar-primary", settings.sidebarPrimaryColor.hsl);
+    document.documentElement.style.setProperty("--sidebar-primary-foreground", settings.sidebarPrimaryForegroundColor.hsl); // NOVO
     
     // Aplica as cores do gradiente de fundo
     document.documentElement.style.setProperty("--gradient-start", settings.loginBackgroundGradient.startColor.hsl);
@@ -212,7 +224,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settings.secondaryColor, 
     settings.accentColor,
     settings.sidebarBackgroundColor,
+    settings.sidebarForegroundColor,
     settings.sidebarPrimaryColor,
+    settings.sidebarPrimaryForegroundColor,
     settings.loginBackgroundGradient, 
     settings.quoteTextColorGradient, 
     settings.systemNameTextColorGradient
@@ -242,8 +256,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, sidebarBackgroundColor: color }));
   };
   
+  const setSidebarForegroundColor = (color: PrimaryColor) => {
+    setSettings(s => ({ ...s, sidebarForegroundColor: color }));
+  };
+  
   const setSidebarPrimaryColor = (color: PrimaryColor) => {
     setSettings(s => ({ ...s, sidebarPrimaryColor: color }));
+  };
+  
+  const setSidebarPrimaryForegroundColor = (color: PrimaryColor) => {
+    setSettings(s => ({ ...s, sidebarPrimaryForegroundColor: color }));
   };
   
   const setLoginBackgroundGradient = (gradient: Settings['loginBackgroundGradient']) => {
@@ -301,7 +323,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setSecondaryColor,
         setAccentColor,
         setSidebarBackgroundColor,
+        setSidebarForegroundColor,
         setSidebarPrimaryColor,
+        setSidebarPrimaryForegroundColor,
         setLoginBackgroundGradient,
         setQuoteTextColorGradient,
         setSystemNameTextColorGradient,

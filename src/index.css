@@ -47,9 +47,9 @@ All colors MUST be HSL.
 
     /* Sidebar Specific Colors (Controladas pelo SettingsContext) */
     --sidebar-background: 215 30% 20%;
-    --sidebar-foreground: 210 40% 98%;
+    --sidebar-foreground: 210 40% 98%; /* Cor do texto normal */
     --sidebar-primary: 215 85% 45%; /* Cor de destaque dos links ativos na sidebar */
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary-foreground: 0 0% 100%; /* Cor do texto ativo */
     --sidebar-accent: 215 25% 25%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 215 20% 30%;
@@ -99,9 +99,9 @@ All colors MUST be HSL.
     
     /* Sidebar Specific Colors (Controladas pelo SettingsContext) */
     --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-foreground: 240 4.8% 95.9%; /* Cor do texto normal */
     --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary-foreground: 0 0% 100%; /* Cor do texto ativo */
     --sidebar-accent: 240 3.7% 15.9%;
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;

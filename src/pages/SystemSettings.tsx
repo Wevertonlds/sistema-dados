@@ -25,7 +25,9 @@ export default function SystemSettings() {
     setSecondaryColor,
     setAccentColor,
     setSidebarBackgroundColor,
+    setSidebarForegroundColor,
     setSidebarPrimaryColor,
+    setSidebarPrimaryForegroundColor,
     setLoginBackgroundGradient,
     setQuoteTextColorGradient,
     setSystemNameTextColorGradient,
@@ -160,16 +162,26 @@ export default function SystemSettings() {
             {/* LINHA 2: Cores da Sidebar */}
             <div className="space-y-4">
                 <h4 className="font-medium">Cores da Barra Lateral (Sidebar)</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <ColorSelector 
                         label="Fundo da Sidebar" 
                         currentColor={settings.sidebarBackgroundColor} 
                         onSelectColor={setSidebarBackgroundColor} 
                     />
                     <ColorSelector 
-                        label="Destaque Ativo da Sidebar" 
+                        label="Texto Normal da Sidebar" 
+                        currentColor={settings.sidebarForegroundColor} 
+                        onSelectColor={setSidebarForegroundColor} 
+                    />
+                    <ColorSelector 
+                        label="Fundo Ativo da Sidebar" 
                         currentColor={settings.sidebarPrimaryColor} 
                         onSelectColor={setSidebarPrimaryColor} 
+                    />
+                    <ColorSelector 
+                        label="Texto Ativo da Sidebar" 
+                        currentColor={settings.sidebarPrimaryForegroundColor} 
+                        onSelectColor={setSidebarPrimaryForegroundColor} 
                     />
                 </div>
             </div>
