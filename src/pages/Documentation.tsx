@@ -38,6 +38,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger, // IMPORTAÇÃO FALTANTE
 } from "@/components/ui/alert-dialog";
 import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
 import { format } from "date-fns";
