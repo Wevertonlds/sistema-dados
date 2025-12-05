@@ -7,7 +7,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { ChatProvider } from "@/contexts/ChatContext";
 import { DocumentationProvider } from "@/contexts/DocumentationContext";
-import { GoalsProvider } from "@/contexts/GoalsContext"; // NOVO
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
@@ -19,7 +18,6 @@ import Documentation from "./pages/Documentation";
 import StoreManagement from "./pages/StoreManagement";
 import ModuleManagement from "./pages/ModuleManagement";
 import HR from "./pages/HR";
-import Goals from "./pages/Goals"; // NOVO
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -32,7 +30,6 @@ const App = () => (
           <SettingsProvider>
             <ChatProvider>
               <DocumentationProvider>
-                <GoalsProvider> {/* NOVO CONTEXTO */}
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
@@ -48,14 +45,12 @@ const App = () => (
                         <Route path="/store-management" element={<StoreManagement />} />
                         <Route path="/module-management" element={<ModuleManagement />} />
                         <Route path="/hr" element={<HR />} />
-                        <Route path="/goals" element={<Goals />} /> {/* NOVA ROTA */}
                       </Route>
 
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </BrowserRouter>
                   <ChatWindow />
-                </GoalsProvider>
               </DocumentationProvider>
             </ChatProvider>
           </SettingsProvider>

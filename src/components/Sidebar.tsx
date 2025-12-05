@@ -16,7 +16,6 @@ import {
   Users,
   GraduationCap,
   Briefcase, 
-  Target, // Importando Target para Metas
 } from "lucide-react";
 
 const NavLink = ({ to, icon: Icon, children }: { to: string; icon: React.ElementType; children: React.ReactNode }) => {
@@ -49,7 +48,6 @@ export function Sidebar() {
   // Módulos de Conteúdo
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canAccessGoals = user.approvedModules.goals; // NOVO
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -92,13 +90,6 @@ export function Sidebar() {
             {!isCEO && canAccessHR && (
               <NavLink to="/hr" icon={Briefcase}>
                 Recursos Humanos
-              </NavLink>
-            )}
-            
-            {/* Módulo de Metas (Visível apenas se não for CEO E tiver permissão) */}
-            {!isCEO && canAccessGoals && (
-              <NavLink to="/goals" icon={Target}>
-                Metas
               </NavLink>
             )}
             

@@ -6,7 +6,7 @@ import { useChat } from "@/contexts/ChatContext";
 import { Sidebar } from "./Sidebar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap, Briefcase, Target } from "lucide-react";
+import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap, Briefcase } from "lucide-react";
 import { ChatButton } from "./ChatButton";
 import { StartChatModal } from "./StartChatModal";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,6 @@ export function ProtectedLayout() {
   // Módulos de Conteúdo
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  const canAccessGoals = user.approvedModules.goals; // NOVO
 
   // Calculate total pending count for NotificationBell (now only for requests)
   const totalPendingAccess = pendingRequests.length;
@@ -102,9 +101,6 @@ export function ProtectedLayout() {
                 
                 {/* Módulo de RH (Visível apenas se não for CEO E tiver permissão) */}
                 {!isCEO && canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
-                
-                {/* Módulo de Metas (Visível apenas se não for CEO E tiver permissão) */}
-                {!isCEO && canAccessGoals && <MobileNavLink to="/goals" icon={Target} onLinkClick={handleLinkClick}>Metas</MobileNavLink>}
                 
                 {/* Módulos de Gerenciamento (Visíveis para CEO/DIRETOR) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}

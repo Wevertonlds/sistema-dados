@@ -143,7 +143,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           hr: ['FULL'], // Garantindo FULL
           documentation: ['FULL'], // Garantindo FULL
           audit_log: ['VIEW'],
-          goals: ['FULL'], // Garantindo FULL para o novo módulo
         },
         createdAt: new Date().toISOString(),
         storeIds: storesData.map(s => s.id),
