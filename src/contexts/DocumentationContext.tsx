@@ -39,7 +39,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           ownerId: "ceo-default-user",
-          accessControlList: [],
+          accessControlList: undefined, // Alterado para undefined para herdar permissão de módulo
         };
         setItems([initialFolder]);
         localStorage.setItem(STORAGE_KEY, JSON.stringify([initialFolder]));
@@ -130,7 +130,8 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       id: Math.random().toString(36).substr(2, 9),
       name, type: "folder", parentId,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-      ownerId: user.id, accessControlList: [],
+      ownerId: user.id, 
+      accessControlList: undefined, // Alterado para undefined
     };
     saveItems([...items, newFolder]);
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
@@ -161,8 +162,11 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   };
 
   const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {
+    // Se o ACL for vazio, definimos como [] para que a herança seja anulada.
+    const aclToSave = newAcl.length > 0 ? newAcl : [];
+    
     const updatedItems = items.map(item =>
-      item.id === itemId ? { ...item, accessControlList: newAcl, updatedAt: new Date().toISOString() } : item
+      item.id === itemId ? { ...item, accessControlList: aclToSave, updatedAt: new Date().toISOString() } : item
     );
     saveItems(updatedItems);
 
