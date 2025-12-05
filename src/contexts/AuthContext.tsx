@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey, MembershipStatus, InviteCode } from "@/types/auth";
+import { User, AccessRequest, DeletionRequest, Position, RequestedModule, ApprovedModules, ModuleKey } from "@/types/auth";
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
@@ -12,8 +12,6 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => Promise<void>;
-  createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'> & { password: string }) => Promise<User>; // Retorna User e exige senha
-  updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
@@ -38,11 +36,6 @@ interface AuthContextType {
   deleteStore: (storeId: string) => Promise<void>;
   positions: Position[];
   addPosition: (position: Position) => Promise<void>;
-  
-  // --- Funções de Convite ---
-  generateInviteCode: (userId: string) => Promise<string>;
-  validateAndUseInviteCode: (code: string) => Promise<User | null>;
-  markInviteCodeAsUsed: (code: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -53,8 +46,7 @@ const STORAGE_KEYS = {
   REQUESTS: "auth_requests",
   DELETION_REQUESTS: "auth_deletion_requests",
   STORES: "auth_stores",
-  INVITE_CODES: "auth_invite_codes",
-  POSITIONS: "auth_positions", // Novo storage key para cargos
+  POSITIONS: "auth_positions",
 };
 
 interface StoredUser extends User {
@@ -63,8 +55,6 @@ interface StoredUser extends User {
 
 function getAllUsersFromStorage(): StoredUser[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]"); }
 function getAllStoresFromStorage(): Store[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]"); }
-function getAllInviteCodesFromStorage(): InviteCode[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.INVITE_CODES) || "[]"); }
-function saveInviteCodesToStorage(codes: InviteCode[]) { localStorage.setItem(STORAGE_KEYS.INVITE_CODES, JSON.stringify(codes)); }
 function getPositionsFromStorage(): Position[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.POSITIONS) || "[]"); }
 function savePositionsToStorage(positions: Position[]) { localStorage.setItem(STORAGE_KEYS.POSITIONS, JSON.stringify(positions)); }
 
@@ -174,7 +164,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadDeletionRequests();
   }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
 
-  // ... (restante das funções do AuthContext permanecem as mesmas)
   const addStore = async (storeData: Omit<Store, "id">) => {
     if (!user?.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
@@ -284,9 +273,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canManageModules: false,
       position: data.position as Position,
       password: data.password, // Armazena a senha
-      membershipStatus: 'APROVADO', // Define como APROVADO, pois foi criado pelo RH
       
-      // Garantindo que todos os campos da ficha de admissão estejam presentes
+      // Inicializando todos os campos da ficha de admissão para evitar erros de tipo
       cpf: data.cpf || "", 
       rg: data.rg || "", 
       birthDate: data.birthDate || "", 
@@ -311,68 +299,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sonnerToast.success("Colaborador criado com sucesso!", {
       description: `${newEmployee.fullName} agora pode acessar o sistema com a senha inicial.`,
     });
-  };
-
-  const createNewAdmission = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'> & { password: string }): Promise<User> => {
-    if (!user) throw new Error("Ação não permitida.");
-
-    const users = getAllUsersFromStorage();
-    if (users.some(u => u.email === data.email)) {
-      throw new Error("Este email já está em uso.");
-    }
-
-    const hierarchy = getHierarchyByPosition(data.position as Position);
-    const newAssociate: StoredUser = {
-      ...data,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: new Date().toISOString(),
-      isActive: true, // Ativo, mas pendente de aprovação de ficha
-      needsApproval: true, // Precisa de aprovação de módulos
-      approvedModules: {},
-      hierarchyLevel: hierarchy.level,
-      membershipStatus: "PENDENTE",
-      approvalHistory: [{
-        timestamp: new Date().toISOString(),
-        actorId: user.id,
-        actorName: user.fullName,
-        status: "PENDENTE",
-        notes: "Ficha de admissão criada."
-      }],
-      canUseChat: true,
-      canManageModules: false,
-      position: data.position as Position,
-      password: data.password, // Armazena a senha
-    };
-
-    users.push(newAssociate);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    logAction(user, "CREATE_ADMISSION", { newAssociateEmail: newAssociate.email });
-    loadUsers();
-    return newAssociate; // Retorna o novo usuário
-  };
-
-  const updateMembershipStatus = async (userId: string, status: MembershipStatus, notes: string) => {
-    if (!user) return;
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) return;
-
-    const userToUpdate = users[userIndex];
-    userToUpdate.membershipStatus = status;
-    
-    const historyEntry = {
-      timestamp: new Date().toISOString(),
-      actorId: user.id,
-      actorName: user.fullName,
-      status,
-      notes,
-    };
-    userToUpdate.approvalHistory = [...(userToUpdate.approvalHistory || []), historyEntry];
-
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    logAction(user, "UPDATE_MEMBERSHIP_STATUS", { targetUserId: userId, newStatus: status, notes });
-    loadUsers();
-    sonnerToast.success("Status da ficha atualizado com sucesso!");
   };
   
   const login = async (email: string, password: string) => {
@@ -406,15 +332,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Usuário inativo");
     }
     
-    // Verifica se o status de adesão permite o login
-    if (foundUser.membershipStatus && foundUser.membershipStatus !== 'APROVADO') {
-        toast({
-            title: "Acesso negado",
-            description: `Sua ficha de admissão está com status: ${foundUser.membershipStatus}.`,
-            variant: "destructive",
-        });
-        throw new Error(`Ficha de admissão pendente: ${foundUser.membershipStatus}`);
-    }
+    // Removendo a verificação de membershipStatus, pois o fluxo de onboarding foi removido.
 
     const userWithoutPassword: User = (({ password, ...rest }) => rest)(foundUser);
 
@@ -736,91 +654,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sonnerToast.success("Usuário excluído com sucesso!");
   };
   
-  const generateInviteCode = useCallback(async (userId: string): Promise<string> => {
-    if (!user) throw new Error("Apenas RH pode gerar códigos.");
-    
-    const codes = getAllInviteCodesFromStorage();
-    const existingCode = codes.find(c => c.userId === userId && !c.used && new Date(c.expiresAt) > new Date());
-    
-    if (existingCode) {
-        const targetUser = getAllUsersFromStorage().find(u => u.id === userId);
-        if (targetUser?.membershipStatus === 'REVISAR_DOCUMENTOS') {
-            existingCode.used = false;
-            saveInviteCodesToStorage(codes);
-            sonnerToast.info("Código existente reutilizado para revisão.", { description: `O código ${existingCode.code} ainda é válido.` });
-            return existingCode.code;
-        }
-        
-        sonnerToast.info("Código existente reutilizado.", { description: `O código ${existingCode.code} ainda é válido.` });
-        return existingCode.code;
-    }
-
-    const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
-
-    const inviteCode: InviteCode = {
-        code: newCode,
-        userId,
-        expiresAt: expiresAt.toISOString(),
-        used: false,
-    };
-
-    const updatedCodes = codes.filter(c => c.userId !== userId || c.used || new Date(c.expiresAt) < new Date());
-    updatedCodes.push(inviteCode);
-    saveInviteCodesToStorage(updatedCodes);
-    
-    logAction(user, "GENERATE_INVITE_CODE", { targetUserId: userId, code: newCode });
-    return newCode;
-  }, [user]);
-
-  const validateAndUseInviteCode = useCallback(async (code: string): Promise<User | null> => {
-    const codes = getAllInviteCodesFromStorage();
-    const codeIndex = codes.findIndex(c => c.code === code);
-
-    if (codeIndex === -1) {
-        sonnerToast.error("Código inválido.", { description: "O código não foi encontrado." });
-        return null;
-    }
-
-    const inviteCode = codes[codeIndex];
-    const targetUser = getAllUsersFromStorage().find(u => u.id === inviteCode.userId);
-
-    if (!targetUser) {
-        sonnerToast.error("Usuário não encontrado.", { description: "O usuário associado ao código não existe mais." });
-        return null;
-    }
-
-    if (inviteCode.used && targetUser.membershipStatus !== 'REVISAR_DOCUMENTOS') {
-        sonnerToast.error("Código já utilizado.", { description: "Este código já foi usado para preencher a ficha." });
-        return null;
-    }
-
-    if (new Date(inviteCode.expiresAt) < new Date()) {
-        sonnerToast.error("Código expirado.", { description: "O código de convite expirou." });
-        return null;
-    }
-    
-    if (targetUser.membershipStatus !== 'PENDENTE' && targetUser.membershipStatus !== 'REVISAR_DOCUMENTOS') {
-        sonnerToast.error("Ficha já processada.", { description: `O status da ficha é '${targetUser.membershipStatus}'.` });
-        return null;
-    }
-    
-    loadUsers(); 
-
-    const userWithoutPassword: User = (({ password, ...rest }) => rest)(targetUser);
-    return userWithoutPassword;
-  }, [loadUsers]);
-  
-  const markInviteCodeAsUsed = useCallback(async (code: string) => {
-    const codes = getAllInviteCodesFromStorage();
-    const codeIndex = codes.findIndex(c => c.code === code);
-    if (codeIndex !== -1) {
-        codes[codeIndex].used = true;
-        saveInviteCodesToStorage(codes);
-    }
-  }, []);
-
+  // Removendo funções de convite
+  // generateInviteCode, validateAndUseInviteCode, markInviteCodeAsUsed
 
   return (
     <AuthContext.Provider
@@ -831,8 +666,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         createEmployee,
         logout,
-        createNewAdmission: createNewAdmission as AuthContextType['createNewAdmission'],
-        updateMembershipStatus,
         requestAccess,
         updateProfile,
         pendingRequests,
@@ -857,9 +690,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deleteStore,
         positions,
         addPosition,
-        generateInviteCode,
-        validateAndUseInviteCode,
-        markInviteCodeAsUsed,
       }}
     >
       {children}

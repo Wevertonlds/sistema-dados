@@ -14,33 +14,6 @@ export interface RequestedModule {
   permissionLevels: PermissionLevel[];
 }
 
-// --- Novos Tipos para Ficha de Adesão ---
-export type MembershipStatus = "PENDENTE" | "APROVADO" | "REJEITADO" | "REVISAR_DOCUMENTOS";
-
-export interface UploadedDocument {
-  id: string;
-  name: string;
-  type: string;
-  size: number;
-  uploadedAt: string;
-}
-
-export interface ApprovalHistoryEntry {
-  timestamp: string;
-  actorId: string;
-  actorName:string;
-  status: MembershipStatus;
-  notes?: string;
-}
-
-export interface InviteCode {
-  code: string;
-  userId: string;
-  expiresAt: string;
-  used: boolean;
-}
-// -----------------------------------------
-
 export interface User {
   id: string;
   email: string;
@@ -57,17 +30,14 @@ export interface User {
   canUseChat?: boolean;
   canManageModules?: boolean;
 
-  // --- Campos da Ficha de Adesão ---
-  membershipStatus?: MembershipStatus;
-  
-  // Dados Pessoais
+  // Dados Pessoais (mantidos para o formulário de criação/edição)
   cpf?: string;
   rg?: string;
   birthDate?: string;
   nationality?: string;
   maritalStatus?: string;
   
-  // Endereço (já existente, mas será usado aqui)
+  // Endereço
   address?: {
     cep: string;
     street: string;
@@ -78,7 +48,7 @@ export interface User {
     state: string;
   };
   
-  // Contato (telefone já existe)
+  // Contato
   phone?: string;
 
   // Dados Profissionais
@@ -96,14 +66,10 @@ export interface User {
   };
 
   // Documentos e Termos
-  uploadedDocuments?: UploadedDocument[];
+  uploadedDocuments?: any[];
   digitalSignature?: string; // Armazena o nome digitado como assinatura
   lgpdAccepted?: boolean;
   
-  // Histórico
-  approvalHistory?: ApprovalHistoryEntry[];
-  // employmentHistory removido
-
   // Campos antigos que podem ser reutilizados ou removidos
   emergencyContact?: { name: string; phone: string };
   personalFolderId?: string;

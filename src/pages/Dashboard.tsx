@@ -10,12 +10,12 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, FileWarning, UserPlus } from "lucide-react";
+import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, UserPlus } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
-import { ModuleKey, PermissionLevel } from "@/types/auth";
+import { ModuleKey } from "@/types/auth";
 // InitiateAdmissionModal e o estado isInitiateModalOpen foram removidos
 
 export default function Dashboard() {
@@ -92,9 +92,7 @@ export default function Dashboard() {
 
 
   const userHierarchy = getHierarchyByPosition(user.position);
-  const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
-  
-  const needsAdmissionReview = user.membershipStatus === 'REVISAR_DOCUMENTOS';
+  const canApprove = user.canApproveUpToLevel ? user.canApproveUpUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
   
   // Apenas CEO e DIRETOR podem iniciar admissão (simulando RH)
   const canInitiateAdmission = user.position === 'CEO' || user.position === 'DIRETOR';
@@ -199,28 +197,6 @@ export default function Dashboard() {
             </Card>
         </div>
         {/* --- END KPI CARDS SECTION --- */}
-
-        {needsAdmissionReview && (
-          <Card className="border-warning bg-warning/5">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <FileWarning className="w-6 h-6 text-warning" />
-                <div>
-                  <CardTitle className="text-warning">Ação Necessária: Revisão Cadastral</CardTitle>
-                  <CardDescription>
-                    O RH solicitou uma revisão na sua ficha de admissão. Por favor, clique abaixo para corrigir os dados.
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-                <Button onClick={() => navigate('/onboarding')} className="gap-2">
-                    <FileWarning className="w-4 h-4" />
-                    Revisar Ficha Agora
-                </Button>
-            </CardContent>
-          </Card>
-        )}
 
         {user.needsApproval && (
           <Card className="border-warning bg-warning/5">

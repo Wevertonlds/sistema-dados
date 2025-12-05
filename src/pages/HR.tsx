@@ -10,16 +10,16 @@ export default function HR() {
   const { user } = useAuth();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   
-  // Verifica se o usuário tem permissão de EDIT ou FULL no módulo HR
-  const canCreateEmployee = user?.approvedModules.hr?.includes('EDIT') || user?.approvedModules.hr?.includes('FULL');
+  // Verifica se o usuário tem permissão de VIEW no módulo HR para acessar a página
+  const canAccessHR = user?.approvedModules.hr;
 
-  if (!canCreateEmployee) {
+  if (!canAccessHR) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted p-4">
         <div className="text-center">
           <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
           <p className="mb-4 text-muted-foreground">
-            Você não tem permissão para criar novos colaboradores.
+            Você não tem permissão para acessar o módulo de Recursos Humanos.
           </p>
           <Button asChild>
             <Link to="/dashboard">Voltar ao Dashboard</Link>

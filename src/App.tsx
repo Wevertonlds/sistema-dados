@@ -15,10 +15,9 @@ import NotFound from "./pages/NotFound";
 import Management from "./pages/Management";
 import SystemSettings from "./pages/SystemSettings";
 import Documentation from "./pages/Documentation";
-import Onboarding from "./pages/Onboarding";
 import StoreManagement from "./pages/StoreManagement";
 import ModuleManagement from "./pages/ModuleManagement";
-import HR from "./pages/HR"; // Importando a nova página HR
+import HR from "./pages/HR";
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -36,7 +35,6 @@ const App = () => (
                   <BrowserRouter>
                     <Routes>
                       <Route path="/" element={<Login />} />
-                      <Route path="/onboarding" element={<Onboarding />} />
                       
                       {/* Rotas Protegidas com o novo Layout */}
                       <Route element={<ProtectedLayout />}>
@@ -46,7 +44,7 @@ const App = () => (
                         <Route path="/documentation" element={<Documentation />} />
                         <Route path="/store-management" element={<StoreManagement />} />
                         <Route path="/module-management" element={<ModuleManagement />} />
-                        <Route path="/hr" element={<HR />} /> {/* Nova rota para RH */}
+                        <Route path="/hr" element={<HR />} />
                       </Route>
 
                       <Route path="*" element={<NotFound />} />
