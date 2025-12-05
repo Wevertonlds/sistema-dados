@@ -57,14 +57,11 @@ All colors MUST be HSL.
 
     /* Login Specific / Gradients (Controladas pelo SettingsContext) */
     --login-background: 215 85% 45%;
-    --gradient-start: 215 85% 45%;
-    --gradient-end: 262 84% 54%;
     
-    --quote-text-start: 215 85% 45%;
-    --quote-text-end: 262 84% 54%;
-    
-    --system-name-start: 215 85% 45%;
-    --system-name-end: 262 84% 54%;
+    /* Variáveis que armazenam a string CSS completa do gradiente */
+    --login-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
+    --quote-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
+    --system-name-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
   }
 
   .dark {
@@ -109,14 +106,11 @@ All colors MUST be HSL.
 
     /* Login Specific / Gradients (Controladas pelo SettingsContext) */
     --login-background: 210 40% 98%;
-    --gradient-start: 210 40% 98%;
-    --gradient-end: 217.2 32.6% 17.5%;
     
-    --quote-text-start: 210 40% 98%;
-    --quote-text-end: 217.2 32.6% 17.5%;
-    
-    --system-name-start: 210 40% 98%;
-    --system-name-end: 217.2 32.6% 17.5%;
+    /* Variáveis que armazenam a string CSS completa do gradiente */
+    --login-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
+    --quote-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
+    --system-name-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
   }
 }
 
@@ -132,14 +126,14 @@ All colors MUST be HSL.
 
 @layer utilities {
   .bg-login-gradient {
-    background-image: linear-gradient(to bottom right, hsl(var(--gradient-start)), hsl(var(--gradient-end)));
+    background-image: var(--login-gradient-css);
   }
   
   .bg-quote-text-gradient {
-    background-image: linear-gradient(to right, hsl(var(--quote-text-start)), hsl(var(--quote-text-end)));
+    background-image: var(--quote-gradient-css);
   }
   
   .bg-system-name-gradient {
-    background-image: linear-gradient(to right, hsl(var(--system-name-start)), hsl(var(--system-name-end)));
+    background-image: var(--system-name-gradient-css);
   }
 }

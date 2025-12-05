@@ -93,16 +93,16 @@ export default function SystemSettings() {
     </div>
   );
   
-  const handleBackgroundGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
-    setLoginBackgroundGradient({ startColor, endColor });
+  const handleBackgroundGradientChange = (colors: PrimaryColor[]) => {
+    setLoginBackgroundGradient(colors);
   };
   
-  const handleQuoteTextGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
-    setQuoteTextColorGradient({ startColor, endColor });
+  const handleQuoteTextGradientChange = (colors: PrimaryColor[]) => {
+    setQuoteTextColorGradient(colors);
   };
   
-  const handleSystemNameTextGradientChange = (startColor: PrimaryColor, endColor: PrimaryColor) => {
-    setSystemNameTextColorGradient({ startColor, endColor });
+  const handleSystemNameTextGradientChange = (colors: PrimaryColor[]) => {
+    setSystemNameTextColorGradient(colors);
   };
 
   return (
@@ -231,24 +231,21 @@ export default function SystemSettings() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <GradientSelector
                         label="Fundo do Login"
-                        startColor={settings.loginBackgroundGradient.startColor}
-                        endColor={settings.loginBackgroundGradient.endColor}
+                        colors={settings.loginBackgroundGradient}
                         availableColors={availableColors}
                         onGradientChange={handleBackgroundGradientChange}
                     />
                     
                     <GradientSelector
                         label="Texto da Citação"
-                        startColor={settings.quoteTextColorGradient.startColor}
-                        endColor={settings.quoteTextColorGradient.endColor}
+                        colors={settings.quoteTextColorGradient}
                         availableColors={availableColors}
                         onGradientChange={handleQuoteTextGradientChange}
                     />
                     
                     <GradientSelector
                         label="Nome do Sistema"
-                        startColor={settings.systemNameTextColorGradient.startColor}
-                        endColor={settings.systemNameTextColorGradient.endColor}
+                        colors={settings.systemNameTextColorGradient}
                         availableColors={availableColors}
                         onGradientChange={handleSystemNameTextGradientChange}
                     />

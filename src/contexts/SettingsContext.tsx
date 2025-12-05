@@ -1,10 +1,23 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { getDailyQuote, Quote, QuoteThemeKey, QUOTE_THEMES } from "@/lib/quotes";
 
 export type PrimaryColor = {
   name: string;
   hsl: string;
+};
+
+// Função auxiliar para gerar a string CSS do gradiente com paradas uniformes
+const generateCssGradient = (colors: PrimaryColor[]): string => {
+    if (colors.length === 0) return 'none';
+    if (colors.length === 1) return `hsl(${colors[0].hsl})`;
+
+    const step = 100 / (colors.length - 1);
+    const colorStops = colors.map((color, index) => 
+        `hsl(${color.hsl}) ${Math.round(index * step)}%`
+    ).join(', ');
+
+    return `linear-gradient(to right, ${colorStops})`;
 };
 
 interface Settings {
@@ -18,22 +31,15 @@ interface Settings {
   
   // Cores da Sidebar
   sidebarBackgroundColor: PrimaryColor; 
-  sidebarForegroundColor: PrimaryColor; // NOVO: Cor do texto normal da sidebar
+  sidebarForegroundColor: PrimaryColor; // Cor do texto normal da sidebar
   sidebarPrimaryColor: PrimaryColor;    
-  sidebarPrimaryForegroundColor: PrimaryColor; // NOVO: Cor do texto ativo da sidebar
+  sidebarPrimaryForegroundColor: PrimaryColor; // Cor do texto ativo da sidebar
   
-  loginBackgroundGradient: {
-    startColor: PrimaryColor;
-    endColor: PrimaryColor;
-  };
-  quoteTextColorGradient: {
-    startColor: PrimaryColor;
-    endColor: PrimaryColor;
-  };
-  systemNameTextColorGradient: {
-    startColor: PrimaryColor;
-    endColor: PrimaryColor;
-  };
+  // Gradientes agora são arrays de PrimaryColor
+  loginBackgroundGradient: PrimaryColor[];
+  quoteTextColorGradient: PrimaryColor[];
+  systemNameTextColorGradient: PrimaryColor[];
+  
   logoUrl: string | null;
   mascotUrl: string | null;
   logoWidth: number;
@@ -57,13 +63,15 @@ interface SettingsContextType {
   
   // Funções de Cores da Sidebar
   setSidebarBackgroundColor: (color: PrimaryColor) => void; 
-  setSidebarForegroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
+  setSidebarForegroundColor: (color: PrimaryColor) => void; 
   setSidebarPrimaryColor: (color: PrimaryColor) => void;    
-  setSidebarPrimaryForegroundColor: (color: PrimaryColor) => void; // NOVA FUNÇÃO
+  setSidebarPrimaryForegroundColor: (color: PrimaryColor) => void; 
   
-  setLoginBackgroundGradient: (gradient: Settings['loginBackgroundGradient']) => void;
-  setQuoteTextColorGradient: (gradient: Settings['quoteTextColorGradient']) => void;
-  setSystemNameTextColorGradient: (gradient: Settings['systemNameTextColorGradient']) => void;
+  // Funções de Gradiente
+  setLoginBackgroundGradient: (colors: PrimaryColor[]) => void;
+  setQuoteTextColorGradient: (colors: PrimaryColor[]) => void;
+  setSystemNameTextColorGradient: (colors: PrimaryColor[]) => void;
+  
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
   setLogoWidth: (width: number) => void;
@@ -83,10 +91,11 @@ const availableColors: PrimaryColor[] = [
   { name: "Laranja", hsl: "25 95% 53%" },
   { name: "Rosa", hsl: "330 84% 54%" },
   { name: "Roxo", hsl: "262 84% 54%" },
+  { name: "Vermelho", hsl: "0 84% 60%" }, // Adicionado Vermelho
   { name: "Cinza Claro", hsl: "210 40% 92%" },
   { name: "Cinza Escuro", hsl: "215 25% 15%" },
-  { name: "Branco", hsl: "0 0% 100%" }, // Adicionando Branco
-  { name: "Preto", hsl: "0 0% 0%" }, // Adicionando Preto
+  { name: "Branco", hsl: "0 0% 100%" }, 
+  { name: "Preto", hsl: "0 0% 0%" }, 
 ];
 
 const defaultSettings: Settings = {
@@ -95,27 +104,29 @@ const defaultSettings: Settings = {
   
   // Cores Principais Padrão
   primaryColor: availableColors[0], // Azul
-  secondaryColor: availableColors[5], // Cinza Claro
+  secondaryColor: availableColors[6], // Cinza Claro
   accentColor: availableColors[0], // Azul
   
   // Cores da Sidebar Padrão (Dark Blue/Gray)
   sidebarBackgroundColor: { name: "Cinza Escuro", hsl: "215 30% 20%" },
-  sidebarForegroundColor: { name: "Branco", hsl: "210 40% 98%" }, // Texto normal
+  sidebarForegroundColor: { name: "Branco", hsl: "210 40% 98%" }, 
   sidebarPrimaryColor: availableColors[0], // Azul (Fundo ativo)
-  sidebarPrimaryForegroundColor: { name: "Branco", hsl: "0 0% 100%" }, // Texto ativo
+  sidebarPrimaryForegroundColor: { name: "Branco", hsl: "0 0% 100%" }, 
   
-  loginBackgroundGradient: {
-    startColor: availableColors[0], // Azul
-    endColor: availableColors[4],   // Roxo
-  },
-  quoteTextColorGradient: {
-    startColor: availableColors[0],
-    endColor: availableColors[4],
-  },
-  systemNameTextColorGradient: {
-    startColor: availableColors[0],
-    endColor: availableColors[4],
-  },
+  // Gradientes Padrão (usando array de 2 cores)
+  loginBackgroundGradient: [
+    availableColors[0], // Azul
+    availableColors[4],   // Roxo
+  ],
+  quoteTextColorGradient: [
+    availableColors[0],
+    availableColors[4],
+  ],
+  systemNameTextColorGradient: [
+    availableColors[0],
+    availableColors[4],
+  ],
+  
   logoUrl: "/logo.png",
   mascotUrl: null,
   logoWidth: 240,
@@ -138,35 +149,34 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
       
       // Lógica de migração/garantia de campos
-      const { loginBackgroundColor, ...restSettings } = parsedSettings;
+      const { loginBackgroundColor, loginBackgroundGradient, quoteTextColorGradient, systemNameTextColorGradient, ...restSettings } = parsedSettings;
       
-      let loginBackgroundGradient = defaultSettings.loginBackgroundGradient;
-      if (loginBackgroundColor) {
-        loginBackgroundGradient = {
-          startColor: loginBackgroundColor,
-          endColor: defaultSettings.primaryColor,
-        };
-      } else if (restSettings.loginBackgroundGradient) {
-        loginBackgroundGradient = restSettings.loginBackgroundGradient;
-      }
-      
-      const quoteTextColorGradient = restSettings.quoteTextColorGradient || defaultSettings.quoteTextColorGradient;
-      const systemNameTextColorGradient = restSettings.systemNameTextColorGradient || defaultSettings.systemNameTextColorGradient;
+      // Migração de gradientes antigos (se eram objetos {startColor, endColor}) para o novo formato de array
+      const migrateGradient = (oldValue: any, defaultValue: PrimaryColor[]): PrimaryColor[] => {
+          if (Array.isArray(oldValue)) return oldValue;
+          if (oldValue && oldValue.startColor && oldValue.endColor) {
+              return [oldValue.startColor, oldValue.endColor];
+          }
+          return defaultValue;
+      };
+
+      const finalLoginBackgroundGradient = migrateGradient(loginBackgroundGradient, defaultSettings.loginBackgroundGradient);
+      const finalQuoteTextColorGradient = migrateGradient(quoteTextColorGradient, defaultSettings.quoteTextColorGradient);
+      const finalSystemNameTextColorGradient = migrateGradient(systemNameTextColorGradient, defaultSettings.systemNameTextColorGradient);
 
       return { 
         ...defaultSettings, 
         ...restSettings,
-        // Garantindo que os novos campos existam, mesmo que não estivessem salvos
         secondaryColor: restSettings.secondaryColor || defaultSettings.secondaryColor,
         accentColor: restSettings.accentColor || defaultSettings.accentColor,
         sidebarBackgroundColor: restSettings.sidebarBackgroundColor || defaultSettings.sidebarBackgroundColor,
-        sidebarForegroundColor: restSettings.sidebarForegroundColor || defaultSettings.sidebarForegroundColor, // NOVO
+        sidebarForegroundColor: restSettings.sidebarForegroundColor || defaultSettings.sidebarForegroundColor, 
         sidebarPrimaryColor: restSettings.sidebarPrimaryColor || defaultSettings.sidebarPrimaryColor,
-        sidebarPrimaryForegroundColor: restSettings.sidebarPrimaryForegroundColor || defaultSettings.sidebarPrimaryForegroundColor, // NOVO
+        sidebarPrimaryForegroundColor: restSettings.sidebarPrimaryForegroundColor || defaultSettings.sidebarPrimaryForegroundColor, 
         
-        loginBackgroundGradient,
-        quoteTextColorGradient,
-        systemNameTextColorGradient,
+        loginBackgroundGradient: finalLoginBackgroundGradient,
+        quoteTextColorGradient: finalQuoteTextColorGradient,
+        systemNameTextColorGradient: finalSystemNameTextColorGradient,
         whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
         quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme,
       };
@@ -195,6 +205,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   }, [settings]);
 
+  // Memoiza as strings CSS dos gradientes
+  const cssGradients = useMemo(() => ({
+    login: generateCssGradient(settings.loginBackgroundGradient),
+    quote: generateCssGradient(settings.quoteTextColorGradient),
+    systemName: generateCssGradient(settings.systemNameTextColorGradient),
+  }), [settings.loginBackgroundGradient, settings.quoteTextColorGradient, settings.systemNameTextColorGradient]);
+
   useEffect(() => {
     // Aplica as cores dinamicamente
     document.documentElement.style.setProperty("--primary", settings.primaryColor.hsl);
@@ -204,21 +221,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     
     // Aplica as cores da Sidebar
     document.documentElement.style.setProperty("--sidebar-background", settings.sidebarBackgroundColor.hsl);
-    document.documentElement.style.setProperty("--sidebar-foreground", settings.sidebarForegroundColor.hsl); // NOVO
+    document.documentElement.style.setProperty("--sidebar-foreground", settings.sidebarForegroundColor.hsl); 
     document.documentElement.style.setProperty("--sidebar-primary", settings.sidebarPrimaryColor.hsl);
-    document.documentElement.style.setProperty("--sidebar-primary-foreground", settings.sidebarPrimaryForegroundColor.hsl); // NOVO
+    document.documentElement.style.setProperty("--sidebar-primary-foreground", settings.sidebarPrimaryForegroundColor.hsl); 
     
-    // Aplica as cores do gradiente de fundo
-    document.documentElement.style.setProperty("--gradient-start", settings.loginBackgroundGradient.startColor.hsl);
-    document.documentElement.style.setProperty("--gradient-end", settings.loginBackgroundGradient.endColor.hsl);
+    // Aplica as strings CSS dos gradientes
+    document.documentElement.style.setProperty("--login-gradient-css", cssGradients.login);
+    document.documentElement.style.setProperty("--quote-gradient-css", cssGradients.quote);
+    document.documentElement.style.setProperty("--system-name-gradient-css", cssGradients.systemName);
     
-    // Aplica as cores do gradiente do texto da citação
-    document.documentElement.style.setProperty("--quote-text-start", settings.quoteTextColorGradient.startColor.hsl);
-    document.documentElement.style.setProperty("--quote-text-end", settings.quoteTextColorGradient.endColor.hsl);
-    
-    // Aplica as cores do gradiente do nome do sistema
-    document.documentElement.style.setProperty("--system-name-start", settings.systemNameTextColorGradient.startColor.hsl);
-    document.documentElement.style.setProperty("--system-name-end", settings.systemNameTextColorGradient.endColor.hsl);
   }, [
     settings.primaryColor, 
     settings.secondaryColor, 
@@ -227,9 +238,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settings.sidebarForegroundColor,
     settings.sidebarPrimaryColor,
     settings.sidebarPrimaryForegroundColor,
-    settings.loginBackgroundGradient, 
-    settings.quoteTextColorGradient, 
-    settings.systemNameTextColorGradient
+    cssGradients.login, 
+    cssGradients.quote, 
+    cssGradients.systemName
   ]);
 
   const setSystemName = (name: string) => {
@@ -268,16 +279,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, sidebarPrimaryForegroundColor: color }));
   };
   
-  const setLoginBackgroundGradient = (gradient: Settings['loginBackgroundGradient']) => {
-    setSettings(s => ({ ...s, loginBackgroundGradient: gradient }));
+  const setLoginBackgroundGradient = (colors: PrimaryColor[]) => {
+    setSettings(s => ({ ...s, loginBackgroundGradient: colors }));
   };
   
-  const setQuoteTextColorGradient = (gradient: Settings['quoteTextColorGradient']) => {
-    setSettings(s => ({ ...s, quoteTextColorGradient: gradient }));
+  const setQuoteTextColorGradient = (colors: PrimaryColor[]) => {
+    setSettings(s => ({ ...s, quoteTextColorGradient: colors }));
   };
   
-  const setSystemNameTextColorGradient = (gradient: Settings['systemNameTextColorGradient']) => {
-    setSettings(s => ({ ...s, systemNameTextColorGradient: gradient }));
+  const setSystemNameTextColorGradient = (colors: PrimaryColor[]) => {
+    setSettings(s => ({ ...s, systemNameTextColorGradient: colors }));
   };
 
   const setLogoUrl = (url: string | null) => {
