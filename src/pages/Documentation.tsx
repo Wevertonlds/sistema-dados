@@ -21,7 +21,8 @@ import {
 import { FolderPlus, Upload, Menu, Download } from "lucide-react";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
-import { MoveItemModal } from "@/components/MoveItemModal"; // Importando o novo modal
+import { MoveItemModal } from "@/components/MoveItemModal"; 
+import { ShareLinkModal } from "@/components/ShareLinkModal"; // NOVO
 import { DocItem } from "@/types/documentation";
 import { FolderTree } from "@/components/FolderTree";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -58,7 +59,8 @@ export default function Documentation() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
-  const [isMoveItemModalOpen, setIsMoveItemModalOpen] = useState(false); // Novo estado
+  const [isMoveItemModalOpen, setIsMoveItemModalOpen] = useState(false); 
+  const [isShareLinkModalOpen, setIsShareLinkModalOpen] = useState(false); // NOVO
   const [isFolderSheetOpen, setIsFolderSheetOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [isRenaming, setIsRenaming] = useState<DocItem | null>(null);
@@ -93,6 +95,11 @@ export default function Documentation() {
   const handleOpenMoveModal = (item: DocItem) => {
     setSelectedItem(item);
     setIsMoveItemModalOpen(true);
+  };
+  
+  const handleOpenShareLinkModal = (item: DocItem) => { // NOVO
+    setSelectedItem(item);
+    setIsShareLinkModalOpen(true);
   };
   
   const handleRenameSubmit = (itemId: string) => {
@@ -292,6 +299,7 @@ export default function Documentation() {
                     handleOpenAccessModal={handleOpenAccessModal}
                     handleDownload={handleDownload}
                     onOpenMoveModal={handleOpenMoveModal}
+                    onOpenShareLinkModal={handleOpenShareLinkModal} // NOVO
                 />
               ))}
               {items.length === 0 && (
@@ -385,6 +393,13 @@ export default function Documentation() {
         item={selectedItem}
         open={isMoveItemModalOpen}
         onClose={() => setIsMoveItemModalOpen(false)}
+      />
+      
+      {/* NOVO MODAL */}
+      <ShareLinkModal
+        item={selectedItem}
+        open={isShareLinkModalOpen}
+        onClose={() => setIsShareLinkModalOpen(false)}
       />
       
       {/* Modal de Confirmação de Substituição de Arquivo */}

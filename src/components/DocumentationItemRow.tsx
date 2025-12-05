@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { MoreVertical, Trash2, Edit, Share2, Download, ArrowRight } from "lucide-react";
+import { MoreVertical, Trash2, Edit, Share2, Download, ArrowRight, Link } from "lucide-react";
 import { FileIcon } from "./FileIcon";
 import { DocItem } from "@/types/documentation";
 import { useDocumentation } from "@/contexts/DocumentationContext";
@@ -40,8 +40,8 @@ interface DocumentationItemRowProps {
   handleRenameSubmit: (itemId: string) => void;
   handleOpenAccessModal: (item: DocItem) => void;
   handleDownload: (item: DocItem) => void;
-  // Novo prop para abrir o modal de mover
   onOpenMoveModal: (item: DocItem) => void; 
+  onOpenShareLinkModal: (item: DocItem) => void; // NOVO
 }
 
 export function DocumentationItemRow({
@@ -56,6 +56,7 @@ export function DocumentationItemRow({
   handleOpenAccessModal,
   handleDownload,
   onOpenMoveModal,
+  onOpenShareLinkModal, // NOVO
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
   const { deleteItem, canUserPerformAction, moveItem, getItem } = useDocumentation();
@@ -69,6 +70,9 @@ export function DocumentationItemRow({
   
   // Permissão para mover (requer EDIT na origem)
   const canMoveItem = canUserPerformAction(item, 'EDIT');
+  
+  // Permissão para Compartilhar Link: Proprietário ou CEO (que tem FULL)
+  const canShareLink = user?.id === item.ownerId || user?.position === 'CEO';
 
   // --- Drag and Drop Handlers ---
 
@@ -167,9 +171,9 @@ export function DocumentationItemRow({
               />
             </form>
           ) : item.type === 'folder' ? (
-            <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
+            <RouterLink to={`/documentation?folderId=${item.id}`} className="hover:underline">
               {item.name}
-            </Link>
+            </RouterLink>
           ) : (
             <span>
               {item.name}
@@ -181,7 +185,7 @@ export function DocumentationItemRow({
       <TableCell className="hidden lg:table-cell">{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
       <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
       <TableCell>
-        {(canEditItem || canDeleteItem || canShareItem || canDownloadItem) && (
+        {(canEditItem || canDeleteItem || canShareItem || canDownloadItem || canShareLink) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -194,11 +198,19 @@ export function DocumentationItemRow({
                       <Download className="w-4 h-4 mr-2" /> Baixar
                   </DropdownMenuItem>
               )}
-              {canEditItem && (
+              {canMoveItem && (
                   <DropdownMenuItem onClick={() => onOpenMoveModal(item)}>
                       <ArrowRight className="w-4 h-4 mr-2" /> Mover
                   </DropdownMenuItem>
               )}
+              
+              {/* NOVO: Compartilhar Link (Visível se for Proprietário ou CEO) */}
+              {canShareLink && (
+                  <DropdownMenuItem onClick={() => onOpenShareLinkModal(item)}>
+                      <Link className="w-4 h-4 mr-2" /> Compartilhar Link
+                  </DropdownMenuItem>
+              )}
+              
               {canShareItem && (
                   <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
                       <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
