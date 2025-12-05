@@ -3,6 +3,7 @@ import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useChat } from "@/contexts/ChatContext";
+import { useSidebar } from "@/contexts/SidebarContext"; // Importando o hook
 import { Sidebar } from "./Sidebar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -35,6 +36,7 @@ export function ProtectedLayout() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout, pendingRequests, deletionRequests, requestsToConfirm } = useAuth();
   const { settings } = useSettings();
+  const { isCollapsed } = useSidebar(); // Usando o estado de recolhimento
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   useEffect(() => {
@@ -65,7 +67,14 @@ export function ProtectedLayout() {
   return (
     <div className="flex min-h-screen w-full">
       <Sidebar />
-      <div className="flex flex-col flex-1 min-w-0"> {/* Adicionado min-w-0 para evitar overflow */}
+      <div 
+        className={cn(
+          "flex flex-col flex-1 min-w-0 transition-all duration-300",
+          // Adiciona margem esquerda para compensar a sidebar, mas apenas em telas > md
+          "md:ml-0", 
+          // Se a sidebar estiver recolhida, o conteúdo não precisa de margem extra, pois a sidebar é shrink-0
+        )}
+      >
         <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger asChild>

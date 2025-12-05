@@ -19,6 +19,7 @@ import StoreManagement from "./pages/StoreManagement";
 import ModuleManagement from "./pages/ModuleManagement";
 import HR from "./pages/HR";
 import { ChatWindow } from "@/components/ChatWindow";
+import { SidebarProvider } from "@/contexts/SidebarContext"; // Importando o novo provedor
 
 const queryClient = new QueryClient();
 
@@ -37,7 +38,7 @@ const App = () => (
                       <Route path="/" element={<Login />} />
                       
                       {/* Rotas Protegidas com o novo Layout */}
-                      <Route element={<ProtectedLayout />}>
+                      <Route element={<SidebarProvider><ProtectedLayout /></SidebarProvider>}>
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/management" element={<Management />} />
                         <Route path="/system-settings" element={<SystemSettings />} />
