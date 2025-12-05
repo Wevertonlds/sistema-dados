@@ -97,18 +97,16 @@ export function ProtectedLayout() {
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 
-                {/* Módulo de RH */}
+                {/* Módulo de RH (Agora inclui Lojas e Módulos) */}
                 {canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 
                 {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 
-                {/* Módulos de Gerenciamento (Visíveis para CEO e DIRETOR) */}
+                {/* Módulos de Gerenciamento (Mantido, mas Lojas e Módulos foram movidos para /hr) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
-                {canManage && <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>}
                 
                 {/* Módulos de Configuração (Visíveis apenas para CEO) */}
-                {isCEO && <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>}
                 {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
               </nav>
               <div className="mt-auto border-t p-4 bg-muted/40">

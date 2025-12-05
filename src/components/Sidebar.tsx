@@ -81,7 +81,7 @@ export function Sidebar() {
               Dashboard
             </NavLink>
             
-            {/* Módulo de RH */}
+            {/* Módulo de RH (Agora inclui Lojas e Módulos) */}
             {canAccessHR && (
               <NavLink to="/hr" icon={Briefcase}>
                 Recursos Humanos
@@ -95,24 +95,14 @@ export function Sidebar() {
               </NavLink>
             )}
             
-            {/* Módulos de Gerenciamento (Visíveis para CEO e DIRETOR) */}
+            {/* Módulos de Gerenciamento (Mantido, mas Lojas e Módulos foram movidos para /hr) */}
             {canManage && (
               <NavLink to="/management" icon={Settings}>
                 Gerenciamento
               </NavLink>
             )}
-            {canManage && (
-              <NavLink to="/store-management" icon={Store}>
-                Lojas
-              </NavLink>
-            )}
             
             {/* Módulos de Configuração (Visíveis apenas para CEO) */}
-            {isCEO && (
-              <NavLink to="/module-management" icon={Package}>
-                Módulos
-              </NavLink>
-            )}
             {isCEO && (
               <NavLink to="/system-settings" icon={Cog}>
                 Configurações

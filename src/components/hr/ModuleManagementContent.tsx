@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +30,7 @@ const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     FULL: "Completo",
 };
 
-export default function ModuleManagement() {
+export function ModuleManagementContent() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -39,22 +39,6 @@ export default function ModuleManagement() {
   const [contextModule, setContextModule] = useState<Module | null>(null);
 
   const canViewLogs = user?.approvedModules.audit_log;
-
-  if (!user?.canManageModules && !canViewLogs) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
-        <div className="text-center">
-          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
-          <p className="mb-4 text-muted-foreground">
-            Você não tem permissão para acessar esta página.
-          </p>
-          <Button asChild>
-            <Link to="/dashboard">Voltar ao Dashboard</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
 
   const allModules = Object.values(MODULES).filter(m => m.key !== 'audit_log');
 
@@ -148,13 +132,6 @@ export default function ModuleManagement() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Painel de Módulos</h1>
-        <p className="text-muted-foreground">
-          Visualize e gerencie os módulos e permissões do sistema.
-        </p>
-      </div>
-      
       <Tabs defaultValue="catalog">
         <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2 h-auto">
           <TabsTrigger value="catalog" className="gap-2">

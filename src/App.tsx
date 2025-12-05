@@ -13,12 +13,10 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import Management from "./pages/Management";
-import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
-import ModuleManagement from "./pages/ModuleManagement";
 import Documentation from "./pages/Documentation";
 import Onboarding from "./pages/Onboarding";
-import HRManagement from "./pages/HRManagement"; // Importando a nova página
+import HRManagement from "./pages/HRManagement";
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -42,11 +40,9 @@ const App = () => (
                       <Route element={<ProtectedLayout />}>
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/management" element={<Management />} />
-                        <Route path="/store-management" element={<StoreManagement />} />
                         <Route path="/system-settings" element={<SystemSettings />} />
-                        <Route path="/module-management" element={<ModuleManagement />} />
                         <Route path="/documentation" element={<Documentation />} />
-                        <Route path="/hr" element={<HRManagement />} /> {/* Nova Rota */}
+                        <Route path="/hr" element={<HRManagement />} />
                       </Route>
 
                       <Route path="*" element={<NotFound />} />

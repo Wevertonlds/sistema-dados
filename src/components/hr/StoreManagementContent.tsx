@@ -347,40 +347,32 @@ function StoreAdministration() {
   );
 }
 
-export default function StoreManagement() {
+export function StoreManagementContent() {
   const { user } = useAuth();
   const isCEO = user?.position === 'CEO';
 
   return (
-    <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Painel de Lojas</h1>
-        <p className="text-muted-foreground">
-          Monitore e administre as lojas do sistema.
-        </p>
-      </div>
-      <Tabs defaultValue="overview">
-        <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2">
-          <TabsTrigger value="overview">
-            <Activity className="w-4 h-4 mr-2" />
-            Visão Geral
-          </TabsTrigger>
-          {isCEO && (
-            <TabsTrigger value="admin">
-              <Settings className="w-4 h-4 mr-2" />
-              Administração
-            </TabsTrigger>
-          )}
-        </TabsList>
-        <TabsContent value="overview" className="mt-6">
-          <StoreOverview />
-        </TabsContent>
+    <Tabs defaultValue="overview">
+      <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2">
+        <TabsTrigger value="overview">
+          <Activity className="w-4 h-4 mr-2" />
+          Visão Geral
+        </TabsTrigger>
         {isCEO && (
-          <TabsContent value="admin" className="mt-6">
-            <StoreAdministration />
-          </TabsContent>
+          <TabsTrigger value="admin">
+            <Settings className="w-4 h-4 mr-2" />
+            Administração
+          </TabsTrigger>
         )}
-      </Tabs>
-    </>
+      </TabsList>
+      <TabsContent value="overview" className="mt-6">
+        <StoreOverview />
+      </TabsContent>
+      {isCEO && (
+        <TabsContent value="admin" className="mt-6">
+          <StoreAdministration />
+        </TabsContent>
+      )}
+    </Tabs>
   );
 }
