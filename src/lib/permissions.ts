@@ -28,4 +28,10 @@ export const PERMISSIONS: Permission[] = [
     description: "Permite criar, editar, excluir e gerenciar permissões de arquivos e pastas.",
     levels: ["VIEW", "INSERT", "UPLOAD", "DOWNLOAD", "EDIT", "DELETE"], // FULL removido
   },
+  {
+    key: "manage_goals",
+    name: "Gerenciar Metas",
+    description: "Permite criar, editar e acompanhar metas e objetivos.",
+    levels: ["VIEW", "INSERT", "EDIT", "DELETE"],
+  },
 ];

@@ -1,7 +1,7 @@
 import { PermissionLevel } from "./permissions";
 import { Position } from "@/types/auth";
 
-export type ModuleKey = "hr" | "documentation";
+export type ModuleKey = "hr" | "documentation" | "goals";
 
 export interface Module {
   key: ModuleKey;
@@ -26,6 +26,12 @@ export const MODULES: Record<ModuleKey, Module> = {
     description: "Gerenciamento de arquivos e pastas com controle de permissões.",
     permissions: [{ key: "manage_documents", defaultLevel: "VIEW" }],
   },
+  goals: {
+    key: "goals",
+    name: "Metas e Objetivos",
+    description: "Acompanhamento e gestão de metas individuais e da equipe.",
+    permissions: [{ key: "manage_goals", defaultLevel: "VIEW" }],
+  },
 };
 
 export interface HierarchyLevel {
@@ -48,6 +54,7 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     defaultPermissions: [
       { module: "hr", level: "FULL" }, // CEO recebe FULL
       { module: "documentation", level: "FULL" }, // CEO recebe FULL
+      { module: "goals", level: "FULL" }, // CEO recebe FULL
     ],
   },
   {
@@ -57,6 +64,7 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     canApproveUpToLevel: 9,
     defaultPermissions: [
       { module: "hr", level: "EDIT" },
+      { module: "goals", level: "EDIT" },
     ],
   },
   {
@@ -64,35 +72,45 @@ export const HIERARCHY_LEVELS: HierarchyLevel[] = [
     position: "GERENTE_FARMACIA",
     department: "Operações de Loja",
     canApproveUpToLevel: 8,
-    defaultPermissions: [],
+    defaultPermissions: [
+      { module: "goals", level: "EDIT" },
+    ],
   },
   {
     level: 4,
     position: "FARMACEUTICO_RT",
     department: "Farmacêutico",
     canApproveUpToLevel: 7,
-    defaultPermissions: [],
+    defaultPermissions: [
+      { module: "goals", level: "VIEW" },
+    ],
   },
   {
     level: 5,
     position: "FARMACEUTICO",
     department: "Farmacêutico",
     canApproveUpToLevel: 6,
-    defaultPermissions: [],
+    defaultPermissions: [
+      { module: "goals", level: "VIEW" },
+    ],
   },
   {
     level: 6,
     position: "VENDEDOR",
     department: "Vendas",
     canApproveUpToLevel: 5,
-    defaultPermissions: [],
+    defaultPermissions: [
+      { module: "goals", level: "VIEW" },
+    ],
   },
   {
     level: 7,
     position: "OPERADOR_CAIXA",
     department: "Operações de Loja",
     canApproveUpToLevel: 4,
-    defaultPermissions: [],
+    defaultPermissions: [
+      { module: "goals", level: "VIEW" },
+    ],
   },
   {
     level: 8,
