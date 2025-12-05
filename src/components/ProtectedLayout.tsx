@@ -53,9 +53,9 @@ export function ProtectedLayout() {
   const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2;
   
-  // Módulos de Conteúdo (Visíveis apenas para não-CEO)
-  const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
-  // const canAccessHR = user.approvedModules.hr; // Removido
+  // Módulos de Conteúdo
+  const canAccessDocumentation = user.approvedModules.documentation;
+  const canAccessHR = user.approvedModules.hr;
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -97,8 +97,11 @@ export function ProtectedLayout() {
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 
-                {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
+                {/* Módulos de Conteúdo */}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
+                
+                {/* Módulo de RH */}
+                {canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 
                 {/* Módulos de Gerenciamento (Visíveis para CEO/DIRETOR) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}

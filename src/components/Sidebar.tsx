@@ -45,11 +45,9 @@ export function Sidebar() {
   const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
   
-  // Módulos de Conteúdo (Visíveis apenas para não-CEO)
-  const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
-  
-  // Acesso ao módulo de RH (Removido, mas mantendo a variável para referência futura se necessário)
-  // const canAccessHR = user.approvedModules.hr;
+  // Módulos de Conteúdo
+  const canAccessDocumentation = user.approvedModules.documentation;
+  const canAccessHR = user.approvedModules.hr;
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -85,6 +83,13 @@ export function Sidebar() {
             {canAccessDocumentation && (
               <NavLink to="/documentation" icon={Folder}>
                 Documentação
+              </NavLink>
+            )}
+            
+            {/* Módulo de RH */}
+            {canAccessHR && (
+              <NavLink to="/hr" icon={Briefcase}>
+                Recursos Humanos
               </NavLink>
             )}
             

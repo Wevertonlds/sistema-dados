@@ -13,24 +13,21 @@ import { ChatManagementPanel } from "@/components/ChatManagementPanel";
 export default function Management() {
   const { user } = useAuth();
   const canInitiateDeletion = user?.canDeleteUsers;
-  const canManageChat = user?.position === 'CEO'; // Apenas CEO pode gerenciar o chat
-  // Removendo canViewLogs
+  const canManageChat = user?.position === 'CEO'; 
+  
+  // The User Management tab is now removed from here.
 
   return (
     <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Painel de Gerenciamento</h1>
-        <p className="text-muted-foreground">Gerencie usuários, solicitações e exclusões.</p>
+        <p className="text-muted-foreground">Gerencie solicitações e exclusões.</p>
       </div>
       <Tabs defaultValue="history">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:w-auto lg:grid-cols-4 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:w-auto lg:grid-cols-3 h-auto">
           <TabsTrigger value="history">
             <History className="w-4 h-4 mr-2" />
             Histórico de Solicitações
-          </TabsTrigger>
-          <TabsTrigger value="users">
-            <Users className="w-4 h-4 mr-2" />
-            Gerenciar Usuários
           </TabsTrigger>
           {canManageChat && (
             <TabsTrigger value="chat">
@@ -58,19 +55,7 @@ export default function Management() {
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="users">
-          <Card>
-            <CardHeader>
-              <CardTitle>Gerenciamento de Usuários</CardTitle>
-              <CardDescription>
-                Edite cargos, status e permissões de todos os usuários do sistema.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="min-w-0">
-              <UserManagementPanel />
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {/* Removed TabsContent for 'users' */}
         {canManageChat && (
           <TabsContent value="chat">
             <Card>
