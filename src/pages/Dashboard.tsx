@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { ModuleKey, PermissionLevel } from "@/types/auth";
-import { InitiateAdmissionModal } from "@/components/hr/InitiateAdmissionModal"; // Importando o modal
+// InitiateAdmissionModal e o estado isInitiateModalOpen foram removidos
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -25,7 +25,6 @@ export default function Dashboard() {
   const { getPresenceStatus } = useChat();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
-  const [isInitiateModalOpen, setIsInitiateModalOpen] = useState(false); // Novo estado
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
@@ -110,12 +109,7 @@ export default function Dashboard() {
             <p className="text-muted-foreground truncate">Bem-vindo, {user.fullName}.</p>
         </div>
         <div className="flex items-center gap-2">
-            {canInitiateAdmission && (
-                <Button onClick={() => setIsInitiateModalOpen(true)} className="gap-2" size="sm">
-                    <UserPlus className="w-4 h-4" />
-                    <span className="hidden md:inline">Nova Admissão</span>
-                </Button>
-            )}
+            {/* Botão Nova Admissão removido daqui */}
             {user.position !== 'CEO' && (
                 <Button
                   variant="outline"
@@ -402,12 +396,6 @@ export default function Dashboard() {
         open={showEditProfileModal}
         onClose={() => setShowEditProfileModal(false)}
       />
-      {canInitiateAdmission && (
-        <InitiateAdmissionModal
-          open={isInitiateModalOpen}
-          onClose={() => setIsInitiateModalOpen(false)}
-        />
-      )}
     </>
   );
 }

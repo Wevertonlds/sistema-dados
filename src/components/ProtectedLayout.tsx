@@ -6,7 +6,7 @@ import { useChat } from "@/contexts/ChatContext";
 import { Sidebar } from "./Sidebar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap } from "lucide-react";
+import { Menu, LogOut, Shield, Gauge, Folder, Users, Settings, Store, Package, FileText, Cog, GraduationCap, Briefcase } from "lucide-react";
 import { NotificationBell } from "./NotificationBell";
 import { ChatButton } from "./ChatButton";
 import { StartChatModal } from "./StartChatModal";
@@ -55,6 +55,7 @@ export function ProtectedLayout() {
   
   // Módulos de Conteúdo (Visíveis apenas para não-CEO)
   const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
+  const canAccessHR = user.approvedModules.hr;
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -95,6 +96,9 @@ export function ProtectedLayout() {
               </div>
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
+                
+                {/* Módulo de RH */}
+                {canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 
                 {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}

@@ -14,7 +14,8 @@ import {
   Store,
   Folder,
   Users,
-  GraduationCap, // Novo ícone
+  GraduationCap,
+  Briefcase, // Usando Briefcase para RH
 } from "lucide-react";
 
 const NavLink = ({ to, icon: Icon, children }: { to: string; icon: React.ElementType; children: React.ReactNode }) => {
@@ -46,6 +47,9 @@ export function Sidebar() {
   
   // Módulos de Conteúdo (Visíveis apenas para não-CEO)
   const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
+  
+  // Acesso ao módulo de RH
+  const canAccessHR = user.approvedModules.hr;
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -77,7 +81,14 @@ export function Sidebar() {
               Dashboard
             </NavLink>
             
-            {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
+            {/* Módulo de RH */}
+            {canAccessHR && (
+              <NavLink to="/hr" icon={Briefcase}>
+                Recursos Humanos
+              </NavLink>
+            )}
+            
+            {/* Módulos de Conteúdo */}
             {canAccessDocumentation && (
               <NavLink to="/documentation" icon={Folder}>
                 Documentação

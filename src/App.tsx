@@ -18,6 +18,7 @@ import SystemSettings from "./pages/SystemSettings";
 import ModuleManagement from "./pages/ModuleManagement";
 import Documentation from "./pages/Documentation";
 import Onboarding from "./pages/Onboarding";
+import HRManagement from "./pages/HRManagement"; // Importando a nova página
 import { ChatWindow } from "@/components/ChatWindow";
 
 const queryClient = new QueryClient();
@@ -45,6 +46,7 @@ const App = () => (
                         <Route path="/system-settings" element={<SystemSettings />} />
                         <Route path="/module-management" element={<ModuleManagement />} />
                         <Route path="/documentation" element={<Documentation />} />
+                        <Route path="/hr" element={<HRManagement />} /> {/* Nova Rota */}
                       </Route>
 
                       <Route path="*" element={<NotFound />} />
