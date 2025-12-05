@@ -10,8 +10,9 @@ export default function HR() {
   const { user } = useAuth();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   
-  // Verifica se o usuário tem permissão de VIEW no módulo HR para acessar a página
-  const canAccessHR = user?.approvedModules.hr;
+  // Verifica se o usuário tem permissão de VIEW ou FULL no módulo HR para acessar a página
+  const hrPermissions = user?.approvedModules.hr || [];
+  const canAccessHR = hrPermissions.includes('VIEW') || hrPermissions.includes('FULL');
 
   if (!canAccessHR) {
     return (

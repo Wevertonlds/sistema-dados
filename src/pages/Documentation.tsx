@@ -60,13 +60,14 @@ export default function Documentation() {
 
   // --- Permissões do Usuário ---
   const userPermissions = user?.approvedModules.documentation || [];
-  const canView = userPermissions.includes('VIEW');
-  const canInsert = userPermissions.includes('INSERT');
-  const canUpload = userPermissions.includes('UPLOAD');
-  const canEdit = userPermissions.includes('EDIT');
-  const canDelete = userPermissions.includes('DELETE');
-  const canDownload = userPermissions.includes('DOWNLOAD');
+  // Corrigido: FULL implica VIEW, INSERT, UPLOAD, EDIT, DELETE, DOWNLOAD
   const isFullAccess = userPermissions.includes('FULL');
+  const canView = userPermissions.includes('VIEW') || isFullAccess;
+  const canInsert = userPermissions.includes('INSERT') || isFullAccess;
+  const canUpload = userPermissions.includes('UPLOAD') || isFullAccess;
+  const canEdit = userPermissions.includes('EDIT') || isFullAccess;
+  const canDelete = userPermissions.includes('DELETE') || isFullAccess;
+  const canDownload = userPermissions.includes('DOWNLOAD') || isFullAccess;
   // -----------------------------
 
   const items = canView ? getAccessibleItemsForUserInFolder(currentFolderId) : [];
@@ -85,6 +86,8 @@ export default function Documentation() {
   };
   
   const handleStartRename = (item: DocItem) => {
+    // Apenas permite renomear se tiver permissão de edição OU for o proprietário
+    if (!canEdit && user?.id !== item.ownerId) return;
     setIsRenaming(item);
     setNewName(item.name);
   };
@@ -161,10 +164,10 @@ export default function Documentation() {
                 const isOwner = user?.id === item.ownerId;
                 
                 // Permissões específicas para este item (se não for proprietário)
-                const canEditItem = isOwner || canEdit || isFullAccess;
-                const canDeleteItem = isOwner || canDelete || isFullAccess;
-                const canShareItem = isOwner || isFullAccess;
-                const canDownloadItem = item.type === 'file' && (isOwner || canDownload || isFullAccess);
+                const canEditItem = isOwner || canEdit;
+                const canDeleteItem = isOwner || canDelete;
+                const canShareItem = isOwner || isFullAccess; // Apenas CEO ou Proprietário pode gerenciar acesso
+                const canDownloadItem = item.type === 'file' && (isOwner || canDownload);
 
                 return (
                   <TableRow key={item.id}>
@@ -267,13 +270,13 @@ export default function Documentation() {
           </div>
         </div>
         <div className="flex gap-2">
-          {(canInsert || isFullAccess) && (
+          {(canInsert) && (
             <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)} size={isMobile ? "icon" : "default"}>
               <FolderPlus className="w-4 h-4" />
               {!isMobile && <span className="ml-2">Nova Pasta</span>}
             </Button>
           )}
-          {(canUpload || isFullAccess) && (
+          {(canUpload) && (
             <Button size={isMobile ? "icon" : "default"}>
               <Upload className="w-4 h-4" />
               {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
