@@ -39,7 +39,8 @@ export function UserManagementPanel() {
     }
   };
 
-  const canCreateEmployee = currentUser?.position === 'CEO' || currentUser?.position === 'DIRETOR';
+  // Verifica se o usuário tem permissão de EDIT ou FULL no módulo HR (Recursos Humanos)
+  const canCreateEmployee = currentUser?.approvedModules.hr?.includes('EDIT') || currentUser?.approvedModules.hr?.includes('FULL');
 
   return (
     <>
