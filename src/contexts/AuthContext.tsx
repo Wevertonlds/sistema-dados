@@ -12,7 +12,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => Promise<void>;
   logout: () => void;
-  createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
+  createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => Promise<void>;
   createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'> & { password: string }) => Promise<User>; // Retorna User e exige senha
   updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
   // addEmploymentHistoryEntry removido
@@ -283,7 +283,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => {
+  const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => {
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
     const users = getAllUsersFromStorage();
@@ -292,7 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Email já cadastrado");
     }
 
-    const hierarchy = getHierarchyByPosition(data.position);
+    const hierarchy = getHierarchyByPosition(data.position as Position);
     const newEmployee: StoredUser = {
       ...data,
       id: Math.random().toString(36).substr(2, 9),
@@ -303,7 +303,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hierarchyLevel: hierarchy.level,
       canUseChat: true,
       canManageModules: false,
-      password: 'password', // Senha padrão para novos colaboradores criados diretamente
+      position: data.position as Position,
+      password: data.password, // Armazena a senha
+      // Adicionando campos obrigatórios para o tipo User, se estiverem faltando
+      cpf: data.cpf || "", rg: data.rg || "", birthDate: data.birthDate || "", nationality: data.nationality || "", maritalStatus: data.maritalStatus || "", phone: data.phone || "", department: data.department || "", hireDate: data.hireDate || "", salary: data.salary || 0, workload: data.workload || "",
+      storeIds: data.storeIds || [],
     };
 
     users.push(newEmployee);
@@ -311,7 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logAction(user, "CREATE_EMPLOYEE", { newEmployeeEmail: newEmployee.email, newEmployeePosition: newEmployee.position });
     loadUsers();
     sonnerToast.success("Colaborador criado com sucesso!", {
-      description: `${newEmployee.fullName} agora pode acessar o sistema com as credenciais fornecidas.`,
+      description: `${newEmployee.fullName} agora pode acessar o sistema com a senha inicial.`,
     });
   };
 
@@ -844,7 +848,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
-        createEmployee,
+        createEmployee: createEmployee as AuthContextType['createEmployee'],
         createNewAdmission: createNewAdmission as AuthContextType['createNewAdmission'], // Cast para ignorar a senha no tipo retornado
         updateMembershipStatus,
         // addEmploymentHistoryEntry removido

@@ -5,7 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EditUserModal } from "./EditUserModal";
-import { Edit, Trash2, Mail, Briefcase, Building } from "lucide-react";
+import { CreateEmployeeModal } from "./CreateEmployeeModal";
+import { Edit, Trash2, Mail, Briefcase, Building, Plus } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
@@ -22,6 +23,7 @@ import {
 export function UserManagementPanel() {
   const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm, stores } = useAuth();
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const usersToList = allUsers.filter(u => u.id !== currentUser?.id && u.position !== 'CEO');
 
@@ -37,8 +39,19 @@ export function UserManagementPanel() {
     }
   };
 
+  const canCreateEmployee = currentUser?.position === 'CEO' || currentUser?.position === 'DIRETOR';
+
   return (
     <>
+      <div className="flex justify-end mb-4">
+        {canCreateEmployee && (
+          <Button onClick={() => setIsCreateModalOpen(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Criar Novo Colaborador
+          </Button>
+        )}
+      </div>
+      
       {/* Desktop View */}
       <div className="rounded-md border overflow-x-auto hidden md:block">
         <Table>
@@ -197,6 +210,11 @@ export function UserManagementPanel() {
           onClose={() => setEditingUser(null)}
         />
       )}
+      
+      <CreateEmployeeModal
+        open={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+      />
     </>
   );
 }
