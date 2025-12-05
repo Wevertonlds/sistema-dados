@@ -62,7 +62,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       console.error("Failed to load documentation items from storage", error);
       setItems([]);
     }
-  }, []);
+  }, [user]);
 
   const saveItems = (updatedItems: DocItem[]) => {
     setItems(updatedItems);
@@ -72,6 +72,10 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   // NOVO: Verifica se o usuário pode realizar uma ação específica no item
   const canUserPerformAction = useCallback((item: DocItem, action: PermissionLevel): boolean => {
     if (!user) return false;
+    
+    // REGRA DO CEO: O CEO tem acesso total a tudo.
+    if (user.position === 'CEO') return true;
+    
     if (item.ownerId === user.id) return true; // Proprietário sempre pode tudo
 
     // 1. Verifica permissão de MÓDULO (Geral)

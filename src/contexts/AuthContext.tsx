@@ -143,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           hr: ['FULL'], // Garantindo FULL
           documentation: ['FULL'], // Garantindo FULL
           audit_log: ['VIEW'],
+          goals: ['FULL'], // Garantindo FULL para o novo módulo
         },
         createdAt: new Date().toISOString(),
         storeIds: storesData.map(s => s.id),
@@ -236,8 +237,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       newUser.canDeleteUsers = true;
       newUser.canManageModules = true;
       // CEO gets all default permissions immediately
-      newUser.approvedModules = hierarchy.defaultPermissions.reduce((acc, p) => {
-        acc[p.module] = [p.level];
+      newUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+        acc[key as ModuleKey] = ['FULL'];
         return acc;
       }, {} as ApprovedModules);
     }
@@ -333,14 +334,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Usuário inativo");
     }
     
-    // Se o usuário for o CEO, garantimos que ele tenha FULL em HR e DOC, caso o storage tenha sido corrompido
+    // Se o usuário for o CEO, garantimos que ele tenha FULL em TODOS os módulos
     if (foundUser.position === 'CEO') {
-        foundUser.approvedModules = {
-            ...foundUser.approvedModules,
-            hr: ['FULL'],
-            documentation: ['FULL'],
-            audit_log: ['VIEW'],
-        };
+        foundUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+            acc[key as ModuleKey] = ['FULL'];
+            return acc;
+        }, {} as ApprovedModules);
+        
         // Atualiza o storage para persistir a correção
         const usersInStorage = getAllUsersFromStorage();
         const userIndex = usersInStorage.findIndex(u => u.id === foundUser.id);
