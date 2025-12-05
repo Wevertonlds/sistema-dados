@@ -15,6 +15,7 @@ import { User as UserIcon, Lock, Briefcase, Building2, Settings } from "lucide-r
 import { EditableSelect } from "../EditableSelect";
 import { ManageDepartmentsModal } from "./ManageDepartmentsModal";
 import { ManagePositionsModal } from "./ManagePositionsModal";
+import { ScrollArea } from "@/components/ui/scroll-area"; // Importação adicionada
 
 // Simulação de armazenamento de Cargos e Departamentos
 const DEPARTMENTS_KEY = "hr_departments";
