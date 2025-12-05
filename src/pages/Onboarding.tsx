@@ -7,21 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { User, FileText, CheckCircle, Clock, ArrowLeft, ArrowRight, Send, Key, LogIn, FileWarning, Contact, Briefcase, Banknote } from "lucide-react";
-import { Form } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Step1PersonalData } from "@/components/admission-form/Step1PersonalData";
-import { Step2ContactAddress } from "@/components/admission-form/Step2ContactAddress";
-import { Step3ProfessionalData } from "@/components/admission-form/Step3ProfessionalData";
-import { Step4BankDetails } from "@/components/admission-form/Step4BankDetails";
-import { Step5DocumentsTerms } from "@/components/admission-form/Step5DocumentsTerms";
 import { Position, MembershipStatus } from "@/types/auth";
 import { toast as sonnerToast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; // Importando Tabs
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-// --- Validação com Zod (Reutilizando o esquema) ---
+// --- Validação com Zod ---
 const admissionSchema = z.object({
   // Etapa 1: Dados Pessoais
   fullName: z.string().min(3, "Nome completo é obrigatório."),
@@ -70,11 +69,11 @@ const admissionSchema = z.object({
 type AdmissionFormValues = z.infer<typeof admissionSchema>;
 
 const steps = [
-    { id: "personal", title: "Dados Pessoais", icon: User, fields: ["fullName", "email", "cpf", "rg", "birthDate", "nationality", "maritalStatus"] },
-    { id: "contact", title: "Contato e Endereço", icon: Contact, fields: ["phone", "address.cep", "address.street", "address.number", "address.complement", "address.neighborhood", "address.city", "address.state"] },
-    { id: "professional", title: "Dados Profissionais", icon: Briefcase, fields: ["position", "department", "hireDate", "salary", "workload", "storeIds"] },
-    { id: "bank", title: "Dados Bancários", icon: Banknote, fields: ["bankDetails.bank", "bankDetails.agency", "bankDetails.account"] },
-    { id: "docs", title: "Documentos e Termos", icon: FileText, fields: ["digitalSignature", "lgpdAccepted"] },
+    { id: "personal", title: "Dados Pessoais", icon: User },
+    { id: "contact", title: "Contato e Endereço", icon: Contact },
+    { id: "professional", title: "Dados Profissionais", icon: Briefcase },
+    { id: "bank", title: "Dados Bancários", icon: Banknote },
+    { id: "docs", title: "Documentos e Termos", icon: FileText },
 ];
 
 const statusConfig: Record<MembershipStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
@@ -84,15 +83,288 @@ const statusConfig: Record<MembershipStatus, { label: string; variant: "default"
   REVISAR_DOCUMENTOS: { label: "Revisar Docs", variant: "outline", icon: FileWarning },
 };
 
+// --- Componentes de Passo (Inclusos diretamente) ---
+
+function Step1PersonalData({ control }: { control: UseFormReturn<AdmissionFormValues>["control"] }) {
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField control={control} name="fullName" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Nome Completo</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="email" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl><Input type="email" {...field} disabled /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="cpf" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>CPF</FormLabel>
+                    <FormControl><Input placeholder="000.000.000-00" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="rg" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>RG</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="birthDate" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Data de Nascimento</FormLabel>
+                    <FormControl><Input type="date" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="nationality" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Nacionalidade</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="maritalStatus" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Estado Civil</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecione o estado civil" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            <SelectItem value="SOLTEIRO">Solteiro(a)</SelectItem>
+                            <SelectItem value="CASADO">Casado(a)</SelectItem>
+                            <SelectItem value="DIVORCIADO">Divorciado(a)</SelectItem>
+                            <SelectItem value="VIUVO">Viúvo(a)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+        </div>
+    );
+}
+
+function Step2ContactAddress({ control }: { control: UseFormReturn<AdmissionFormValues>["control"] }) {
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField control={control} name="phone" render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                    <FormLabel>Telefone</FormLabel>
+                    <FormControl><Input placeholder="(00) 00000-0000" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.cep" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>CEP</FormLabel>
+                    <FormControl><Input placeholder="00000-000" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.street" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Rua</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.number" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Número</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.complement" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Complemento (Opcional)</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.neighborhood" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Bairro</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.city" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Cidade</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="address.state" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Estado (UF)</FormLabel>
+                    <FormControl><Input maxLength={2} {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+        </div>
+    );
+}
+
+function Step3ProfessionalData({ control, getValues }: { control: UseFormReturn<AdmissionFormValues>["control"], getValues: UseFormReturn<AdmissionFormValues>["getValues"] }) {
+    const { stores } = useAuth();
+    const selectedStoreIds = getValues('storeIds');
+
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField control={control} name="position" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Cargo</FormLabel>
+                    <FormControl><Input {...field} disabled /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="department" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Departamento</FormLabel>
+                    <FormControl><Input {...field} disabled /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="hireDate" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Data de Admissão</FormLabel>
+                    <FormControl><Input type="date" {...field} disabled /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="salary" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Salário Base (R$)</FormLabel>
+                    <FormControl><Input type="number" {...field} disabled /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="workload" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Carga Horária</FormLabel>
+                    <FormControl><Input {...field} disabled /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="storeIds" render={() => (
+                <FormItem>
+                    <FormLabel>Loja(s) de Atuação</FormLabel>
+                    <div className="space-y-2 pt-2">
+                        {stores.map((store) => (
+                            <div key={store.id} className="flex items-center space-x-2">
+                                <Checkbox
+                                    id={`store-${store.id}`}
+                                    checked={selectedStoreIds.includes(store.id)}
+                                    disabled // Desabilitado, pois é preenchido pelo RH
+                                />
+                                <Label htmlFor={`store-${store.id}`} className="text-sm font-medium">
+                                    {store.name}
+                                </Label>
+                            </div>
+                        ))}
+                    </div>
+                    <FormMessage />
+                </FormItem>
+            )} />
+        </div>
+    );
+}
+
+function Step4BankDetails({ control }: { control: UseFormReturn<AdmissionFormValues>["control"] }) {
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField control={control} name="bankDetails.bank" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Banco</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="bankDetails.agency" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Agência</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="bankDetails.account" render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                    <FormLabel>Conta Corrente/Poupança</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+        </div>
+    );
+}
+
+function Step5DocumentsTerms({ control }: { control: UseFormReturn<AdmissionFormValues>["control"] }) {
+    return (
+        <div className="space-y-6">
+            <div className="space-y-4">
+                <h4 className="font-semibold">Assinatura Digital</h4>
+                <FormField control={control} name="digitalSignature" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Digite seu nome completo para assinar digitalmente</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </div>
+            
+            <div className="space-y-4 border-t pt-6">
+                <h4 className="font-semibold">Termos e Condições (LGPD)</h4>
+                <ScrollArea className="h-32 border p-4 rounded-md text-sm text-muted-foreground">
+                    <p>Eu concordo que os dados fornecidos neste formulário serão tratados de acordo com a Lei Geral de Proteção de Dados (LGPD) para fins de registro e gestão de pessoal. Garanto que todas as informações são verdadeiras e completas.</p>
+                </ScrollArea>
+                <FormField control={control} name="lgpdAccepted" render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                            <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                            />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                            <FormLabel className="font-medium cursor-pointer">
+                                Eu li e aceito os termos de tratamento de dados (LGPD).
+                            </FormLabel>
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </div>
+            
+            <div className="space-y-4 border-t pt-6">
+                <h4 className="font-semibold">Upload de Documentos (Opcional)</h4>
+                <p className="text-sm text-muted-foreground">Esta seção é opcional. Você pode enviar documentos posteriormente ao RH.</p>
+                {/* O campo uploadedDocuments é mantido no esquema, mas a UI de upload é simplificada/removida para manter o foco. */}
+            </div>
+        </div>
+    );
+}
+
+// --- Componente Principal ---
+
 export default function Onboarding() {
-  const { allUsers, updateUser, validateAndUseInviteCode, markInviteCodeAsUsed } = useAuth();
+  const { allUsers, updateUser, validateAndUseInviteCode, markInviteCodeAsUsed, stores } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [codeInput, setCodeInput] = useState(searchParams.get('code') || "");
   const [targetUser, setTargetUser] = useState<User | null>(null);
-  const [currentStep, setCurrentStep] = useState(0);
   const [activeTab, setActiveTab] = useState("personal"); // Estado do Tab
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
@@ -161,10 +433,10 @@ export default function Onboarding() {
   const form = useForm<AdmissionFormValues>({
     resolver: zodResolver(admissionSchema),
     defaultValues: defaultValues,
-    mode: "onChange", // Adiciona modo onChange para revalidação contínua
+    mode: "onChange",
   });
   
-  const { isValid } = form.formState; // Captura o estado de validade
+  const { isValid } = form.formState;
 
   // Resetar o formulário quando o usuário alvo muda
   useEffect(() => {
@@ -173,26 +445,11 @@ export default function Onboarding() {
     }
   }, [targetUser, form, defaultValues]);
   
-  // Função para salvar o estado atual do formulário no localStorage (via AuthContext)
-  const saveStepData = async () => {
-    // Não é mais necessário, o RHF gerencia o estado.
-  };
-
-  // A navegação por botões é removida, mas mantemos a validação para a submissão final.
-  const nextStep = async () => {
-    // Lógica de navegação sequencial removida, agora usamos abas.
-  };
-
-  const prevStep = () => {
-    // Lógica de navegação sequencial removida, agora usamos abas.
-  };
-
   const onSubmit = async (data: AdmissionFormValues) => {
     if (!targetUser) return;
     setIsSubmitting(true);
     try {
       // 1. Atualiza o usuário com todos os dados da ficha E o novo status
-      // Se o status anterior era REVISAR_DOCUMENTOS, ele volta para PENDENTE (aguardando análise)
       const newStatus: MembershipStatus = 'PENDENTE'; 
       
       await updateUser(targetUser.id, {
@@ -221,7 +478,6 @@ export default function Onboarding() {
     }
   };
 
-  // Definindo renderForm como um componente interno ou passando as props necessárias
   const renderForm = (form: UseFormReturn<AdmissionFormValues>, activeTab: string, setActiveTab: (tab: string) => void, isSubmitting: boolean, isValid: boolean) => (
     <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -238,7 +494,7 @@ export default function Onboarding() {
                 <div className="mt-4 min-h-[350px]">
                     <TabsContent value="personal"><Step1PersonalData control={form.control} /></TabsContent>
                     <TabsContent value="contact"><Step2ContactAddress control={form.control} /></TabsContent>
-                    <TabsContent value="professional"><Step3ProfessionalData control={form.control} setValue={form.setValue} getValues={form.getValues} /></TabsContent>
+                    <TabsContent value="professional"><Step3ProfessionalData control={form.control} getValues={form.getValues} /></TabsContent>
                     <TabsContent value="bank"><Step4BankDetails control={form.control} /></TabsContent>
                     <TabsContent value="docs"><Step5DocumentsTerms control={form.control} /></TabsContent>
                 </div>
