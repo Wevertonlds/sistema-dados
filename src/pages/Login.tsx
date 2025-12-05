@@ -120,7 +120,11 @@ export default function Login() {
                 />
               </div>
 
-              <Button type="submit" className="w-full py-6 sm:py-7 text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all" disabled={isLoading}>
+              <Button 
+                type="submit" 
+                className="w-full py-6 sm:py-7 text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all bg-login-button-gradient text-primary-foreground" 
+                disabled={isLoading}
+              >
                 {isLoading ? <><LogIn className="mr-2 h-5 w-5 animate-spin" /> ACESSANDO...</> : "ACESSAR O SISTEMA"}
               </Button>
             </CardContent>

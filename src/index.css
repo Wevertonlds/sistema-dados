@@ -62,6 +62,7 @@ All colors MUST be HSL.
     --login-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
     --quote-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
     --system-name-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%));
+    --login-button-gradient-css: linear-gradient(to right, hsl(215 85% 45%), hsl(262 84% 54%)); /* NOVO */
   }
 
   .dark {
@@ -111,6 +112,7 @@ All colors MUST be HSL.
     --login-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
     --quote-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
     --system-name-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%));
+    --login-button-gradient-css: linear-gradient(to right, hsl(210 40% 98%), hsl(217.2 32.6% 17.5%)); /* NOVO */
   }
 }
 
@@ -135,5 +137,9 @@ All colors MUST be HSL.
   
   .bg-system-name-gradient {
     background-image: var(--system-name-gradient-css);
+  }
+  
+  .bg-login-button-gradient { /* NOVO */
+    background-image: var(--login-button-gradient-css);
   }
 }

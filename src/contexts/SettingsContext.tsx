@@ -39,6 +39,7 @@ interface Settings {
   loginBackgroundGradient: PrimaryColor[];
   quoteTextColorGradient: PrimaryColor[];
   systemNameTextColorGradient: PrimaryColor[];
+  loginButtonGradient: PrimaryColor[]; // NOVO: Gradiente do botão de login
   
   logoUrl: string | null;
   mascotUrl: string | null;
@@ -71,6 +72,7 @@ interface SettingsContextType {
   setLoginBackgroundGradient: (colors: PrimaryColor[]) => void;
   setQuoteTextColorGradient: (colors: PrimaryColor[]) => void;
   setSystemNameTextColorGradient: (colors: PrimaryColor[]) => void;
+  setLoginButtonGradient: (colors: PrimaryColor[]) => void; // NOVO
   
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
@@ -126,6 +128,10 @@ const defaultSettings: Settings = {
     availableColors[0],
     availableColors[4],
   ],
+  loginButtonGradient: [ // NOVO PADRÃO
+    availableColors[0], // Azul
+    availableColors[4], // Roxo
+  ],
   
   logoUrl: "/logo.png",
   mascotUrl: null,
@@ -149,7 +155,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const parsedSettings = savedSettings ? JSON.parse(savedSettings) : {};
       
       // Lógica de migração/garantia de campos
-      const { loginBackgroundColor, loginBackgroundGradient, quoteTextColorGradient, systemNameTextColorGradient, ...restSettings } = parsedSettings;
+      const { loginBackgroundColor, loginBackgroundGradient, quoteTextColorGradient, systemNameTextColorGradient, loginButtonGradient, ...restSettings } = parsedSettings;
       
       // Migração de gradientes antigos (se eram objetos {startColor, endColor}) para o novo formato de array
       const migrateGradient = (oldValue: any, defaultValue: PrimaryColor[]): PrimaryColor[] => {
@@ -163,6 +169,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const finalLoginBackgroundGradient = migrateGradient(loginBackgroundGradient, defaultSettings.loginBackgroundGradient);
       const finalQuoteTextColorGradient = migrateGradient(quoteTextColorGradient, defaultSettings.quoteTextColorGradient);
       const finalSystemNameTextColorGradient = migrateGradient(systemNameTextColorGradient, defaultSettings.systemNameTextColorGradient);
+      const finalLoginButtonGradient = migrateGradient(loginButtonGradient, defaultSettings.loginButtonGradient); // NOVO
 
       return { 
         ...defaultSettings, 
@@ -177,6 +184,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         loginBackgroundGradient: finalLoginBackgroundGradient,
         quoteTextColorGradient: finalQuoteTextColorGradient,
         systemNameTextColorGradient: finalSystemNameTextColorGradient,
+        loginButtonGradient: finalLoginButtonGradient, // NOVO
         whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
         quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme,
       };
@@ -210,7 +218,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     login: generateCssGradient(settings.loginBackgroundGradient),
     quote: generateCssGradient(settings.quoteTextColorGradient),
     systemName: generateCssGradient(settings.systemNameTextColorGradient),
-  }), [settings.loginBackgroundGradient, settings.quoteTextColorGradient, settings.systemNameTextColorGradient]);
+    loginButton: generateCssGradient(settings.loginButtonGradient), // NOVO
+  }), [settings.loginBackgroundGradient, settings.quoteTextColorGradient, settings.systemNameTextColorGradient, settings.loginButtonGradient]);
 
   useEffect(() => {
     // Aplica as cores dinamicamente
@@ -229,6 +238,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty("--login-gradient-css", cssGradients.login);
     document.documentElement.style.setProperty("--quote-gradient-css", cssGradients.quote);
     document.documentElement.style.setProperty("--system-name-gradient-css", cssGradients.systemName);
+    document.documentElement.style.setProperty("--login-button-gradient-css", cssGradients.loginButton); // NOVO
     
   }, [
     settings.primaryColor, 
@@ -240,7 +250,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settings.sidebarPrimaryForegroundColor,
     cssGradients.login, 
     cssGradients.quote, 
-    cssGradients.systemName
+    cssGradients.systemName,
+    cssGradients.loginButton, // NOVO
   ]);
 
   const setSystemName = (name: string) => {
@@ -289,6 +300,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   
   const setSystemNameTextColorGradient = (colors: PrimaryColor[]) => {
     setSettings(s => ({ ...s, systemNameTextColorGradient: colors }));
+  };
+  
+  const setLoginButtonGradient = (colors: PrimaryColor[]) => { // NOVO
+    setSettings(s => ({ ...s, loginButtonGradient: colors }));
   };
 
   const setLogoUrl = (url: string | null) => {
@@ -340,6 +355,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLoginBackgroundGradient,
         setQuoteTextColorGradient,
         setSystemNameTextColorGradient,
+        setLoginButtonGradient, // NOVO
         setLogoUrl,
         setMascotUrl,
         setLogoWidth,

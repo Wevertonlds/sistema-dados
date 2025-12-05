@@ -31,6 +31,7 @@ export default function SystemSettings() {
     setLoginBackgroundGradient,
     setQuoteTextColorGradient,
     setSystemNameTextColorGradient,
+    setLoginButtonGradient, // NOVO
     setWhatsappNumber,
     setQuoteTheme,
     theme, 
@@ -103,6 +104,10 @@ export default function SystemSettings() {
   
   const handleSystemNameTextGradientChange = (colors: PrimaryColor[]) => {
     setSystemNameTextColorGradient(colors);
+  };
+  
+  const handleLoginButtonGradientChange = (colors: PrimaryColor[]) => { // NOVO
+    setLoginButtonGradient(colors);
   };
 
   return (
@@ -228,7 +233,7 @@ export default function SystemSettings() {
             {/* LINHA 4: Gradientes (Horizontal) */}
             <div className="space-y-4">
                 <h4 className="font-medium">Gradientes da Tela de Login</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <GradientSelector
                         label="Fundo do Login"
                         colors={settings.loginBackgroundGradient}
@@ -248,6 +253,13 @@ export default function SystemSettings() {
                         colors={settings.systemNameTextColorGradient}
                         availableColors={availableColors}
                         onGradientChange={handleSystemNameTextGradientChange}
+                    />
+                    
+                    <GradientSelector
+                        label="Botão de Acesso"
+                        colors={settings.loginButtonGradient}
+                        availableColors={availableColors}
+                        onGradientChange={handleLoginButtonGradientChange}
                     />
                 </div>
             </div>
