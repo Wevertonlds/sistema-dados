@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useDocumentation } from "@/contexts/DocumentationContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,6 +33,8 @@ import { DocItem } from "@/types/documentation";
 import { FolderTree } from "@/components/FolderTree";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { getFileExtension } from "@/lib/utils";
+import { toast as sonnerToast } from "sonner";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -45,10 +47,11 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem, renameItem, canUserPerformAction } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem, renameItem, canUserPerformAction, uploadFile } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
   const [isFolderSheetOpen, setIsFolderSheetOpen] = useState(false);
@@ -97,6 +100,29 @@ export default function Documentation() {
     }
     setIsRenaming(null);
     setNewName("");
+  };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (!canUploadModule) {
+        sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para carregar arquivos." });
+        return;
+      }
+      
+      const extension = getFileExtension(file.name);
+      
+      uploadFile({
+        name: file.name,
+        size: file.size,
+        fileType: extension,
+      }, currentFolderId);
+      
+      // Limpa o input para permitir o upload do mesmo arquivo novamente
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
   };
 
   const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
@@ -276,10 +302,18 @@ export default function Documentation() {
             </Button>
           )}
           {(canUploadModule) && (
-            <Button size={isMobile ? "icon" : "default"}>
-              <Upload className="w-4 h-4" />
-              {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
-            </Button>
+            <>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <Button onClick={() => fileInputRef.current?.click()} size={isMobile ? "icon" : "default"}>
+                <Upload className="w-4 h-4" />
+                {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
+              </Button>
+            </>
           )}
         </div>
       </div>

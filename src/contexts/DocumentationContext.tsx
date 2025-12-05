@@ -11,10 +11,11 @@ interface DocumentationContextType {
   getAccessibleItemsForUserInFolder: (folderId: string | null) => DocItem[];
   getFolderPath: (itemId: string | null) => DocItem[];
   createFolder: (name: string, parentId: string | null) => void;
+  uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void; // NOVO
   renameItem: (itemId: string, newName: string) => void;
   deleteItem: (itemId: string) => void;
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
-  canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean; // NOVO
+  canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean;
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
@@ -136,6 +137,26 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     saveItems([...items, newFolder]);
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
   };
+  
+  const uploadFile = (file: { name: string, size: number, fileType: string }, parentId: string | null) => {
+    if (!user) return;
+    
+    const newFile: DocItem = {
+      id: Math.random().toString(36).substr(2, 9),
+      name: file.name,
+      type: "file",
+      parentId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ownerId: user.id,
+      fileType: file.fileType,
+      size: file.size,
+      accessControlList: undefined, // Herda permissão de módulo
+    };
+    
+    saveItems([...items, newFile]);
+    sonnerToast.success(`Arquivo "${file.name}" carregado com sucesso.`);
+  };
 
   const renameItem = (itemId: string, newName: string) => {
     const updatedItems = items.map(item =>
@@ -191,6 +212,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         getAccessibleItemsForUserInFolder,
         getFolderPath,
         createFolder,
+        uploadFile, // EXPOSTO
         renameItem,
         deleteItem,
         updateAccess,
