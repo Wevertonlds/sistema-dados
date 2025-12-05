@@ -139,10 +139,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         hierarchyLevel: hierarchy.level,
         isActive: true,
         needsApproval: false,
-        approvedModules: hierarchy.defaultPermissions.reduce((acc, p) => {
-          acc[p.module] = [p.level];
-          return acc;
-        }, {} as ApprovedModules),
+        approvedModules: {
+          hr: ['FULL'], // Garantindo FULL
+          documentation: ['FULL'], // Garantindo FULL
+          audit_log: ['VIEW'],
+        },
         createdAt: new Date().toISOString(),
         storeIds: storesData.map(s => s.id),
         canDeleteUsers: true,
@@ -332,7 +333,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Usuário inativo");
     }
     
-    // Removendo a verificação de membershipStatus, pois o fluxo de onboarding foi removido.
+    // Se o usuário for o CEO, garantimos que ele tenha FULL em HR e DOC, caso o storage tenha sido corrompido
+    if (foundUser.position === 'CEO') {
+        foundUser.approvedModules = {
+            ...foundUser.approvedModules,
+            hr: ['FULL'],
+            documentation: ['FULL'],
+            audit_log: ['VIEW'],
+        };
+        // Atualiza o storage para persistir a correção
+        const usersInStorage = getAllUsersFromStorage();
+        const userIndex = usersInStorage.findIndex(u => u.id === foundUser.id);
+        if (userIndex !== -1) {
+            usersInStorage[userIndex] = foundUser;
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersInStorage));
+        }
+    }
 
     const userWithoutPassword: User = (({ password, ...rest }) => rest)(foundUser);
 
