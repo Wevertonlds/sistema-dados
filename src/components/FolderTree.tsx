@@ -4,7 +4,7 @@ import { useDocumentation } from "@/contexts/DocumentationContext";
 import { DocItem } from "@/types/documentation";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Search, Clock, Trash2, MoreVertical } from "lucide-react";
+import { ChevronRight, Search, Clock, Trash2, MoreVertical, Edit } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { FileIcon } from "./FileIcon";
@@ -13,6 +13,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -40,7 +41,10 @@ interface NodeProps {
 }
 
 function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect, onFolderClick, selectedFolderId }: NodeProps) {
-  const { canUserPerformAction, deleteItem } = useDocumentation();
+  const { canUserPerformAction, deleteItem, renameItem } = useDocumentation();
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [newName, setNewName] = useState(item.name);
+  
   const isFolder = item.type === 'folder';
   const children = isFolder ? (childrenMap.get(item.id) || []) : [];
   const isOpen = openFolders.has(item.id);
@@ -50,6 +54,7 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
     ? selectedFolderId === item.id 
     : currentFolderId === item.id;
     
+  const canEditItem = isFolder && canUserPerformAction(item, 'EDIT');
   const canDeleteItem = isFolder && canUserPerformAction(item, 'DELETE');
 
   const handleToggle = (e: React.MouseEvent) => {
@@ -83,6 +88,23 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
   const handleMoveToTrash = () => {
       deleteItem(item.id, false); // Soft delete
   };
+  
+  const handleStartRename = (e: React.MouseEvent) => {
+      e.preventDefault();
+      if (!canEditItem) return;
+      setNewName(item.name);
+      setIsRenaming(true);
+  };
+  
+  const handleRenameSubmit = (e?: React.FormEvent) => {
+      e?.preventDefault();
+      if (!canEditItem || !newName.trim() || newName === item.name) {
+          setIsRenaming(false);
+          return;
+      }
+      renameItem(item.id, newName.trim());
+      setIsRenaming(false);
+  };
 
   return (
     <div className="relative">
@@ -103,17 +125,32 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
         )}
         <div
           className={cn(
-            "flex flex-1 items-center gap-2 py-2 text-sm font-medium group-hover:underline min-w-0",
+            "flex flex-1 items-center gap-2 py-2 text-sm font-medium min-w-0",
             isFolder && children.length === 0 && "ml-8",
             !isFolder && "ml-8"
           )}
         >
           <FileIcon item={item} className="h-4 w-4 shrink-0" />
-          <span className="truncate">{item.name}</span>
+          
+          {isRenaming ? (
+              <form onSubmit={handleRenameSubmit} onBlur={handleRenameSubmit} className="flex-1">
+                  <Input
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      autoFocus
+                      className="h-7 w-full text-sm"
+                      onKeyDown={(e) => {
+                          if (e.key === 'Escape') setIsRenaming(false);
+                      }}
+                  />
+              </form>
+          ) : (
+              <span className="truncate group-hover:underline">{item.name}</span>
+          )}
         </div>
         
         {/* Menu de Ações (Três Pontos) */}
-        {isFolder && !onFolderClick && canDeleteItem && (
+        {isFolder && !onFolderClick && !isRenaming && (
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button 
@@ -126,30 +163,41 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                            <DropdownMenuItem 
-                                onSelect={(e) => e.preventDefault()}
-                                className="text-destructive focus:bg-destructive/10"
-                            >
-                                <Trash2 className="w-4 h-4 mr-2" /> Excluir Pasta
-                            </DropdownMenuItem>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Mover para Lixeira?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    A pasta "{item.name}" e todo o seu conteúdo serão movidos para a lixeira.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleMoveToTrash}>
-                                    Sim, Mover para Lixeira
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                    {canEditItem && (
+                        <DropdownMenuItem onSelect={handleStartRename}>
+                            <Edit className="w-4 h-4 mr-2" /> Renomear
+                        </DropdownMenuItem>
+                    )}
+                    
+                    {canDeleteItem && (
+                        <>
+                            {canEditItem && <DropdownMenuSeparator />}
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem 
+                                        onSelect={(e) => e.preventDefault()}
+                                        className="text-destructive focus:bg-destructive/10"
+                                    >
+                                        <Trash2 className="w-4 h-4 mr-2" /> Excluir Pasta
+                                    </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Mover para Lixeira?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            A pasta "{item.name}" e todo o seu conteúdo serão movidos para a lixeira.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleMoveToTrash}>
+                                            Sim, Mover para Lixeira
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </>
+                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
         )}
