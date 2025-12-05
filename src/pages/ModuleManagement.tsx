@@ -30,7 +30,7 @@ const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     FULL: "Completo",
 };
 
-export function ModuleManagementContent() {
+export default function ModuleManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -39,6 +39,20 @@ export function ModuleManagementContent() {
   const [contextModule, setContextModule] = useState<Module | null>(null);
 
   const canViewLogs = user?.approvedModules.audit_log;
+  const isCEO = user?.position === 'CEO';
+
+  if (!isCEO) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
+        <div className="text-center">
+          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
+          <p className="mb-4 text-muted-foreground">
+            Você não tem permissão para acessar esta página.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const allModules = Object.values(MODULES).filter(m => m.key !== 'audit_log');
 
@@ -132,6 +146,10 @@ export function ModuleManagementContent() {
 
   return (
     <>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Gerenciamento de Módulos</h1>
+        <p className="text-muted-foreground">Gerencie o catálogo de módulos e as permissões de acesso dos usuários.</p>
+      </div>
       <Tabs defaultValue="catalog">
         <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2 h-auto">
           <TabsTrigger value="catalog" className="gap-2">

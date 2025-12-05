@@ -347,32 +347,47 @@ function StoreAdministration() {
   );
 }
 
-export function StoreManagementContent() {
+export default function StoreManagement() {
   const { user } = useAuth();
   const isCEO = user?.position === 'CEO';
 
+  if (!isCEO) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
+        <div className="text-center">
+          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
+          <p className="mb-4 text-muted-foreground">
+            Você não tem permissão para acessar esta página.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <Tabs defaultValue="overview">
-      <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2">
-        <TabsTrigger value="overview">
-          <Activity className="w-4 h-4 mr-2" />
-          Visão Geral
-        </TabsTrigger>
-        {isCEO && (
+    <>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Gerenciamento de Lojas</h1>
+        <p className="text-muted-foreground">Gerencie a infraestrutura de lojas do sistema.</p>
+      </div>
+      <Tabs defaultValue="overview">
+        <TabsList className="grid w-full grid-cols-1 md:w-auto md:grid-cols-2">
+          <TabsTrigger value="overview">
+            <Activity className="w-4 h-4 mr-2" />
+            Visão Geral
+          </TabsTrigger>
           <TabsTrigger value="admin">
             <Settings className="w-4 h-4 mr-2" />
             Administração
           </TabsTrigger>
-        )}
-      </TabsList>
-      <TabsContent value="overview" className="mt-6">
-        <StoreOverview />
-      </TabsContent>
-      {isCEO && (
+        </TabsList>
+        <TabsContent value="overview" className="mt-6">
+          <StoreOverview />
+        </TabsContent>
         <TabsContent value="admin" className="mt-6">
           <StoreAdministration />
         </TabsContent>
-      )}
-    </Tabs>
+      </Tabs>
+    </>
   );
 }

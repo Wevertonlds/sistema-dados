@@ -48,8 +48,8 @@ export function Sidebar() {
   // Módulos de Conteúdo (Visíveis apenas para não-CEO)
   const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
   
-  // Acesso ao módulo de RH
-  const canAccessHR = user.approvedModules.hr;
+  // Acesso ao módulo de RH (Removido, mas mantendo a variável para referência futura se necessário)
+  // const canAccessHR = user.approvedModules.hr;
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -81,13 +81,6 @@ export function Sidebar() {
               Dashboard
             </NavLink>
             
-            {/* Módulo de RH (Agora inclui Lojas e Módulos) */}
-            {canAccessHR && (
-              <NavLink to="/hr" icon={Briefcase}>
-                Recursos Humanos
-              </NavLink>
-            )}
-            
             {/* Módulos de Conteúdo */}
             {canAccessDocumentation && (
               <NavLink to="/documentation" icon={Folder}>
@@ -95,7 +88,7 @@ export function Sidebar() {
               </NavLink>
             )}
             
-            {/* Módulos de Gerenciamento (Mantido, mas Lojas e Módulos foram movidos para /hr) */}
+            {/* Módulos de Gerenciamento (Visíveis para CEO/DIRETOR) */}
             {canManage && (
               <NavLink to="/management" icon={Settings}>
                 Gerenciamento
@@ -104,9 +97,17 @@ export function Sidebar() {
             
             {/* Módulos de Configuração (Visíveis apenas para CEO) */}
             {isCEO && (
-              <NavLink to="/system-settings" icon={Cog}>
-                Configurações
-              </NavLink>
+              <>
+                <NavLink to="/store-management" icon={Store}>
+                  Gerenciar Lojas
+                </NavLink>
+                <NavLink to="/module-management" icon={Package}>
+                  Gerenciar Módulos
+                </NavLink>
+                <NavLink to="/system-settings" icon={Cog}>
+                  Configurações
+                </NavLink>
+              </>
             )}
           </nav>
         </div>

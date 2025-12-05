@@ -55,7 +55,7 @@ export function ProtectedLayout() {
   
   // Módulos de Conteúdo (Visíveis apenas para não-CEO)
   const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
-  const canAccessHR = user.approvedModules.hr;
+  // const canAccessHR = user.approvedModules.hr; // Removido
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -97,17 +97,20 @@ export function ProtectedLayout() {
               <nav className="grid gap-1 text-lg font-medium mt-4 p-4">
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 
-                {/* Módulo de RH (Agora inclui Lojas e Módulos) */}
-                {canAccessHR && <MobileNavLink to="/hr" icon={Briefcase} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
-                
                 {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
                 
-                {/* Módulos de Gerenciamento (Mantido, mas Lojas e Módulos foram movidos para /hr) */}
+                {/* Módulos de Gerenciamento (Visíveis para CEO/DIRETOR) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
                 
                 {/* Módulos de Configuração (Visíveis apenas para CEO) */}
-                {isCEO && <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>}
+                {isCEO && (
+                  <>
+                    <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Gerenciar Lojas</MobileNavLink>
+                    <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Gerenciar Módulos</MobileNavLink>
+                    <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>
+                  </>
+                )}
               </nav>
               <div className="mt-auto border-t p-4 bg-muted/40">
                 <div className="flex items-center gap-2 font-semibold text-sm text-muted-foreground">
