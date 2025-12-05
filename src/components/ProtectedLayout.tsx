@@ -106,8 +106,8 @@ export function ProtectedLayout() {
                 {/* Módulos de Configuração (Visíveis apenas para CEO) */}
                 {isCEO && (
                   <>
-                    <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Gerenciar Lojas</MobileNavLink>
-                    <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Gerenciar Módulos</MobileNavLink>
+                    <MobileNavLink to="/store-management" icon={Store} onLinkClick={handleLinkClick}>Lojas</MobileNavLink>
+                    <MobileNavLink to="/module-management" icon={Package} onLinkClick={handleLinkClick}>Módulos</MobileNavLink>
                     <MobileNavLink to="/system-settings" icon={Cog} onLinkClick={handleLinkClick}>Configurações</MobileNavLink>
                   </>
                 )}

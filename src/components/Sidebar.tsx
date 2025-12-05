@@ -99,10 +99,10 @@ export function Sidebar() {
             {isCEO && (
               <>
                 <NavLink to="/store-management" icon={Store}>
-                  Gerenciar Lojas
+                  Lojas
                 </NavLink>
                 <NavLink to="/module-management" icon={Package}>
-                  Gerenciar Módulos
+                  Módulos
                 </NavLink>
                 <NavLink to="/system-settings" icon={Cog}>
                   Configurações
