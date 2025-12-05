@@ -7,11 +7,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Activity, Plus, Edit, Trash2, Settings, MapPin, Phone, Mail, Building2 } from "lucide-react";
+import { Users, Activity, Plus, Edit, Trash2, Settings, MapPin, Phone, Mail, Building2, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StoreFormModal } from "@/components/StoreFormModal";
+import { OperatingHoursModal } from "@/components/OperatingHoursModal";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -198,17 +199,23 @@ function StoreOverview() {
 // This component will be the content of the "Administração" tab
 function StoreAdministration() {
   const { stores, deleteStore } = useAuth();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [isHoursModalOpen, setIsHoursModalOpen] = useState(false);
   const [editingStore, setEditingStore] = useState<Store | null>(null);
 
   const handleAddNew = () => {
     setEditingStore(null);
-    setIsModalOpen(true);
+    setIsFormModalOpen(true);
   };
 
   const handleEdit = (store: Store) => {
     setEditingStore(store);
-    setIsModalOpen(true);
+    setIsFormModalOpen(true);
+  };
+  
+  const handleEditHours = (store: Store) => {
+    setEditingStore(store);
+    setIsHoursModalOpen(true);
   };
 
   const handleDelete = (storeId: string) => {
@@ -253,12 +260,15 @@ function StoreAdministration() {
                       <TableCell>{store.address.city}/{store.address.state}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex gap-2 justify-end">
-                          <Button variant="outline" size="icon" onClick={() => handleEdit(store)}>
+                          <Button variant="outline" size="icon" onClick={() => handleEditHours(store)} title="Editar Horários">
+                            <Clock className="w-4 h-4" />
+                          </Button>
+                          <Button variant="outline" size="icon" onClick={() => handleEdit(store)} title="Editar Detalhes">
                             <Edit className="w-4 h-4" />
                           </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="destructive" size="icon">
+                              <Button variant="destructive" size="icon" title="Excluir Loja">
                                 <Trash2 className="w-4 h-4" />
                               </Button>
                             </AlertDialogTrigger>
@@ -305,12 +315,15 @@ function StoreAdministration() {
                     <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /><span>{store.address.city}/{store.address.state}</span></div>
                   </CardContent>
                   <CardFooter className="flex justify-end gap-2">
-                    <Button variant="outline" size="icon" onClick={() => handleEdit(store)}>
+                    <Button variant="outline" size="icon" onClick={() => handleEditHours(store)} title="Editar Horários">
+                        <Clock className="w-4 h-4" />
+                    </Button>
+                    <Button variant="outline" size="icon" onClick={() => handleEdit(store)} title="Editar Detalhes">
                       <Edit className="w-4 h-4" />
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="icon">
+                        <Button variant="destructive" size="icon" title="Excluir Loja">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </AlertDialogTrigger>
@@ -340,8 +353,13 @@ function StoreAdministration() {
       </Card>
       <StoreFormModal
         store={editingStore}
-        open={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        open={isFormModalOpen}
+        onClose={() => setIsFormModalOpen(false)}
+      />
+      <OperatingHoursModal
+        store={editingStore}
+        open={isHoursModalOpen}
+        onClose={() => setIsHoursModalOpen(false)}
       />
     </>
   );

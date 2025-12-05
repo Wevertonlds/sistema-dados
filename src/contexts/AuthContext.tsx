@@ -3,7 +3,7 @@ import { User, AccessRequest, DeletionRequest, Position, RequestedModule, Approv
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
-import { Store, INITIAL_STORES } from "@/lib/stores";
+import { Store, INITIAL_STORES, initializeStore } from "@/lib/stores";
 import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 
 interface AuthContextType {
@@ -31,7 +31,7 @@ interface AuthContextType {
   confirmFinalDeletion: (requestId: string) => Promise<void>;
   deleteUserImmediately: (targetUserId: string) => Promise<void>;
   stores: Store[];
-  addStore: (storeData: Omit<Store, "id">) => Promise<void>;
+  addStore: (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => Promise<void>;
   updateStore: (storeId: string, storeData: Partial<Omit<Store, "id">>) => Promise<void>;
   deleteStore: (storeId: string) => Promise<void>;
   positions: Position[];
@@ -74,9 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let storesData = getAllStoresFromStorage();
     if (storesData.length === 0) {
       storesData = INITIAL_STORES.map(store => ({
-        ...store,
+        ...initializeStore(store), // Inicializa com operatingHours
         id: Math.random().toString(36).substr(2, 9),
-      }));
+      })) as Store[];
       localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
     }
     setStores(storesData);
@@ -122,9 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let storesData = getAllStoresFromStorage();
     if (storesData.length === 0) {
       storesData = INITIAL_STORES.map(store => ({
-        ...store,
+        ...initializeStore(store),
         id: Math.random().toString(36).substr(2, 9),
-      }));
+      })) as Store[];
       localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
     }
 
@@ -165,13 +165,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadDeletionRequests();
   }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
 
-  const addStore = async (storeData: Omit<Store, "id">) => {
-    if (!user?.position !== 'CEO') return;
+  const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
+    if (!user || user.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const newStore: Store = {
       id: Math.random().toString(36).substr(2, 9),
-      ...storeData,
-    };
+      ...initializeStore(storeData),
+      operatingHours: storeData.operatingHours || initializeStore(storeData).operatingHours,
+    } as Store;
     const updatedStores = [...currentStores, newStore];
     localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
     setStores(updatedStores);
@@ -180,7 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
-    if (!user?.position !== 'CEO') return;
+    if (!user || user.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const storeIndex = currentStores.findIndex(s => s.id === storeId);
     if (storeIndex === -1) return;
@@ -193,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteStore = async (storeId: string) => {
-    if (!user?.position !== 'CEO') return;
+    if (!user || user.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const updatedStores = currentStores.filter(s => s.id !== storeId);
     localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));

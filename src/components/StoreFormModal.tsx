@@ -60,8 +60,10 @@ export function StoreFormModal({ store, open, onClose }: StoreFormModalProps) {
 
   const onSubmit = async (data: StoreFormValues) => {
     if (store) {
+      // Ao atualizar, garantimos que operatingHours não seja perdido
       await updateStore(store.id, data);
     } else {
+      // Ao adicionar, o AuthContext adicionará o operatingHours padrão
       await addStore(data);
     }
     onClose();
