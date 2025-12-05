@@ -25,7 +25,7 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from "@/components/ui/resizable";
-import { FolderPlus, Upload, MoreVertical, Trash2, Edit, Share2, Menu } from "lucide-react";
+import { FolderPlus, Upload, MoreVertical, Trash2, Edit, Share2, Menu, Download } from "lucide-react";
 import { FileIcon } from "@/components/FileIcon";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
@@ -46,7 +46,7 @@ function formatBytes(bytes: number, decimals = 2) {
 export default function Documentation() {
   const [searchParams] = useSearchParams();
   const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem, renameItem } = useDocumentation();
-  const { allUsers } = useAuth();
+  const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
@@ -58,8 +58,19 @@ export default function Documentation() {
 
   const currentFolderId = searchParams.get("folderId") || null;
 
-  const items = getAccessibleItemsForUserInFolder(currentFolderId);
-  const folderPath = getFolderPath(currentFolderId);
+  // --- Permissões do Usuário ---
+  const userPermissions = user?.approvedModules.documentation || [];
+  const canView = userPermissions.includes('VIEW');
+  const canInsert = userPermissions.includes('INSERT');
+  const canUpload = userPermissions.includes('UPLOAD');
+  const canEdit = userPermissions.includes('EDIT');
+  const canDelete = userPermissions.includes('DELETE');
+  const canDownload = userPermissions.includes('DOWNLOAD');
+  const isFullAccess = userPermissions.includes('FULL');
+  // -----------------------------
+
+  const items = canView ? getAccessibleItemsForUserInFolder(currentFolderId) : [];
+  const folderPath = canView ? getFolderPath(currentFolderId) : [];
 
   const folders = items.filter(item => item.type === 'folder');
   const files = items.filter(item => item.type === 'file');
@@ -87,6 +98,22 @@ export default function Documentation() {
   };
 
   const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
+
+  if (!canView) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
+        <div className="text-center">
+          <h1 className="mb-4 text-2xl font-bold">Acesso Negado</h1>
+          <p className="mb-4 text-muted-foreground">
+            Você não tem permissão para visualizar o módulo de Documentação.
+          </p>
+          <Button asChild>
+            <Link to="/dashboard">Voltar ao Dashboard</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const renderContent = () => (
     <Card className="h-full border-0 shadow-none rounded-none">
@@ -129,55 +156,79 @@ export default function Documentation() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {[...folders, ...files].map(item => (
-                <TableRow key={item.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-3">
-                      <FileIcon item={item} />
-                      {isRenaming?.id === item.id ? (
-                        <form onSubmit={(e) => { e.preventDefault(); handleRenameSubmit(item.id); }} className="flex items-center gap-2">
-                          <Input
-                            value={newName}
-                            onChange={(e) => setNewName(e.target.value)}
-                            onBlur={() => handleRenameSubmit(item.id)}
-                            autoFocus
-                            className="h-8 w-40"
-                          />
-                        </form>
-                      ) : item.type === 'folder' ? (
-                        <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
-                          {item.name}
-                        </Link>
-                      ) : (
-                        <span>{item.name}</span>
+              {[...folders, ...files].map(item => {
+                // Verifica se o usuário é o proprietário (sempre pode fazer tudo)
+                const isOwner = user?.id === item.ownerId;
+                
+                // Permissões específicas para este item (se não for proprietário)
+                const canEditItem = isOwner || canEdit || isFullAccess;
+                const canDeleteItem = isOwner || canDelete || isFullAccess;
+                const canShareItem = isOwner || isFullAccess;
+                const canDownloadItem = item.type === 'file' && (isOwner || canDownload || isFullAccess);
+
+                return (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-3">
+                        <FileIcon item={item} />
+                        {isRenaming?.id === item.id ? (
+                          <form onSubmit={(e) => { e.preventDefault(); handleRenameSubmit(item.id); }} className="flex items-center gap-2">
+                            <Input
+                              value={newName}
+                              onChange={(e) => setNewName(e.target.value)}
+                              onBlur={() => handleRenameSubmit(item.id)}
+                              autoFocus
+                              className="h-8 w-40"
+                            />
+                          </form>
+                        ) : item.type === 'folder' ? (
+                          <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <span>{item.name}</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{findOwnerName(item.ownerId)}</TableCell>
+                    <TableCell className="hidden lg:table-cell">{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
+                    <TableCell>
+                      {(canEditItem || canDeleteItem || canShareItem || canDownloadItem) && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            {canDownloadItem && (
+                                <DropdownMenuItem onClick={() => alert(`Baixando arquivo: ${item.name}`)}>
+                                    <Download className="w-4 h-4 mr-2" /> Baixar
+                                </DropdownMenuItem>
+                            )}
+                            {canShareItem && (
+                                <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
+                                    <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
+                                </DropdownMenuItem>
+                            )}
+                            {canEditItem && (
+                                <DropdownMenuItem onClick={() => handleStartRename(item)}>
+                                    <Edit className="w-4 h-4 mr-2" /> Renomear
+                                </DropdownMenuItem>
+                            )}
+                            {canDeleteItem && (
+                                <DropdownMenuItem className="text-destructive" onClick={() => deleteItem(item.id)}>
+                                    <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                                </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">{findOwnerName(item.ownerId)}</TableCell>
-                  <TableCell className="hidden lg:table-cell">{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
-                          <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleStartRename(item)}>
-                          <Edit className="w-4 h-4 mr-2" /> Renomear
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive" onClick={() => deleteItem(item.id)}>
-                          <Trash2 className="w-4 h-4 mr-2" /> Excluir
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {items.length === 0 && (
                   <TableRow>
                       <TableCell colSpan={5} className="h-24 text-center">
@@ -216,14 +267,18 @@ export default function Documentation() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)} size={isMobile ? "icon" : "default"}>
-            <FolderPlus className="w-4 h-4" />
-            {!isMobile && <span className="ml-2">Nova Pasta</span>}
-          </Button>
-          <Button size={isMobile ? "icon" : "default"}>
-            <Upload className="w-4 h-4" />
-            {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
-          </Button>
+          {(canInsert || isFullAccess) && (
+            <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)} size={isMobile ? "icon" : "default"}>
+              <FolderPlus className="w-4 h-4" />
+              {!isMobile && <span className="ml-2">Nova Pasta</span>}
+            </Button>
+          )}
+          {(canUpload || isFullAccess) && (
+            <Button size={isMobile ? "icon" : "default"}>
+              <Upload className="w-4 h-4" />
+              {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
+            </Button>
+          )}
         </div>
       </div>
 
