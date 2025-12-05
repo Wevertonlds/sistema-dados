@@ -15,13 +15,19 @@ import { useGoals } from "@/contexts/GoalsContext";
 import { Goal, GoalDimension, GoalTimeframe, GoalType } from "@/types/goals";
 import { POSITIONS, HIERARCHY_LEVELS } from "@/lib/hierarchy";
 
+// Função auxiliar para garantir que um valor seja um número
+const toNumber = (value: any): number => {
+  const num = Number(value);
+  return isNaN(num) ? 0 : num;
+};
+
 // O schema agora valida os campos de entrada (grossValue, netPercentage)
 const goalSchema = z.object({
   name: z.string().min(3, "O nome é obrigatório."),
   // Campos de entrada
-  grossValue: z.coerce.number().min(0, "Deve ser um valor positivo.").optional(),
-  netPercentage: z.coerce.number().min(0).max(100).optional(),
-  value: z.coerce.number().positive("O valor deve ser positivo."), // Valor final (calculado ou manual)
+  grossValue: z.union([z.number(), z.string()]).optional().transform(val => val === '' || val === null || val === undefined ? undefined : Number(val)),
+  netPercentage: z.union([z.number(), z.string()]).optional().transform(val => val === '' || val === null || val === undefined ? undefined : Number(val)),
+  value: z.number().positive("O valor deve ser positivo."), // Valor final (calculado ou manual)
   type: z.enum(["BRUTA", "LIQUIDA", "CLIENTES", "CUSTOM"]),
   timeframe: z.enum(["DAILY", "WEEKLY", "MONTHLY", "CUSTOM"]),
   dimension: z.enum(["POSITION", "STORE", "DEPARTMENT"]),
@@ -50,9 +56,8 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
     resolver: zodResolver(goalSchema),
     defaultValues: goal ? {
         ...goal,
-        // Garante que os campos de cálculo sejam números, mesmo que 0
-        grossValue: goal.grossValue || 0,
-        netPercentage: goal.netPercentage || 0,
+        grossValue: goal.grossValue,
+        netPercentage: goal.netPercentage,
     } : {
       name: "",
       value: 0,
@@ -69,8 +74,8 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   useEffect(() => {
     form.reset(goal ? {
         ...goal,
-        grossValue: goal.grossValue || 0,
-        netPercentage: goal.netPercentage || 0,
+        grossValue: goal.grossValue,
+        netPercentage: goal.netPercentage,
     } : {
       name: "",
       value: 0,
@@ -87,14 +92,17 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   const selectedDimension = form.watch('dimension');
   const selectedType = form.watch('type');
   
-  // Observa os valores de entrada, garantindo que sejam tratados como números
-  const grossValue = form.watch('grossValue') || 0;
-  const netPercentage = form.watch('netPercentage') || 0;
+  // Observa os valores de entrada e converte para número de forma segura
+  const rawGrossValue = form.watch('grossValue');
+  const rawNetPercentage = form.watch('netPercentage');
+  
+  const grossValue = useMemo(() => toNumber(rawGrossValue), [rawGrossValue]);
+  const netPercentage = useMemo(() => toNumber(rawNetPercentage), [rawNetPercentage]);
 
   // Lógica de Cálculo da Meta Líquida
   const netValue = useMemo(() => {
     if (selectedType === 'LIQUIDA') {
-      return (grossValue || 0) * ((netPercentage || 0) / 100);
+      return grossValue * (netPercentage / 100);
     }
     return 0;
   }, [selectedType, grossValue, netPercentage]);
@@ -102,7 +110,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   // Atualiza o campo 'value' (o valor que será salvo no Goal)
   useEffect(() => {
     if (selectedType === 'BRUTA') {
-        form.setValue('value', grossValue || 0, { shouldValidate: true });
+        form.setValue('value', grossValue, { shouldValidate: true });
     } else if (selectedType === 'LIQUIDA') {
         form.setValue('value', netValue, { shouldValidate: true });
     }
@@ -134,8 +142,8 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
         targetId: data.targetId,
         description: data.description,
         // Salva os campos de cálculo apenas se forem relevantes
-        grossValue: isFinancialGoal ? (data.grossValue || 0) : undefined,
-        netPercentage: isNetGoal ? (data.netPercentage || 0) : undefined,
+        grossValue: isFinancialGoal ? toNumber(data.grossValue) : undefined,
+        netPercentage: isNetGoal ? toNumber(data.netPercentage) : undefined,
     };
 
     if (goal) {
@@ -215,8 +223,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                             <FormLabel>{isNetGoal ? "Meta Líquida Calculada (R$)" : "Valor Final da Meta (R$)"}</FormLabel>
                             <FormControl>
                                 <Input 
-                                    // Garantindo que os valores sejam números antes de formatar
-                                    value={isNetGoal ? (netValue || 0).toFixed(2) : (grossValue || 0).toFixed(2)} 
+                                    value={isNetGoal ? netValue.toFixed(2) : grossValue.toFixed(2)} 
                                     disabled 
                                     className="font-bold bg-muted"
                                 />
