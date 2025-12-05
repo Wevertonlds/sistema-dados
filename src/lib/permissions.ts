@@ -20,7 +20,7 @@ export const PERMISSIONS: Permission[] = [
     key: "manage_users",
     name: "Gerenciar Usuários",
     description: "Permite alterar cargos e status de outros usuários.",
-    levels: ["VIEW", "EDIT"], // FULL removido
+    levels: ["VIEW", "INSERT", "EDIT", "DELETE"], // Adicionado INSERT e DELETE
   },
   {
     key: "manage_documents",
