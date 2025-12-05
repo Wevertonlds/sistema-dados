@@ -55,14 +55,6 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedItems));
   };
 
-  const hasAccess = useCallback((item: DocItem, userId: string): boolean => {
-    if (!userId) return false;
-    if (item.ownerId === userId) return true;
-    
-    // Verifica se o usuário tem pelo menos a permissão VIEW no ACL do item
-    return item.accessControlList?.some(acl => acl.userId === userId && acl.permission.includes('VIEW')) || false;
-  }, []);
-  
   // NOVO: Verifica se o usuário pode realizar uma ação específica no item
   const canUserPerformAction = useCallback((item: DocItem, action: PermissionLevel): boolean => {
     if (!user) return false;
@@ -72,23 +64,20 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     const modulePermissions = user.approvedModules.documentation || [];
     const hasModulePermission = modulePermissions.includes('FULL') || modulePermissions.includes(action);
     
-    // Se o item não tiver ACL, a permissão é definida pelo módulo.
-    if (!item.accessControlList || item.accessControlList.length === 0) {
+    // Se o ACL não foi definido (é undefined), usamos a permissão de módulo.
+    if (item.accessControlList === undefined) {
         return hasModulePermission;
     }
 
-    // 2. Verifica permissão de ITEM (ACL)
+    // 2. Se o ACL foi definido (mesmo que seja um array vazio []), ele prevalece.
     const userAcl = item.accessControlList.find(acl => acl.userId === user.id);
     
     if (userAcl) {
-        // Se o ACL existe, ele define a permissão para este item.
+        // Se o usuário está no ACL, ele tem a permissão se o nível for incluído.
         return userAcl.permission.includes(action);
     }
     
-    // Se o ACL existe, mas o usuário não está listado, ele não tem permissão,
-    // a menos que a permissão de módulo seja FULL (CEO/Admin).
-    // No entanto, para Documentação, se o ACL está definido, ele deve ser explícito.
-    // Vamos manter a regra de que se o ACL existe, o acesso é explícito.
+    // Se o ACL existe, mas o usuário não está listado, ele não tem permissão.
     return false; 
     
   }, [user]);
@@ -201,7 +190,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         renameItem,
         deleteItem,
         updateAccess,
-        canUserPerformAction, // EXPOSTO
+        canUserPerformAction,
       }}
     >
       {children}
