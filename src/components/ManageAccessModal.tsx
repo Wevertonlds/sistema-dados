@@ -1,15 +1,19 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDocumentation } from "@/contexts/DocumentationContext";
-import { DocItem, AccessControl, DocPermissionLevel } from "@/types/documentation";
+import { DocItem, AccessControl } from "@/types/documentation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { X, ChevronsUpDown, UserPlus } from "lucide-react";
+import { X, ChevronsUpDown, UserPlus, Check } from "lucide-react";
+import { MODULES } from "@/lib/hierarchy";
+import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 
 interface ManageAccessModalProps {
   item: DocItem | null;
@@ -17,49 +21,106 @@ interface ManageAccessModalProps {
   onClose: () => void;
 }
 
+// Mapeamento de níveis de permissão para rótulos em Português
+const PERMISSION_LABELS: Record<PermissionLevel, string> = {
+    VIEW: "Ler",
+    INSERT: "Inserir",
+    EDIT: "Editar",
+    DELETE: "Excluir",
+    UPLOAD: "Upload",
+    DOWNLOAD: "Download",
+    FULL: "Completo",
+};
+
 export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProps) {
   const { allUsers } = useAuth();
   const { updateAccess } = useDocumentation();
-  const [acl, setAcl] = useState<AccessControl[]>([]);
+  // Usamos um mapa temporário para gerenciar as permissões granulares
+  const [aclMap, setAclMap] = useState<Map<string, PermissionLevel[]>>(new Map());
   const [isUserSelectorOpen, setIsUserSelectorOpen] = useState(false);
+
+  // Detalhes do módulo de documentação
+  const docModule = MODULES.documentation;
+  const docPermissionKey = docModule.permissions[0]?.key;
+  const docPermissionDetails = PERMISSIONS.find(p => p.key === docPermissionKey);
+  const availableLevels = docPermissionDetails?.levels || [];
 
   useEffect(() => {
     if (item) {
-      setAcl(item.accessControlList || []);
+      const initialMap = new Map<string, PermissionLevel[]>();
+      (item.accessControlList || []).forEach(entry => {
+        // Garante que a permissão seja tratada como um array de PermissionLevel
+        const permissionsArray = Array.isArray(entry.permission) ? entry.permission : [];
+        initialMap.set(entry.userId, permissionsArray);
+      });
+      setAclMap(initialMap);
     }
-  }, [item]);
+  }, [item, availableLevels]);
 
   const owner = useMemo(() => allUsers.find(u => u.id === item?.ownerId), [allUsers, item]);
+  
   const usersWithAccess = useMemo(() => {
-    return acl.map(entry => {
-      const user = allUsers.find(u => u.id === entry.userId);
-      return { ...entry, fullName: user?.fullName || "Usuário desconhecido" };
+    const userIds = Array.from(aclMap.keys());
+    return userIds.map(userId => {
+      const user = allUsers.find(u => u.id === userId);
+      return { 
+        userId, 
+        fullName: user?.fullName || "Usuário desconhecido",
+        permissions: aclMap.get(userId) || [],
+      };
     });
-  }, [acl, allUsers]);
+  }, [aclMap, allUsers]);
 
   const availableUsersToAdd = useMemo(() => {
-    const userIdsWithAccess = new Set(acl.map(e => e.userId));
+    const userIdsWithAccess = new Set(aclMap.keys());
     userIdsWithAccess.add(item?.ownerId || '');
     return allUsers.filter(u => !userIdsWithAccess.has(u.id));
-  }, [acl, allUsers, item]);
+  }, [aclMap, allUsers, item]);
 
   const handleAddUser = (userId: string) => {
-    setAcl(prev => [...prev, { userId, permission: "view" }]);
+    // Adiciona com a permissão padrão (VIEW)
+    setAclMap(prev => new Map(prev).set(userId, ['VIEW']));
     setIsUserSelectorOpen(false);
   };
 
   const handleRemoveUser = (userId: string) => {
-    setAcl(prev => prev.filter(e => e.userId !== userId));
+    setAclMap(prev => {
+        const newMap = new Map(prev);
+        newMap.delete(userId);
+        return newMap;
+    });
   };
 
-  const handlePermissionChange = (userId: string, permission: DocPermissionLevel) => {
-    setAcl(prev => prev.map(e => e.userId === userId ? { ...e, permission } : e));
+  const handlePermissionToggle = (userId: string, level: PermissionLevel, isChecked: boolean) => {
+    setAclMap(prev => {
+        const newMap = new Map(prev);
+        let currentLevels = newMap.get(userId) || [];
+
+        if (isChecked) {
+            if (!currentLevels.includes(level)) {
+                currentLevels = [...currentLevels, level].sort();
+            }
+        } else {
+            currentLevels = currentLevels.filter(l => l !== level);
+        }
+
+        newMap.set(userId, currentLevels);
+        return newMap;
+    });
   };
 
   const handleSaveChanges = () => {
-    if (item) {
-      updateAccess(item.id, acl);
-    }
+    if (!item) return;
+    
+    // Converte o Map de volta para o formato AccessControl[]
+    const newAcl: AccessControl[] = Array.from(aclMap.entries())
+        .filter(([, permissions]) => permissions.length > 0)
+        .map(([userId, permissions]) => ({
+            userId,
+            permission: permissions, 
+        }));
+
+    updateAccess(item.id, newAcl);
     onClose();
   };
 
@@ -85,26 +146,31 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
                     <p className="font-semibold">{owner?.fullName}</p>
                     <p className="text-sm text-muted-foreground">{owner?.email}</p>
                   </div>
-                  {/* Usando variant="default" para garantir fundo primário e texto branco */}
                   <Badge variant="default">Proprietário</Badge>
                 </div>
                 {/* Other users */}
                 {usersWithAccess.map(user => (
-                  <div key={user.userId} className="flex items-center justify-between p-2 hover:bg-muted/50 rounded-md">
-                    <p className="font-medium">{user.fullName}</p>
-                    <div className="flex items-center gap-2">
-                      <Select value={user.permission} onValueChange={(p) => handlePermissionChange(user.userId, p as DocPermissionLevel)}>
-                        <SelectTrigger className="w-28">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="view">Pode ver</SelectItem>
-                          <SelectItem value="edit">Pode editar</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveUser(user.userId)}>
-                        <X className="w-4 h-4" />
-                      </Button>
+                  <div key={user.userId} className="p-2 rounded-md border bg-muted/50 space-y-2">
+                    <div className="flex items-center justify-between">
+                        <p className="font-medium">{user.fullName}</p>
+                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveUser(user.userId)}>
+                            <X className="w-4 h-4" />
+                        </Button>
+                    </div>
+                    
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2 border-t">
+                        {availableLevels.map(level => (
+                            <div key={level} className="flex items-center space-x-2">
+                                <Checkbox
+                                    id={`perm-${user.userId}-${level}`}
+                                    checked={user.permissions.includes(level)}
+                                    onCheckedChange={(checked) => handlePermissionToggle(user.userId, level, checked as boolean)}
+                                />
+                                <Label htmlFor={`perm-${user.userId}-${level}`} className="text-sm font-medium cursor-pointer">
+                                    {PERMISSION_LABELS[level] || level}
+                                </Label>
+                            </div>
+                        ))}
                     </div>
                   </div>
                 ))}
@@ -131,6 +197,7 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
                     <CommandGroup>
                       {availableUsersToAdd.map(user => (
                         <CommandItem key={user.id} onSelect={() => handleAddUser(user.id)}>
+                          <Check className={cn("mr-2 h-4 w-4 opacity-0")} />
                           {user.fullName}
                         </CommandItem>
                       ))}

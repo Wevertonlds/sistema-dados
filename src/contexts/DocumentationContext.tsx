@@ -3,6 +3,7 @@ import { useAuth } from "./AuthContext";
 import { DocItem, AccessControl } from "@/types/documentation";
 import { toast as sonnerToast } from "sonner";
 import { User } from "@/types/auth";
+import { PermissionLevel } from "@/types/auth";
 
 interface DocumentationContextType {
   items: DocItem[];
@@ -56,12 +57,15 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   const hasAccess = useCallback((item: DocItem, userId: string): boolean => {
     if (!userId) return false;
     if (item.ownerId === userId) return true;
-    return item.accessControlList?.some(acl => acl.userId === userId) || false;
+    
+    // Verifica se o usuário tem pelo menos a permissão VIEW no ACL do item
+    return item.accessControlList?.some(acl => acl.userId === userId && acl.permission.includes('VIEW')) || false;
   }, []);
 
   const getAccessibleItemsForUserInFolder = useCallback((folderId: string | null): DocItem[] => {
     if (!user) return [];
 
+    // Filtra itens que o usuário tem acesso (pelo menos VIEW)
     const accessibleItems = items.filter(item => hasAccess(item, user.id));
     const accessibleItemIds = new Set(accessibleItems.map(i => i.id));
 
@@ -145,7 +149,8 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     // Lógica para conceder módulo automaticamente
     for (const entry of newAcl) {
       const targetUser = allUsers.find(u => u.id === entry.userId);
-      if (targetUser && !targetUser.approvedModules.documentation) {
+      // Se o usuário recebeu pelo menos VIEW no documento, garantimos que ele tenha o módulo de documentação
+      if (targetUser && entry.permission.includes('VIEW') && !targetUser.approvedModules.documentation) {
         const newApprovedModules = { ...targetUser.approvedModules, documentation: ['VIEW'] as const };
         await updateUser(targetUser.id, { approvedModules: newApprovedModules });
         sonnerToast.info(`Módulo de Documentação ativado para ${targetUser.fullName}.`);

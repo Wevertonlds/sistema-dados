@@ -1,9 +1,12 @@
+import { PermissionLevel } from "@/types/auth";
+
 export type DocItemType = "folder" | "file";
-export type DocPermissionLevel = "view" | "edit";
+// DocPermissionLevel não é mais necessário, mas mantemos o tipo para referência se necessário.
+export type DocPermissionLevel = "view" | "edit"; 
 
 export interface AccessControl {
   userId: string;
-  permission: DocPermissionLevel;
+  permission: PermissionLevel[]; // Alterado para array de PermissionLevel
 }
 
 export interface DocItem {
