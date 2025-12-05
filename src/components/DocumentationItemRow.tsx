@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { MoreVertical, Trash2, Edit, Share2, Download } from "lucide-react";
+import { MoreVertical, Trash2, Edit, Share2, Download, ArrowRight } from "lucide-react";
 import { FileIcon } from "./FileIcon";
 import { DocItem } from "@/types/documentation";
 import { useDocumentation } from "@/contexts/DocumentationContext";
@@ -40,6 +40,8 @@ interface DocumentationItemRowProps {
   handleRenameSubmit: (itemId: string) => void;
   handleOpenAccessModal: (item: DocItem) => void;
   handleDownload: (item: DocItem) => void;
+  // Novo prop para abrir o modal de mover
+  onOpenMoveModal: (item: DocItem) => void; 
 }
 
 export function DocumentationItemRow({
@@ -53,6 +55,7 @@ export function DocumentationItemRow({
   handleRenameSubmit,
   handleOpenAccessModal,
   handleDownload,
+  onOpenMoveModal,
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
   const { deleteItem, canUserPerformAction, moveItem, getItem } = useDocumentation();
@@ -168,7 +171,6 @@ export function DocumentationItemRow({
               {item.name}
             </Link>
           ) : (
-            // Arquivos agora não têm ação de clique direto
             <span>
               {item.name}
             </span>
@@ -190,6 +192,11 @@ export function DocumentationItemRow({
               {canDownloadItem && (
                   <DropdownMenuItem onClick={() => handleDownload(item)}>
                       <Download className="w-4 h-4 mr-2" /> Baixar
+                  </DropdownMenuItem>
+              )}
+              {canEditItem && (
+                  <DropdownMenuItem onClick={() => onOpenMoveModal(item)}>
+                      <ArrowRight className="w-4 h-4 mr-2" /> Mover
                   </DropdownMenuItem>
               )}
               {canShareItem && (

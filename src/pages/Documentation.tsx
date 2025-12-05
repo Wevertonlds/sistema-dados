@@ -21,6 +21,7 @@ import {
 import { FolderPlus, Upload, Menu, Download } from "lucide-react";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
+import { MoveItemModal } from "@/components/MoveItemModal"; // Importando o novo modal
 import { DocItem } from "@/types/documentation";
 import { FolderTree } from "@/components/FolderTree";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -37,7 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DocumentationItemRow } from "@/components/DocumentationItemRow"; // Importando o novo componente
+import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -50,18 +51,19 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
+  const [isMoveItemModalOpen, setIsMoveItemModalOpen] = useState(false); // Novo estado
   const [isFolderSheetOpen, setIsFolderSheetOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [isRenaming, setIsRenaming] = useState<DocItem | null>(null);
   const [newName, setNewName] = useState("");
-  const [isDragOverFolder, setIsDragOverFolder] = useState(false); // Estado para a pasta atual
+  const [isDragOverFolder, setIsDragOverFolder] = useState(false); 
   
   // Estado para gerenciar a substituição de arquivos
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
@@ -88,6 +90,11 @@ export default function Documentation() {
     setIsManageAccessModalOpen(true);
   };
   
+  const handleOpenMoveModal = (item: DocItem) => {
+    setSelectedItem(item);
+    setIsMoveItemModalOpen(true);
+  };
+  
   const handleRenameSubmit = (itemId: string) => {
     if (newName.trim() && newName !== isRenaming?.name) {
       renameItem(itemId, newName.trim());
@@ -102,7 +109,6 @@ export default function Documentation() {
     if (existingItem) {
         // Se for substituição, excluímos o antigo e fazemos o upload do novo
         sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
-        // A função deleteItem já retorna uma Promise, então podemos aguardar
         // @ts-ignore - deleteItem retorna Promise<void>
         await deleteItem(existingItem.id); 
     }
@@ -285,6 +291,7 @@ export default function Documentation() {
                     handleRenameSubmit={handleRenameSubmit}
                     handleOpenAccessModal={handleOpenAccessModal}
                     handleDownload={handleDownload}
+                    onOpenMoveModal={handleOpenMoveModal}
                 />
               ))}
               {items.length === 0 && (
@@ -373,6 +380,11 @@ export default function Documentation() {
         item={selectedItem}
         open={isManageAccessModalOpen}
         onClose={() => setIsManageAccessModalOpen(false)}
+      />
+      <MoveItemModal
+        item={selectedItem}
+        open={isMoveItemModalOpen}
+        onClose={() => setIsMoveItemModalOpen(false)}
       />
       
       {/* Modal de Confirmação de Substituição de Arquivo */}
