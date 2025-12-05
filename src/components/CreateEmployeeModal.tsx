@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { POSITIONS } from "@/lib/hierarchy";
 import { Position } from "@/types/auth";
@@ -68,6 +69,7 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
         storeIds: data.storeIds,
         // Adicionei campos vazios para satisfazer o tipo Omit<User, ...>
         cpf: "", rg: "", birthDate: "", nationality: "", maritalStatus: "", phone: "", department: "", hireDate: "", salary: 0, workload: "",
+        password: data.password, // Passando a senha
       });
       
       // Nota: O AuthContext.createEmployee precisa ser ajustado para lidar com a senha.
