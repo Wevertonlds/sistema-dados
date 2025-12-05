@@ -1,7 +1,6 @@
 import { Store } from "@/lib/stores";
 import { PermissionLevel, Permission } from "@/lib/permissions";
 import { ModuleKey, Module } from "@/lib/hierarchy";
-import { HistoryEntry } from "./hr";
 
 export type ModuleKey = "dashboard" | "hr" | "documentation" | "audit_log";
 export type PermissionLevel = "VIEW" | "INSERT" | "EDIT" | "DELETE" | "UPLOAD" | "DOWNLOAD" | "FULL";
@@ -111,7 +110,7 @@ export interface User {
   
   // Histórico
   approvalHistory?: ApprovalHistoryEntry[];
-  employmentHistory?: HistoryEntry[];
+  // employmentHistory removido
 
   // Campos antigos que podem ser reutilizados ou removidos
   emergencyContact?: { name: string; phone: string };

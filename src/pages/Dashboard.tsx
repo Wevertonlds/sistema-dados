@@ -10,12 +10,13 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, FileWarning } from "lucide-react";
+import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, FileWarning, UserPlus } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { ModuleKey, PermissionLevel } from "@/types/auth";
+import { InitiateAdmissionModal } from "@/components/hr/InitiateAdmissionModal"; // Importando o modal
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const { getPresenceStatus } = useChat();
   const [showAccessModal, setShowAccessModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [isInitiateModalOpen, setIsInitiateModalOpen] = useState(false); // Novo estado
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
@@ -96,6 +98,9 @@ export default function Dashboard() {
   const canApprove = user.canApproveUpToLevel ? user.canApproveUpToLevel > 0 : userHierarchy.canApproveUpToLevel > 0;
   
   const needsAdmissionReview = user.membershipStatus === 'REVISAR_DOCUMENTOS';
+  
+  // Apenas CEO e DIRETOR podem iniciar admissão (simulando RH)
+  const canInitiateAdmission = user.position === 'CEO' || user.position === 'DIRETOR';
 
   return (
     <>
@@ -105,6 +110,12 @@ export default function Dashboard() {
             <p className="text-muted-foreground truncate">Bem-vindo, {user.fullName}.</p>
         </div>
         <div className="flex items-center gap-2">
+            {canInitiateAdmission && (
+                <Button onClick={() => setIsInitiateModalOpen(true)} className="gap-2" size="sm">
+                    <UserPlus className="w-4 h-4" />
+                    <span className="hidden md:inline">Nova Admissão</span>
+                </Button>
+            )}
             {user.position !== 'CEO' && (
                 <Button
                   variant="outline"
@@ -391,6 +402,12 @@ export default function Dashboard() {
         open={showEditProfileModal}
         onClose={() => setShowEditProfileModal(false)}
       />
+      {canInitiateAdmission && (
+        <InitiateAdmissionModal
+          open={isInitiateModalOpen}
+          onClose={() => setIsInitiateModalOpen(false)}
+        />
+      )}
     </>
   );
 }

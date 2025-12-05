@@ -22,8 +22,8 @@ export const MODULES: Record<ModuleKey, Module> = {
   },
   hr: {
     key: "hr",
-    name: "Recursos Humanos",
-    description: "Gestão de pessoal e controle de acesso.",
+    name: "Criação de Acessos",
+    description: "Ferramenta para iniciar a criação de novos acessos e gerar códigos de convite.",
     permissions: [{ key: "manage_users", defaultLevel: "VIEW" }],
   },
   documentation: {

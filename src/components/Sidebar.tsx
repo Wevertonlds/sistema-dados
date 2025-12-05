@@ -44,10 +44,8 @@ export function Sidebar() {
   const isCEO = user.position === 'CEO';
   const canManage = user.hierarchyLevel <= 2; // CEO and DIRETOR
   
-  // Para o CEO, esses módulos serão acessados via Dashboard ou Gerenciamento.
+  // Módulos de Conteúdo (Visíveis apenas para não-CEO)
   const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
-  const canAccessHR = user.approvedModules.hr && !isCEO;
-  const canAccessTraining = (user.approvedModules.hr || user.approvedModules.dashboard) && !isCEO;
 
   return (
     <div className="hidden md:flex flex-col border-r bg-background w-[220px] lg:w-[280px] shrink-0">
@@ -80,19 +78,9 @@ export function Sidebar() {
             </NavLink>
             
             {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
-            {canAccessTraining && (
-              <NavLink to="/training" icon={GraduationCap}>
-                Trilha de Aprendizado
-              </NavLink>
-            )}
             {canAccessDocumentation && (
               <NavLink to="/documentation" icon={Folder}>
                 Documentação
-              </NavLink>
-            )}
-            {canAccessHR && (
-              <NavLink to="/hr" icon={Users}>
-                Recursos Humanos
               </NavLink>
             )}
             

@@ -5,7 +5,6 @@ import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
 import { Store, INITIAL_STORES } from "@/lib/stores";
 import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
-import { HistoryEntry } from "@/types/hr"; // Importando HistoryEntry
 
 interface AuthContextType {
   user: User | null;
@@ -16,7 +15,7 @@ interface AuthContextType {
   createEmployee: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'>) => Promise<void>;
   createNewAdmission: (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel' | 'membershipStatus' | 'approvalHistory'> & { password: string }) => Promise<User>; // Retorna User e exige senha
   updateMembershipStatus: (userId: string, status: MembershipStatus, notes: string) => Promise<void>;
-  addEmploymentHistoryEntry: (userId: string, entry: Omit<HistoryEntry, 'id' | 'authorId'>) => Promise<void>;
+  // addEmploymentHistoryEntry removido
   requestAccess: (modules: RequestedModule[], justification: string) => Promise<void>;
   updateProfile: (userId: string, data: Partial<Pick<User, 'fullName'>>) => Promise<void>;
   pendingRequests: AccessRequest[];
@@ -372,26 +371,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sonnerToast.success("Status da ficha atualizado com sucesso!");
   };
   
-  const addEmploymentHistoryEntry = async (userId: string, entry: Omit<HistoryEntry, 'id' | 'authorId'>) => {
-    if (!user) return;
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) return;
-
-    const userToUpdate = users[userIndex];
-    const newEntry: HistoryEntry = {
-        ...entry,
-        id: Math.random().toString(36).substr(2, 9),
-        authorId: user.id,
-    };
-    
-    userToUpdate.employmentHistory = [...(userToUpdate.employmentHistory || []), newEntry].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    logAction(user, "ADD_EMPLOYMENT_HISTORY", { targetUserId: userId, type: entry.type });
-    loadUsers();
-    sonnerToast.success("Registro de histórico adicionado com sucesso!");
-  };
+  // addEmploymentHistoryEntry removido
 
   const login = async (email: string, password: string) => {
     const users = getAllUsersFromStorage();
@@ -861,7 +841,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createEmployee,
         createNewAdmission: createNewAdmission as AuthContextType['createNewAdmission'], // Cast para ignorar a senha no tipo retornado
         updateMembershipStatus,
-        addEmploymentHistoryEntry,
+        // addEmploymentHistoryEntry removido
         requestAccess,
         updateProfile,
         pendingRequests,

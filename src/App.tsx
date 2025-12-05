@@ -7,7 +7,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { ChatProvider } from "@/contexts/ChatContext";
 import { DocumentationProvider } from "@/contexts/DocumentationContext";
-import { TrainingProvider } from "@/contexts/TrainingContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ProtectedLayout } from "@/components/ProtectedLayout";
 import Login from "./pages/Login";
@@ -18,10 +17,6 @@ import StoreManagement from "./pages/StoreManagement";
 import SystemSettings from "./pages/SystemSettings";
 import ModuleManagement from "./pages/ModuleManagement";
 import Documentation from "./pages/Documentation";
-import HumanResources from "./pages/HumanResources";
-import AdmissionForm from "./pages/AdmissionForm";
-import AdmissionReview from "./pages/AdmissionReview";
-import Training from "./pages/Training"; // Importando a nova página
 import Onboarding from "./pages/Onboarding";
 import { ChatWindow } from "@/components/ChatWindow";
 
@@ -35,7 +30,6 @@ const App = () => (
           <SettingsProvider>
             <ChatProvider>
               <DocumentationProvider>
-                <TrainingProvider>
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
@@ -46,23 +40,17 @@ const App = () => (
                       {/* Rotas Protegidas com o novo Layout */}
                       <Route element={<ProtectedLayout />}>
                         <Route path="/dashboard" element={<Dashboard />} />
-                        {/* Rota /audit-log removida */}
                         <Route path="/management" element={<Management />} />
                         <Route path="/store-management" element={<StoreManagement />} />
                         <Route path="/system-settings" element={<SystemSettings />} />
                         <Route path="/module-management" element={<ModuleManagement />} />
                         <Route path="/documentation" element={<Documentation />} />
-                        <Route path="/hr" element={<HumanResources />} />
-                        <Route path="/hr/new-admission" element={<AdmissionForm />} />
-                        <Route path="/hr/review/:userId" element={<AdmissionReview />} />
-                        <Route path="/training" element={<Training />} /> {/* Nova Rota */}
                       </Route>
 
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </BrowserRouter>
                   <ChatWindow />
-                </TrainingProvider>
               </DocumentationProvider>
             </ChatProvider>
           </SettingsProvider>

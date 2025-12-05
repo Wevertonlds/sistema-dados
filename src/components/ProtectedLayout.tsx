@@ -55,8 +55,6 @@ export function ProtectedLayout() {
   
   // Módulos de Conteúdo (Visíveis apenas para não-CEO)
   const canAccessDocumentation = user.approvedModules.documentation && !isCEO;
-  const canAccessHR = user.approvedModules.hr && !isCEO;
-  const canAccessTraining = (user.approvedModules.hr || user.approvedModules.dashboard) && !isCEO;
 
   // Calculate total pending count for NotificationBell
   const totalPendingAccess = pendingRequests.length;
@@ -99,9 +97,7 @@ export function ProtectedLayout() {
                 <MobileNavLink to="/dashboard" icon={Gauge} onLinkClick={handleLinkClick}>Dashboard</MobileNavLink>
                 
                 {/* Módulos de Conteúdo (Visíveis apenas para não-CEO) */}
-                {canAccessTraining && <MobileNavLink to="/training" icon={GraduationCap} onLinkClick={handleLinkClick}>Trilha de Aprendizado</MobileNavLink>}
                 {canAccessDocumentation && <MobileNavLink to="/documentation" icon={Folder} onLinkClick={handleLinkClick}>Documentação</MobileNavLink>}
-                {canAccessHR && <MobileNavLink to="/hr" icon={Users} onLinkClick={handleLinkClick}>Recursos Humanos</MobileNavLink>}
                 
                 {/* Módulos de Gerenciamento (Visíveis para CEO e DIRETOR) */}
                 {canManage && <MobileNavLink to="/management" icon={Settings} onLinkClick={handleLinkClick}>Gerenciamento</MobileNavLink>}
