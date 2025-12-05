@@ -14,6 +14,7 @@ interface DocumentationContextType {
   renameItem: (itemId: string, newName: string) => void;
   deleteItem: (itemId: string) => void;
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
+  canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean; // NOVO
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
@@ -61,12 +62,42 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     // Verifica se o usuário tem pelo menos a permissão VIEW no ACL do item
     return item.accessControlList?.some(acl => acl.userId === userId && acl.permission.includes('VIEW')) || false;
   }, []);
+  
+  // NOVO: Verifica se o usuário pode realizar uma ação específica no item
+  const canUserPerformAction = useCallback((item: DocItem, action: PermissionLevel): boolean => {
+    if (!user) return false;
+    if (item.ownerId === user.id) return true; // Proprietário sempre pode tudo
+
+    // 1. Verifica permissão de MÓDULO (Geral)
+    const modulePermissions = user.approvedModules.documentation || [];
+    const hasModulePermission = modulePermissions.includes('FULL') || modulePermissions.includes(action);
+    
+    // Se o item não tiver ACL, a permissão é definida pelo módulo.
+    if (!item.accessControlList || item.accessControlList.length === 0) {
+        return hasModulePermission;
+    }
+
+    // 2. Verifica permissão de ITEM (ACL)
+    const userAcl = item.accessControlList.find(acl => acl.userId === user.id);
+    
+    if (userAcl) {
+        // Se o ACL existe, ele define a permissão para este item.
+        return userAcl.permission.includes(action);
+    }
+    
+    // Se o ACL existe, mas o usuário não está listado, ele não tem permissão,
+    // a menos que a permissão de módulo seja FULL (CEO/Admin).
+    // No entanto, para Documentação, se o ACL está definido, ele deve ser explícito.
+    // Vamos manter a regra de que se o ACL existe, o acesso é explícito.
+    return false; 
+    
+  }, [user]);
 
   const getAccessibleItemsForUserInFolder = useCallback((folderId: string | null): DocItem[] => {
     if (!user) return [];
 
     // Filtra itens que o usuário tem acesso (pelo menos VIEW)
-    const accessibleItems = items.filter(item => hasAccess(item, user.id));
+    const accessibleItems = items.filter(item => canUserPerformAction(item, 'VIEW')); // Usamos a nova função
     const accessibleItemIds = new Set(accessibleItems.map(i => i.id));
 
     const itemsInFolder = accessibleItems.filter(item => {
@@ -82,7 +113,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     });
 
     return itemsInFolder.sort((a, b) => a.name.localeCompare(b.name));
-  }, [items, user, hasAccess]);
+  }, [items, user, canUserPerformAction]); // Dependência atualizada
 
   const getItem = useCallback((id: string) => items.find(item => item.id === id), [items]);
 
@@ -93,7 +124,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     let currentItem = items.find(item => item.id === itemId);
     
     while (currentItem) {
-      if (hasAccess(currentItem, user.id)) {
+      if (canUserPerformAction(currentItem, 'VIEW')) { // Usamos a nova função
         path.unshift(currentItem);
       } else {
         // Se o usuário não tem acesso a uma pasta pai, paramos o caminho aqui.
@@ -102,7 +133,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       currentItem = items.find(item => item.id === currentItem?.parentId);
     }
     return path;
-  }, [items, user, hasAccess]);
+  }, [items, user, canUserPerformAction]); // Dependência atualizada
 
   const createFolder = (name: string, parentId: string | null) => {
     if (!user) return;
@@ -170,6 +201,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         renameItem,
         deleteItem,
         updateAccess,
+        canUserPerformAction, // EXPOSTO
       }}
     >
       {children}

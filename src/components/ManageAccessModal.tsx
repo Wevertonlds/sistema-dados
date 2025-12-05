@@ -117,7 +117,7 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
         .filter(([, permissions]) => permissions.length > 0)
         .map(([userId, permissions]) => ({
             userId,
-            permission: permissions, 
+            permission: permissions, // Agora é PermissionLevel[]
         }));
 
     updateAccess(item.id, newAcl);

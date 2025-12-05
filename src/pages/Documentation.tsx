@@ -45,7 +45,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem, renameItem } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem, renameItem, canUserPerformAction } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -58,20 +58,19 @@ export default function Documentation() {
 
   const currentFolderId = searchParams.get("folderId") || null;
 
-  // --- Permissões do Usuário ---
+  // --- Permissões do Usuário (Módulo Geral) ---
   const userPermissions = user?.approvedModules.documentation || [];
-  // Corrigido: FULL implica VIEW, INSERT, UPLOAD, EDIT, DELETE, DOWNLOAD
   const isFullAccess = userPermissions.includes('FULL');
-  const canView = userPermissions.includes('VIEW') || isFullAccess;
-  const canInsert = userPermissions.includes('INSERT') || isFullAccess;
-  const canUpload = userPermissions.includes('UPLOAD') || isFullAccess;
-  const canEdit = userPermissions.includes('EDIT') || isFullAccess;
-  const canDelete = userPermissions.includes('DELETE') || isFullAccess;
-  const canDownload = userPermissions.includes('DOWNLOAD') || isFullAccess;
+  const canViewModule = userPermissions.includes('VIEW') || isFullAccess;
+  const canInsertModule = userPermissions.includes('INSERT') || isFullAccess;
+  const canUploadModule = userPermissions.includes('UPLOAD') || isFullAccess;
+  const canEditModule = userPermissions.includes('EDIT') || isFullAccess;
+  const canDeleteModule = userPermissions.includes('DELETE') || isFullAccess;
+  const canDownloadModule = userPermissions.includes('DOWNLOAD') || isFullAccess;
   // -----------------------------
 
-  const items = canView ? getAccessibleItemsForUserInFolder(currentFolderId) : [];
-  const folderPath = canView ? getFolderPath(currentFolderId) : [];
+  const items = canViewModule ? getAccessibleItemsForUserInFolder(currentFolderId) : [];
+  const folderPath = canViewModule ? getFolderPath(currentFolderId) : [];
 
   const folders = items.filter(item => item.type === 'folder');
   const files = items.filter(item => item.type === 'file');
@@ -86,8 +85,8 @@ export default function Documentation() {
   };
   
   const handleStartRename = (item: DocItem) => {
-    // Apenas permite renomear se tiver permissão de edição OU for o proprietário
-    if (!canEdit && user?.id !== item.ownerId) return;
+    // Apenas permite renomear se tiver permissão de edição no item
+    if (!canUserPerformAction(item, 'EDIT')) return;
     setIsRenaming(item);
     setNewName(item.name);
   };
@@ -102,7 +101,7 @@ export default function Documentation() {
 
   const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
 
-  if (!canView) {
+  if (!canViewModule) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted p-4">
         <div className="text-center">
@@ -160,14 +159,14 @@ export default function Documentation() {
             </TableHeader>
             <TableBody>
               {[...folders, ...files].map(item => {
-                // Verifica se o usuário é o proprietário (sempre pode fazer tudo)
-                const isOwner = user?.id === item.ownerId;
                 
-                // Permissões específicas para este item (se não for proprietário)
-                const canEditItem = isOwner || canEdit;
-                const canDeleteItem = isOwner || canDelete;
-                const canShareItem = isOwner || isFullAccess; // Apenas CEO ou Proprietário pode gerenciar acesso
-                const canDownloadItem = item.type === 'file' && (isOwner || canDownload);
+                // Permissões baseadas no ACL do item OU permissão de módulo (se não houver ACL)
+                const canEditItem = canUserPerformAction(item, 'EDIT');
+                const canDeleteItem = canUserPerformAction(item, 'DELETE');
+                const canDownloadItem = item.type === 'file' && canUserPerformAction(item, 'DOWNLOAD');
+                
+                // Apenas o proprietário pode gerenciar o ACL (simplificação)
+                const canShareItem = user?.id === item.ownerId; 
 
                 return (
                   <TableRow key={item.id}>
@@ -270,13 +269,13 @@ export default function Documentation() {
           </div>
         </div>
         <div className="flex gap-2">
-          {(canInsert) && (
+          {(canInsertModule) && (
             <Button variant="outline" onClick={() => setCreateFolderModalOpen(true)} size={isMobile ? "icon" : "default"}>
               <FolderPlus className="w-4 h-4" />
               {!isMobile && <span className="ml-2">Nova Pasta</span>}
             </Button>
           )}
-          {(canUpload) && (
+          {(canUploadModule) && (
             <Button size={isMobile ? "icon" : "default"}>
               <Upload className="w-4 h-4" />
               {!isMobile && <span className="ml-2">Carregar Arquivo</span>}
