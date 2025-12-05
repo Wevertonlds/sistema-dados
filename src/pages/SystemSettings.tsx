@@ -22,6 +22,10 @@ export default function SystemSettings() {
     setSystemName, 
     setLoginSubtitle, 
     setPrimaryColor, 
+    setSecondaryColor,
+    setAccentColor,
+    setSidebarBackgroundColor,
+    setSidebarPrimaryColor,
     setLoginBackgroundGradient,
     setQuoteTextColorGradient,
     setSystemNameTextColorGradient,
@@ -117,10 +121,10 @@ export default function SystemSettings() {
         <CardContent className="space-y-8">
           {/* Appearance Settings */}
           <div className="space-y-6">
-            <h3 className="text-lg font-semibold">Aparência</h3>
+            <h3 className="text-lg font-semibold">Aparência e Cores</h3>
             
-            {/* LINHA 1: Tema e Cor Primária */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* LINHA 1: Tema e Cores Principais */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div className="space-y-4">
                     <div className="space-y-2">
                         <Label>Tema</Label>
@@ -135,15 +139,44 @@ export default function SystemSettings() {
                     </div>
                 </div>
                 <ColorSelector 
-                    label="Cor Primária (Geral do Sistema)" 
+                    label="Cor Primária (Botões, Links)" 
                     currentColor={settings.primaryColor} 
                     onSelectColor={setPrimaryColor} 
+                />
+                <ColorSelector 
+                    label="Cor Secundária (Fundos, Badges)" 
+                    currentColor={settings.secondaryColor} 
+                    onSelectColor={setSecondaryColor} 
+                />
+                <ColorSelector 
+                    label="Cor de Destaque (Accent)" 
+                    currentColor={settings.accentColor} 
+                    onSelectColor={setAccentColor} 
                 />
             </div>
             
             <Separator />
+            
+            {/* LINHA 2: Cores da Sidebar */}
+            <div className="space-y-4">
+                <h4 className="font-medium">Cores da Barra Lateral (Sidebar)</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <ColorSelector 
+                        label="Fundo da Sidebar" 
+                        currentColor={settings.sidebarBackgroundColor} 
+                        onSelectColor={setSidebarBackgroundColor} 
+                    />
+                    <ColorSelector 
+                        label="Destaque Ativo da Sidebar" 
+                        currentColor={settings.sidebarPrimaryColor} 
+                        onSelectColor={setSidebarPrimaryColor} 
+                    />
+                </div>
+            </div>
 
-            {/* LINHA 2: Logo e Mascote (Lado a Lado) */}
+            <Separator />
+
+            {/* LINHA 3: Logo e Mascote (Lado a Lado) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Logo do Sistema */}
                 <div className="space-y-4">
@@ -180,7 +213,7 @@ export default function SystemSettings() {
 
             <Separator />
 
-            {/* LINHA 3: Gradientes (Horizontal) */}
+            {/* LINHA 4: Gradientes (Horizontal) */}
             <div className="space-y-4">
                 <h4 className="font-medium">Gradientes da Tela de Login</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
