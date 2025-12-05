@@ -11,11 +11,12 @@ interface DocumentationContextType {
   getAccessibleItemsForUserInFolder: (folderId: string | null) => DocItem[];
   getFolderPath: (itemId: string | null) => DocItem[];
   createFolder: (name: string, parentId: string | null) => void;
-  uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void; // NOVO
+  uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void;
   renameItem: (itemId: string, newName: string) => void;
-  deleteItem: (itemId: string) => Promise<void>; // Alterado para retornar Promise<void>
+  deleteItem: (itemId: string) => Promise<void>;
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
   canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean;
+  moveItem: (itemId: string, newParentId: string | null) => DocItem | null; // NOVO
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
@@ -83,6 +84,8 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     
   }, [user]);
 
+  const getItem = useCallback((id: string) => items.find(item => item.id === id), [items]);
+
   const getAccessibleItemsForUserInFolder = useCallback((folderId: string | null): DocItem[] => {
     if (!user) return [];
 
@@ -104,8 +107,6 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
 
     return itemsInFolder.sort((a, b) => a.name.localeCompare(b.name));
   }, [items, user, canUserPerformAction]); // Dependência atualizada
-
-  const getItem = useCallback((id: string) => items.find(item => item.id === id), [items]);
 
   const getFolderPath = useCallback((itemId: string | null): DocItem[] => {
     if (!itemId || !user) return [];
@@ -211,6 +212,58 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     }
     sonnerToast.success("Permissões de acesso atualizadas.");
   };
+  
+  const moveItem = useCallback((itemId: string, newParentId: string | null): DocItem | null => {
+    const itemToMove = items.find(i => i.id === itemId);
+    const newParent = newParentId ? items.find(i => i.id === newParentId) : null;
+
+    if (!itemToMove) {
+        sonnerToast.error("Erro", { description: "Item de origem não encontrado." });
+        return null;
+    }
+    
+    if (newParent && newParent.type !== 'folder') {
+        sonnerToast.error("Erro", { description: "O destino deve ser uma pasta." });
+        return null;
+    }
+    
+    // 1. Verificação de ciclo (se for pasta)
+    if (itemToMove.type === 'folder' && newParentId) {
+        let currentParentId: string | null = newParentId;
+        while (currentParentId) {
+            if (currentParentId === itemId) {
+                sonnerToast.error("Erro", { description: "Não é possível mover uma pasta para dentro de si mesma ou de seus subdiretórios." });
+                return null;
+            }
+            const parent = items.find(i => i.id === currentParentId);
+            currentParentId = parent?.parentId || null;
+        }
+    }
+    
+    // 2. Verificação de nome duplicado no destino
+    const isDuplicateName = items.some(i => 
+        i.parentId === newParentId && 
+        i.name === itemToMove.name && 
+        i.id !== itemId
+    );
+    
+    if (isDuplicateName) {
+        sonnerToast.error("Erro", { description: `Já existe um item chamado "${itemToMove.name}" na pasta de destino.` });
+        return null;
+    }
+
+    // 3. Executa a movimentação
+    const updatedItems = items.map(item => {
+        if (item.id === itemId) {
+            return { ...item, parentId: newParentId, updatedAt: new Date().toISOString() };
+        }
+        return item;
+    });
+
+    saveItems(updatedItems);
+    return { ...itemToMove, parentId: newParentId };
+  }, [items, saveItems]);
+
 
   return (
     <DocumentationContext.Provider
@@ -220,11 +273,12 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         getAccessibleItemsForUserInFolder,
         getFolderPath,
         createFolder,
-        uploadFile, // EXPOSTO
+        uploadFile,
         renameItem,
         deleteItem,
         updateAccess,
         canUserPerformAction,
+        moveItem, // EXPOSTO
       }}
     >
       {children}

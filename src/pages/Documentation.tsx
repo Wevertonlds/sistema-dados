@@ -2,7 +2,6 @@ import React, { useState, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useDocumentation } from "@/contexts/DocumentationContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -15,18 +14,11 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   ResizablePanelGroup,
   ResizablePanel,
   ResizableHandle,
 } from "@/components/ui/resizable";
-import { FolderPlus, Upload, MoreVertical, Trash2, Edit, Share2, Menu, Download } from "lucide-react";
-import { FileIcon } from "@/components/FileIcon";
+import { FolderPlus, Upload, Menu, Download } from "lucide-react";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
 import { DocItem } from "@/types/documentation";
@@ -44,8 +36,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { DocumentationItemRow } from "@/components/DocumentationItemRow"; // Importando o novo componente
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -58,7 +50,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, deleteItem, renameItem, canUserPerformAction, uploadFile } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -69,6 +61,7 @@ export default function Documentation() {
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [isRenaming, setIsRenaming] = useState<DocItem | null>(null);
   const [newName, setNewName] = useState("");
+  const [isDragOverFolder, setIsDragOverFolder] = useState(false); // Estado para a pasta atual
   
   // Estado para gerenciar a substituição de arquivos
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
@@ -81,16 +74,10 @@ export default function Documentation() {
   const canViewModule = userPermissions.includes('VIEW') || isFullAccess;
   const canInsertModule = userPermissions.includes('INSERT') || isFullAccess;
   const canUploadModule = userPermissions.includes('UPLOAD') || isFullAccess;
-  const canEditModule = userPermissions.includes('EDIT') || isFullAccess;
-  const canDeleteModule = userPermissions.includes('DELETE') || isFullAccess;
-  const canDownloadModule = userPermissions.includes('DOWNLOAD') || isFullAccess;
   // -----------------------------
 
   const items = canViewModule ? getAccessibleItemsForUserInFolder(currentFolderId) : [];
   const folderPath = canViewModule ? getFolderPath(currentFolderId) : [];
-
-  const folders = items.filter(item => item.type === 'folder');
-  const files = items.filter(item => item.type === 'file');
 
   const findOwnerName = (ownerId: string) => {
     return allUsers.find(u => u.id === ownerId)?.fullName || "Desconhecido";
@@ -99,13 +86,6 @@ export default function Documentation() {
   const handleOpenAccessModal = (item: DocItem) => {
     setSelectedItem(item);
     setIsManageAccessModalOpen(true);
-  };
-  
-  const handleStartRename = (item: DocItem) => {
-    // Apenas permite renomear se tiver permissão de edição no item
-    if (!canUserPerformAction(item, 'EDIT')) return;
-    setIsRenaming(item);
-    setNewName(item.name);
   };
   
   const handleRenameSubmit = (itemId: string) => {
@@ -122,7 +102,8 @@ export default function Documentation() {
     if (existingItem) {
         // Se for substituição, excluímos o antigo e fazemos o upload do novo
         sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
-        await deleteItem(existingItem.id); // <--- AGUARDA A EXCLUSÃO
+        // A função deleteItem já retorna uma Promise, então podemos aguardar
+        await deleteItem(existingItem.id); 
     }
     
     uploadFile({
@@ -180,6 +161,35 @@ export default function Documentation() {
     sonnerToast.info(`Download iniciado para: ${item.name}`);
   };
 
+  const handleDropOnCurrentFolder = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOverFolder(false);
+    
+    const draggedItemId = e.dataTransfer.getData("itemId");
+    if (!draggedItemId) return;
+
+    const draggedItem = moveItem(draggedItemId, currentFolderId);
+    
+    if (draggedItem) {
+        // Verifica se o usuário tem permissão de INSERT na pasta de destino (pasta atual)
+        const currentFolder = currentFolderId ? items.find(i => i.id === currentFolderId) : null;
+        
+        // Se a pasta atual não for a raiz, verificamos a permissão de INSERT nela
+        if (currentFolder && !canUserPerformAction(currentFolder, 'INSERT')) {
+            sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para inserir itens na pasta "${currentFolder.name}".` });
+            return;
+        }
+        
+        // Se for a raiz (currentFolderId === null), a permissão é verificada pelo módulo geral (canInsertModule)
+        if (currentFolderId === null && !canInsertModule) {
+            sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para inserir itens na raiz da documentação." });
+            return;
+        }
+        
+        sonnerToast.success(`Item movido para a pasta atual com sucesso.`);
+    }
+  };
+
   const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
 
   if (!canViewModule) {
@@ -227,7 +237,19 @@ export default function Documentation() {
         <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        <div 
+            className={cn(
+                "rounded-md border",
+                isDragOverFolder && "border-4 border-dashed border-primary/50 bg-primary/5"
+            )}
+            onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                setIsDragOverFolder(true);
+            }}
+            onDragLeave={() => setIsDragOverFolder(false)}
+            onDrop={handleDropOnCurrentFolder}
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -239,105 +261,21 @@ export default function Documentation() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {[...folders, ...files].map(item => {
-                
-                // Permissões baseadas no ACL do item OU permissão de módulo (se não houver ACL)
-                const canEditItem = canUserPerformAction(item, 'EDIT');
-                const canDeleteItem = canUserPerformAction(item, 'DELETE');
-                const canDownloadItem = item.type === 'file' && canUserPerformAction(item, 'DOWNLOAD');
-                
-                // Apenas o proprietário pode gerenciar o ACL (simplificação)
-                const canShareItem = user?.id === item.ownerId; 
-
-                return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-3">
-                        <FileIcon item={item} />
-                        {isRenaming?.id === item.id ? (
-                          <form onSubmit={(e) => { e.preventDefault(); handleRenameSubmit(item.id); }} className="flex items-center gap-2">
-                            <Input
-                              value={newName}
-                              onChange={(e) => setNewName(e.target.value)}
-                              onBlur={() => handleRenameSubmit(item.id)}
-                              autoFocus
-                              className="h-8 w-40"
-                            />
-                          </form>
-                        ) : item.type === 'folder' ? (
-                          <Link to={`/documentation?folderId=${item.id}`} className="hover:underline">
-                            {item.name}
-                          </Link>
-                        ) : (
-                          <span 
-                            className={canDownloadItem ? "cursor-pointer hover:underline" : ""}
-                            onClick={() => canDownloadItem && handleDownload(item)}
-                          >
-                            {item.name}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">{findOwnerName(item.ownerId)}</TableCell>
-                    <TableCell className="hidden lg:table-cell">{format(new Date(item.updatedAt), "dd/MM/yyyy HH:mm")}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
-                    <TableCell>
-                      {(canEditItem || canDeleteItem || canShareItem || canDownloadItem) && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            {canDownloadItem && (
-                                <DropdownMenuItem onClick={() => handleDownload(item)}>
-                                    <Download className="w-4 h-4 mr-2" /> Baixar
-                                </DropdownMenuItem>
-                            )}
-                            {canShareItem && (
-                                <DropdownMenuItem onClick={() => handleOpenAccessModal(item)}>
-                                    <Share2 className="w-4 h-4 mr-2" /> Gerenciar Acesso
-                                </DropdownMenuItem>
-                            )}
-                            {canEditItem && (
-                                <DropdownMenuItem onClick={() => handleStartRename(item)}>
-                                    <Edit className="w-4 h-4 mr-2" /> Renomear
-                                </DropdownMenuItem>
-                            )}
-                            {canDeleteItem && (
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem 
-                                            onSelect={(e) => e.preventDefault()} // Previne o fechamento do DropdownMenu
-                                            className="text-destructive focus:bg-destructive/10"
-                                        >
-                                            <Trash2 className="w-4 h-4 mr-2" /> Excluir
-                                        </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Tem certeza que deseja excluir?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                Esta ação é irreversível. O item "{item.name}" e todo o seu conteúdo (se for uma pasta) serão permanentemente removidos.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => deleteItem(item.id)}>
-                                                Sim, Excluir
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {items.map(item => (
+                <DocumentationItemRow
+                    key={item.id}
+                    item={item}
+                    findOwnerName={findOwnerName}
+                    formatBytes={formatBytes}
+                    isRenaming={isRenaming}
+                    newName={newName}
+                    setNewName={setNewName}
+                    setIsRenaming={setIsRenaming}
+                    handleRenameSubmit={handleRenameSubmit}
+                    handleOpenAccessModal={handleOpenAccessModal}
+                    handleDownload={handleDownload}
+                />
+              ))}
               {items.length === 0 && (
                   <TableRow>
                       <TableCell colSpan={5} className="h-24 text-center">
@@ -433,7 +371,7 @@ export default function Documentation() {
             <AlertDialogTitle>Arquivo Duplicado</AlertDialogTitle>
             <AlertDialogDescription>
               Já existe um arquivo chamado "{duplicateFile?.file.name}" nesta pasta. Deseja substituí-lo?
-              <div className="mt-2 text-sm text-warning-foreground"> {/* Alterado <p> para <div> */}
+              <div className="mt-2 text-sm text-warning-foreground">
                 A substituição removerá o arquivo existente e suas permissões de acesso.
               </div>
             </AlertDialogDescription>
