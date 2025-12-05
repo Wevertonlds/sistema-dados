@@ -18,7 +18,7 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from "@/components/ui/resizable";
-import { FolderPlus, Upload, Menu, Download, Clock, Trash2, RotateCcw } from "lucide-react";
+import { FolderPlus, Upload, Menu, Download, Clock, Trash2, RotateCcw, CheckSquare } from "lucide-react";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
 import { MoveItemModal } from "@/components/MoveItemModal"; 
@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
 import { format } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox"; // Importando Checkbox
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -69,6 +70,9 @@ export default function Documentation() {
   const [newName, setNewName] = useState("");
   const [isDragOverFolder, setIsDragOverFolder] = useState(false); 
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
+  
+  // NOVO ESTADO: Seleção Múltipla
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
 
   const currentFolderId = searchParams.get("folderId") || null;
   
@@ -220,6 +224,45 @@ export default function Documentation() {
       }
   };
   
+  // --- Seleção Múltipla Handlers ---
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allIds = new Set(items.map(item => item.id));
+      setSelectedItemIds(allIds);
+    } else {
+      setSelectedItemIds(new Set());
+    }
+  };
+
+  const handleSelectItem = (itemId: string, checked: boolean) => {
+    setSelectedItemIds(prev => {
+      const newSet = new Set(prev);
+      if (checked) {
+        newSet.add(itemId);
+      } else {
+        newSet.delete(itemId);
+      }
+      return newSet;
+    });
+  };
+  
+  const selectedItems = useMemo(() => {
+      return items.filter(item => selectedItemIds.has(item.id));
+  }, [items, selectedItemIds]);
+  
+  const handleBulkRestore = () => {
+      selectedItems.forEach(item => restoreItem(item.id));
+      setSelectedItemIds(new Set());
+      sonnerToast.success(`${selectedItems.length} itens restaurados com sucesso.`);
+  };
+  
+  const handleBulkDeletePermanently = () => {
+      selectedItems.forEach(item => deleteItem(item.id, true));
+      setSelectedItemIds(new Set());
+      sonnerToast.warning(`${selectedItems.length} itens excluídos permanentemente.`);
+  };
+  // ---------------------------------
+  
   const renderBreadcrumb = () => {
       if (isRecentView) {
           return <CardTitle className="mt-2 flex items-center gap-2"><Clock className="w-5 h-5" /> Recentes</CardTitle>;
@@ -261,45 +304,89 @@ export default function Documentation() {
   };
   
   const renderTrashContent = () => (
-      <div className="rounded-md border">
-          <Table>
-              <TableHeader>
-                  <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead className="hidden sm:table-cell">Proprietário</TableHead>
-                      <TableHead className="hidden lg:table-cell">Excluído em</TableHead>
-                      <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
-                      <TableHead className="w-[50px]"></TableHead>
-                  </TableRow>
-              </TableHeader>
-              <TableBody>
-                  {items.map(item => (
-                      <DocumentationItemRow
-                          key={item.id}
-                          item={item}
-                          findOwnerName={findOwnerName}
-                          formatBytes={formatBytes}
-                          isRenaming={isRenaming}
-                          newName={newName}
-                          setNewName={setNewName}
-                          setIsRenaming={setIsRenaming}
-                          handleRenameSubmit={handleRenameSubmit}
-                          handleOpenAccessModal={handleOpenAccessModal}
-                          handleDownload={handleDownload}
-                          onOpenMoveModal={handleOpenMoveModal}
-                          onOpenShareLinkModal={handleOpenShareLinkModal}
-                          isTrashView={true}
-                      />
-                  ))}
-                  {items.length === 0 && (
+      <div className="space-y-4">
+          {selectedItemIds.size > 0 && (
+              <div className="flex items-center justify-between p-3 border rounded-md bg-accent/50">
+                  <p className="text-sm font-medium">
+                      {selectedItemIds.size} item(s) selecionado(s)
+                  </p>
+                  <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={handleBulkRestore} className="gap-2">
+                          <RotateCcw className="w-4 h-4" /> Restaurar
+                      </Button>
+                      <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                              <Button variant="destructive" size="sm" className="gap-2">
+                                  <Trash2 className="w-4 h-4" /> Excluir Definitivamente
+                              </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                              <AlertDialogHeader>
+                                  <AlertDialogTitle>Excluir {selectedItemIds.size} Itens Definitivamente?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      Esta ação é irreversível e excluirá permanentemente os itens selecionados.
+                                  </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction onClick={handleBulkDeletePermanently}>
+                                      Sim, Excluir Permanentemente
+                                  </AlertDialogAction>
+                              </AlertDialogFooter>
+                          </AlertDialogContent>
+                      </AlertDialog>
+                  </div>
+              </div>
+          )}
+          <div className="rounded-md border">
+              <Table>
+                  <TableHeader>
                       <TableRow>
-                          <TableCell colSpan={5} className="h-24 text-center">
-                              A lixeira está vazia.
-                          </TableCell>
+                          <TableHead className="w-[40px]">
+                              <Checkbox
+                                  checked={selectedItemIds.size === items.length && items.length > 0}
+                                  onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
+                                  disabled={items.length === 0}
+                              />
+                          </TableHead>
+                          <TableHead>Nome</TableHead>
+                          <TableHead className="hidden sm:table-cell">Proprietário</TableHead>
+                          <TableHead className="hidden lg:table-cell">Excluído em</TableHead>
+                          <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
+                          <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
-                  )}
-              </TableBody>
-          </Table>
+                  </TableHeader>
+                  <TableBody>
+                      {items.map(item => (
+                          <DocumentationItemRow
+                              key={item.id}
+                              item={item}
+                              findOwnerName={findOwnerName}
+                              formatBytes={formatBytes}
+                              isRenaming={isRenaming}
+                              newName={newName}
+                              setNewName={setNewName}
+                              setIsRenaming={setIsRenaming}
+                              handleRenameSubmit={handleRenameSubmit}
+                              handleOpenAccessModal={handleOpenAccessModal}
+                              handleDownload={handleDownload}
+                              onOpenMoveModal={handleOpenMoveModal}
+                              onOpenShareLinkModal={handleOpenShareLinkModal}
+                              isTrashView={true}
+                              isSelected={selectedItemIds.has(item.id)}
+                              onSelectChange={handleSelectItem}
+                          />
+                      ))}
+                      {items.length === 0 && (
+                          <TableRow>
+                              <TableCell colSpan={6} className="h-24 text-center">
+                                  A lixeira está vazia.
+                              </TableCell>
+                          </TableRow>
+                      )}
+                  </TableBody>
+              </Table>
+          </div>
       </div>
   );
   
@@ -391,6 +478,8 @@ export default function Documentation() {
                 onOpenMoveModal={handleOpenMoveModal}
                 onOpenShareLinkModal={handleOpenShareLinkModal}
                 isTrashView={false}
+                isSelected={false} // Não usamos seleção na visualização normal por enquanto
+                onSelectChange={() => {}}
             />
           ))}
           {items.length === 0 && (

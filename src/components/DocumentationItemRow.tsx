@@ -29,6 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { toast as sonnerToast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface DocumentationItemRowProps {
   item: DocItem;
@@ -43,7 +44,9 @@ interface DocumentationItemRowProps {
   handleDownload: (item: DocItem) => void;
   onOpenMoveModal: (item: DocItem) => void; 
   onOpenShareLinkModal: (item: DocItem) => void;
-  isTrashView: boolean; // NOVO
+  isTrashView: boolean;
+  isSelected: boolean; // NOVO
+  onSelectChange: (itemId: string, checked: boolean) => void; // NOVO
 }
 
 export function DocumentationItemRow({
@@ -60,6 +63,8 @@ export function DocumentationItemRow({
   onOpenMoveModal,
   onOpenShareLinkModal,
   isTrashView,
+  isSelected,
+  onSelectChange,
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
   const { deleteItem, canUserPerformAction, moveItem, getItem, restoreItem } = useDocumentation();
@@ -174,6 +179,14 @@ export function DocumentationItemRow({
         isTrashView && "opacity-70"
       )}
     >
+      {isTrashView && (
+          <TableCell>
+              <Checkbox 
+                  checked={isSelected} 
+                  onCheckedChange={(checked) => onSelectChange(item.id, checked as boolean)} 
+              />
+          </TableCell>
+      )}
       <TableCell className="font-medium">
         <div className="flex items-center gap-3">
           <FileIcon item={item} />
