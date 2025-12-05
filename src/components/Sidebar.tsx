@@ -80,19 +80,27 @@ export function Sidebar() {
           )}
         >
           <div className={cn("flex items-center gap-3 w-full", isCollapsed && "justify-center")}>
+            {/* Mascote/Avatar */}
             {settings.mascotUrl ? (
-              <img src={settings.mascotUrl} alt="Mascote" className="h-10 w-10 rounded-full object-cover shrink-0" />
+              <img 
+                src={settings.mascotUrl} 
+                alt="Mascote" 
+                className={cn("h-10 w-10 rounded-full object-cover shrink-0", isCollapsed && "h-8 w-8")}
+              />
             ) : (
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shrink-0">
-                <Shield className="w-6 h-6 text-primary-foreground" />
+              <div className={cn("w-10 h-10 bg-primary rounded-full flex items-center justify-center shrink-0", isCollapsed && "w-8 h-8")}>
+                <Shield className={cn("w-6 h-6 text-primary-foreground", isCollapsed && "w-4 h-4")} />
               </div>
             )}
+            
+            {/* Nome e Cargo */}
             {!isCollapsed && (
               <div className="flex-1 overflow-hidden">
                 <p className="text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{user.fullName}</p>
                 <p className="text-xs text-muted-foreground">{formatPosition(user.position)}</p>
               </div>
             )}
+            
             {/* Botão de Recolhimento/Expansão no Header */}
             <Button 
               variant="ghost" 
@@ -157,6 +165,7 @@ export function Sidebar() {
         <div className={cn("mt-auto p-4 border-t bg-muted/40 transition-all duration-300", isCollapsed && "p-2")}>
           <div className={cn("flex items-center gap-2 font-semibold text-sm text-muted-foreground", isCollapsed && "justify-center")}>
             <Shield className="h-5 w-5 text-primary shrink-0" />
+            {/* Oculta o nome do sistema quando recolhido */}
             {!isCollapsed && <span className="truncate">{settings.systemName}</span>}
           </div>
           <div className={cn("pt-4", isCollapsed && "pt-2")}>
