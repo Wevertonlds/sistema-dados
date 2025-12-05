@@ -22,7 +22,7 @@ export const MODULES: Record<ModuleKey, Module> = {
   },
   hr: {
     key: "hr",
-    name: "Criação de Acessos",
+    name: "Recursos Humanos", // Renomeado
     description: "Ferramenta para iniciar a criação de novos acessos e gerar códigos de convite.",
     permissions: [{ key: "manage_users", defaultLevel: "VIEW" }],
   },
