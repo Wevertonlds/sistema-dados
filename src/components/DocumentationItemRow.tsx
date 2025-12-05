@@ -168,10 +168,8 @@ export function DocumentationItemRow({
               {item.name}
             </Link>
           ) : (
-            <span 
-              className={canDownloadItem ? "cursor-pointer hover:underline" : ""}
-              onClick={() => canDownloadItem && handleDownload(item)}
-            >
+            // Arquivos agora não têm ação de clique direto
+            <span>
               {item.name}
             </span>
           )}
