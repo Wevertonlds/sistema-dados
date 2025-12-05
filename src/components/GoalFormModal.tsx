@@ -21,18 +21,55 @@ const toNumber = (value: any): number => {
   return isNaN(num) ? 0 : num;
 };
 
-// O schema agora valida os campos de entrada (grossValue, netPercentage)
+// O schema agora valida a presença dos campos de cálculo condicionalmente
 const goalSchema = z.object({
   name: z.string().min(3, "O nome é obrigatório."),
+  
   // Campos de entrada
   grossValue: z.union([z.number(), z.string()]).optional().transform(val => val === '' || val === null || val === undefined ? undefined : Number(val)),
   netPercentage: z.union([z.number(), z.string()]).optional().transform(val => val === '' || val === null || val === undefined ? undefined : Number(val)),
-  value: z.number().positive("O valor deve ser positivo."), // Valor final (calculado ou manual)
+  
+  // O campo 'value' só é usado para CLIENTES/CUSTOM, mas é necessário no tipo Goal
+  value: z.union([z.number(), z.string()]).optional().transform(val => val === '' || val === null || val === undefined ? undefined : Number(val)),
+  
   type: z.enum(["BRUTA", "LIQUIDA", "CLIENTES", "CUSTOM"]),
   timeframe: z.enum(["DAILY", "WEEKLY", "MONTHLY", "CUSTOM"]),
   dimension: z.enum(["POSITION", "STORE", "DEPARTMENT"]),
   targetId: z.string().min(1, "O alvo da meta é obrigatório."),
   description: z.string().optional(),
+}).superRefine((data, ctx) => {
+    if (data.type === 'BRUTA') {
+        if (toNumber(data.grossValue) <= 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "O valor bruto deve ser positivo.",
+                path: ['grossValue'],
+            });
+        }
+    } else if (data.type === 'LIQUIDA') {
+        if (toNumber(data.grossValue) <= 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "O valor bruto é obrigatório para meta líquida.",
+                path: ['grossValue'],
+            });
+        }
+        if (toNumber(data.netPercentage) <= 0 || toNumber(data.netPercentage) > 100) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "O percentual líquido deve ser entre 1 e 100.",
+                path: ['netPercentage'],
+            });
+        }
+    } else if (data.type === 'CLIENTES' || data.type === 'CUSTOM') {
+        if (toNumber(data.value) <= 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "O valor alvo deve ser positivo.",
+                path: ['value'],
+            });
+        }
+    }
 });
 
 type GoalFormValues = z.infer<typeof goalSchema>;
@@ -56,8 +93,9 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
     resolver: zodResolver(goalSchema),
     defaultValues: goal ? {
         ...goal,
-        grossValue: goal.grossValue,
-        netPercentage: goal.netPercentage,
+        grossValue: goal.grossValue || 0,
+        netPercentage: goal.netPercentage || 0,
+        value: goal.value,
     } : {
       name: "",
       value: 0,
@@ -74,8 +112,9 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   useEffect(() => {
     form.reset(goal ? {
         ...goal,
-        grossValue: goal.grossValue,
-        netPercentage: goal.netPercentage,
+        grossValue: goal.grossValue || 0,
+        netPercentage: goal.netPercentage || 0,
+        value: goal.value,
     } : {
       name: "",
       value: 0,
@@ -99,23 +138,13 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   const grossValue = useMemo(() => toNumber(rawGrossValue), [rawGrossValue]);
   const netPercentage = useMemo(() => toNumber(rawNetPercentage), [rawNetPercentage]);
 
-  // Lógica de Cálculo da Meta Líquida
+  // Lógica de Cálculo da Meta Líquida (apenas para exibição)
   const netValue = useMemo(() => {
     if (selectedType === 'LIQUIDA') {
       return grossValue * (netPercentage / 100);
     }
     return 0;
   }, [selectedType, grossValue, netPercentage]);
-
-  // Atualiza o campo 'value' (o valor que será salvo no Goal)
-  useEffect(() => {
-    if (selectedType === 'BRUTA') {
-        form.setValue('value', grossValue, { shouldValidate: true });
-    } else if (selectedType === 'LIQUIDA') {
-        form.setValue('value', netValue, { shouldValidate: true });
-    }
-    // Para CLIENTES/CUSTOM, o campo 'value' é preenchido diretamente pelo usuário
-  }, [selectedType, grossValue, netValue, form]);
 
 
   const targetOptions = useMemo(() => {
@@ -132,10 +161,21 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
   }, [selectedDimension, positions, stores, departments]);
 
   const onSubmit = async (data: GoalFormValues) => {
-    // O campo 'value' já foi calculado via useEffect para BRUTA/LIQUIDA
+    let finalValue = 0;
+    
+    if (data.type === 'BRUTA') {
+        finalValue = toNumber(data.grossValue);
+    } else if (data.type === 'LIQUIDA') {
+        // Calcula o valor líquido final
+        finalValue = toNumber(data.grossValue) * (toNumber(data.netPercentage) / 100);
+    } else {
+        // Usa o valor preenchido diretamente para CLIENTES/CUSTOM
+        finalValue = toNumber(data.value);
+    }
+
     const finalData: Omit<Goal, 'id' | 'createdAt' | 'createdBy'> = {
         name: data.name,
-        value: data.value,
+        value: finalValue, // Valor final calculado/definido
         type: data.type,
         timeframe: data.timeframe,
         dimension: data.dimension,
