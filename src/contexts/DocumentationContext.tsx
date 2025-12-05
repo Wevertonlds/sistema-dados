@@ -14,11 +14,11 @@ interface DocumentationContextType {
   createFolder: (name: string, parentId: string | null) => void;
   uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void;
   renameItem: (itemId: string, newName: string) => void;
-  deleteItem: (itemId: string, permanent?: boolean) => Promise<void>; // Atualizado
+  deleteItem: (itemIds: string | string[], permanent?: boolean) => Promise<void>; // Atualizado para aceitar string ou string[]
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
   canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean;
   moveItem: (itemId: string, newParentId: string | null) => DocItem | null;
-  restoreItem: (itemId: string) => void; // NOVO
+  restoreItem: (itemIds: string | string[]) => void; // Atualizado para aceitar string ou string[]
   getRecentItems: () => DocItem[]; // NOVO
   getTrashItems: () => DocItem[]; // NOVO
 }
@@ -29,13 +29,15 @@ const STORAGE_KEY = "documentation_items";
 const TRASH_RETENTION_DAYS = 30;
 
 // Função para excluir permanentemente itens (e seus filhos)
-const deleteItemPermanently = (itemId: string, currentItems: DocItem[]): DocItem[] => {
-    const itemsToDelete = new Set<string>([itemId]);
-    const queue = [itemId];
+const deleteItemPermanently = (itemIds: string[], currentItems: DocItem[]): DocItem[] => {
+    const itemsToDelete = new Set<string>(itemIds);
+    const queue = [...itemIds];
+    
+    // Encontra todos os filhos recursivamente
     while (queue.length > 0) {
       const currentId = queue.shift()!;
       currentItems.forEach(item => {
-        if (item.parentId === currentId) {
+        if (item.parentId === currentId && !itemsToDelete.has(item.id)) {
           itemsToDelete.add(item.id);
           if (item.type === 'folder') queue.push(item.id);
         }
@@ -263,30 +265,32 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     sonnerToast.success("Item renomeado com sucesso.");
   };
 
-  // Atualizado para suportar exclusão permanente
-  const deleteItem = (itemId: string, permanent: boolean = false): Promise<void> => {
+  // Atualizado para suportar exclusão em massa
+  const deleteItem = (itemIds: string | string[], permanent: boolean = false): Promise<void> => {
     return new Promise((resolve) => {
         if (!user) {
             resolve();
             return;
         }
         
-        const itemToDelete = getItem(itemId);
-        if (!itemToDelete) {
+        const idsToDelete = Array.isArray(itemIds) ? itemIds : [itemIds];
+        if (idsToDelete.length === 0) {
             resolve();
             return;
         }
         
+        let updatedItems = [...items];
+        const now = new Date().toISOString();
+        
         if (permanent) {
-            // Exclusão definitiva (CEO ou após 30 dias)
-            const updatedItems = deleteItemPermanently(itemId, items);
+            // Exclusão definitiva (Hard Delete)
+            updatedItems = deleteItemPermanently(idsToDelete, updatedItems);
             saveItems(updatedItems);
-            sonnerToast.warning("Item excluído permanentemente.");
+            sonnerToast.warning(`${idsToDelete.length} item(s) excluído(s) permanentemente.`);
         } else {
             // Soft Delete (Mover para Lixeira)
-            const now = new Date().toISOString();
-            const updatedItems = items.map(item => {
-                if (item.id === itemId) {
+            updatedItems = updatedItems.map(item => {
+                if (idsToDelete.includes(item.id)) {
                     return {
                         ...item,
                         isDeleted: true,
@@ -301,27 +305,33 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
                 return item;
             });
             saveItems(updatedItems);
-            sonnerToast.info("Item movido para a Lixeira. Será excluído permanentemente em 30 dias.");
+            sonnerToast.info(`${idsToDelete.length} item(s) movido(s) para a Lixeira.`);
         }
         resolve();
     });
   };
   
-  const restoreItem = (itemId: string) => {
+  // Atualizado para suportar restauração em massa
+  const restoreItem = (itemIds: string | string[]) => {
       if (!user) return;
       
-      const itemToRestore = getItem(itemId);
-      if (!itemToRestore) return;
+      const idsToRestore = Array.isArray(itemIds) ? itemIds : [itemIds];
+      if (idsToRestore.length === 0) return;
       
-      // Determina o destino: originalParentId ou null (raiz) se o original não existir
-      const targetParentId = itemToRestore.originalParentId || null;
+      let updatedItems = [...items];
+      let restoredCount = 0;
       
-      // Verifica se a pasta de destino ainda existe e não está na lixeira
-      const targetParent = targetParentId ? getItem(targetParentId) : null;
-      const finalParentId = targetParent && !targetParent.isDeleted ? targetParentId : null;
-      
-      const updatedItems = items.map(item => {
-          if (item.id === itemId) {
+      updatedItems = updatedItems.map(item => {
+          if (idsToRestore.includes(item.id) && item.isDeleted) {
+              restoredCount++;
+              
+              // Determina o destino: originalParentId ou null (raiz) se o original não existir
+              const targetParentId = item.originalParentId || null;
+              
+              // Verifica se a pasta de destino ainda existe e não está na lixeira
+              const targetParent = targetParentId ? getItem(targetParentId) : null;
+              const finalParentId = targetParent && !targetParent.isDeleted ? targetParentId : null;
+              
               return {
                   ...item,
                   isDeleted: false,
@@ -337,8 +347,9 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       
       saveItems(updatedItems);
       
-      const destinationName = finalParentId ? (targetParent?.name || 'pasta de origem') : 'a raiz';
-      sonnerToast.success(`Item "${itemToRestore.name}" restaurado para ${destinationName}.`);
+      if (restoredCount > 0) {
+          sonnerToast.success(`${restoredCount} item(s) restaurado(s) com sucesso.`);
+      }
   };
 
   const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {

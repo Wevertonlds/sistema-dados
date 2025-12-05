@@ -251,15 +251,15 @@ export default function Documentation() {
   }, [items, selectedItemIds]);
   
   const handleBulkRestore = () => {
-      selectedItems.forEach(item => restoreItem(item.id));
+      const idsToRestore = Array.from(selectedItemIds);
+      restoreItem(idsToRestore);
       setSelectedItemIds(new Set());
-      sonnerToast.success(`${selectedItems.length} itens restaurados com sucesso.`);
   };
   
   const handleBulkDeletePermanently = () => {
-      selectedItems.forEach(item => deleteItem(item.id, true));
+      const idsToDelete = Array.from(selectedItemIds);
+      deleteItem(idsToDelete, true);
       setSelectedItemIds(new Set());
-      sonnerToast.warning(`${selectedItems.length} itens excluídos permanentemente.`);
   };
   // ---------------------------------
   
@@ -565,7 +565,7 @@ export default function Documentation() {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => items.forEach(item => deleteItem(item.id, true))}>
+                          <AlertDialogAction onClick={() => deleteItem(items.map(item => item.id), true)}>
                               Sim, Excluir Todos
                           </AlertDialogAction>
                       </AlertDialogFooter>
