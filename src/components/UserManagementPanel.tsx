@@ -40,18 +40,12 @@ export function UserManagementPanel() {
   };
 
   // Verifica se o usuário tem permissão de EDIT ou FULL no módulo HR (Recursos Humanos)
-  const canCreateEmployee = currentUser?.approvedModules.hr?.includes('EDIT') || currentUser?.approvedModules.hr?.includes('FULL');
+  // const canCreateEmployee = currentUser?.approvedModules.hr?.includes('EDIT') || currentUser?.approvedModules.hr?.includes('FULL');
+  // O modal CreateEmployeeModal e o estado isCreateModalOpen não são mais necessários aqui.
 
   return (
     <>
-      <div className="flex justify-end mb-4">
-        {canCreateEmployee && (
-          <Button onClick={() => setIsCreateModalOpen(true)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Criar Novo Colaborador
-          </Button>
-        )}
-      </div>
+      {/* O botão de criação foi removido daqui */}
       
       {/* Desktop View */}
       <div className="rounded-md border overflow-x-auto hidden md:block">
@@ -212,10 +206,7 @@ export function UserManagementPanel() {
         />
       )}
       
-      <CreateEmployeeModal
-        open={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-      />
+      {/* O modal CreateEmployeeModal foi removido daqui */}
     </>
   );
 }
