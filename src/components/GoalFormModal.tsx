@@ -93,7 +93,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg h-[90vh] flex flex-col">
+      <DialogContent className="sm:max-w-xl md:max-w-3xl lg:max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{goal ? "Editar Meta" : "Criar Nova Meta"}</DialogTitle>
           <DialogDescription>
@@ -106,7 +106,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
               <div className="space-y-4 py-4">
                 
                 {/* Nome e Valor */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Nome da Meta</FormLabel>
@@ -124,7 +124,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                 </div>
 
                 {/* Tipo e Periodicidade */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="type" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tipo de Meta</FormLabel>
@@ -158,7 +158,7 @@ export function GoalFormModal({ goal, open, onClose }: GoalFormModalProps) {
                 </div>
                 
                 {/* Dimensão e Alvo */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="dimension" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Dimensão da Meta</FormLabel>
