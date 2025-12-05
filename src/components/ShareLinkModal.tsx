@@ -18,9 +18,17 @@ export function ShareLinkModal({ item, open, onClose }: ShareLinkModalProps) {
 
   const shareLink = useMemo(() => {
     if (!item) return "";
-    // Simula um link de compartilhamento único
     const baseUrl = window.location.origin;
-    return `${baseUrl}/share/${item.id}-${item.name.replace(/\s/g, '_').toLowerCase()}`;
+    
+    // Se for uma pasta, o link leva diretamente a ela.
+    if (item.type === 'folder') {
+        return `${baseUrl}/documentation?folderId=${item.id}`;
+    }
+    
+    // Se for um arquivo, o link leva à pasta pai (ou à raiz se parentId for null).
+    const folderIdParam = item.parentId ? `folderId=${item.parentId}` : '';
+    return `${baseUrl}/documentation?${folderIdParam}`;
+    
   }, [item]);
 
   const handleCopy = () => {
@@ -62,7 +70,7 @@ export function ShareLinkModal({ item, open, onClose }: ShareLinkModalProps) {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Este link permite que qualquer usuário com permissão de visualização acesse o item diretamente.
+            Este link direciona o usuário para a localização do item dentro do sistema.
           </p>
         </div>
         <DialogFooter>
