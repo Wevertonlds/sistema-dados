@@ -18,13 +18,18 @@ interface NodeProps {
   setOpenFolders: React.Dispatch<React.SetStateAction<Set<string>>>;
   onFolderSelect?: () => void; // Usado para fechar menus (mobile)
   onFolderClick?: (folderId: string | null) => void; // NOVO: Usado para selecionar o ID
+  selectedFolderId?: string | null; // NOVO: ID da pasta selecionada no modal
 }
 
-function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect, onFolderClick }: NodeProps) {
+function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenFolders, onFolderSelect, onFolderClick, selectedFolderId }: NodeProps) {
   const isFolder = item.type === 'folder';
   const children = isFolder ? (childrenMap.get(item.id) || []) : [];
   const isOpen = openFolders.has(item.id);
-  const isActive = currentFolderId === item.id;
+  
+  // Determina se o item está ativo (para navegação) ou selecionado (para modal)
+  const isActive = onFolderClick 
+    ? selectedFolderId === item.id 
+    : currentFolderId === item.id;
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -92,7 +97,8 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
           openFolders={openFolders}
           setOpenFolders={setOpenFolders}
           onFolderSelect={onFolderSelect}
-          onFolderClick={onFolderClick} // Passando a nova prop
+          onFolderClick={onFolderClick}
+          selectedFolderId={selectedFolderId} // Passando a nova prop
         />
       ))}
     </div>
@@ -102,9 +108,10 @@ function Node({ item, childrenMap, level, currentFolderId, openFolders, setOpenF
 interface FolderTreeProps {
   onFolderSelect?: () => void; // Usado para fechar o sheet (mobile)
   onFolderClick?: (folderId: string | null) => void; // NOVO: Usado para selecionar o ID da pasta
+  selectedFolderId?: string | null; // NOVO: ID da pasta selecionada no modal
 }
 
-export function FolderTree({ onFolderSelect, onFolderClick }: FolderTreeProps) {
+export function FolderTree({ onFolderSelect, onFolderClick, selectedFolderId }: FolderTreeProps) {
   const { items } = useDocumentation();
   const [searchParams] = useSearchParams();
   const currentFolderId = searchParams.get("folderId") || null;
@@ -202,7 +209,7 @@ export function FolderTree({ onFolderSelect, onFolderClick }: FolderTreeProps) {
   }, [currentFolderId, items, searchTerm, allVisibleFolderIds]);
 
   // Se estiver no modo de seleção de pasta (modal), usamos o ID selecionado localmente
-  const activeFolderId = onFolderClick ? null : currentFolderId;
+  const activeFolderId = onFolderClick ? selectedFolderId : currentFolderId;
 
   return (
     <div className="p-2 flex flex-col h-full">
@@ -245,6 +252,7 @@ export function FolderTree({ onFolderSelect, onFolderClick }: FolderTreeProps) {
               setOpenFolders={setOpenFolders}
               onFolderSelect={onFolderSelect}
               onFolderClick={onFolderClick}
+              selectedFolderId={selectedFolderId}
             />
           ))}
         </div>

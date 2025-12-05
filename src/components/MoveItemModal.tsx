@@ -108,6 +108,7 @@ export function MoveItemModal({ item, open, onClose }: MoveItemModalProps) {
             <div className="flex-1 border rounded-md overflow-hidden">
                 <FolderTree 
                     onFolderClick={handleFolderSelect} // Usando a nova prop para seleção
+                    selectedFolderId={selectedFolderId} // Passando o ID selecionado para destaque
                 />
             </div>
         </div>
