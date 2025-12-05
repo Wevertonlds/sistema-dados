@@ -124,6 +124,26 @@ export default function Documentation() {
       }
     }
   };
+  
+  const handleDownload = (item: DocItem) => {
+    if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
+
+    // Simula o conteúdo do arquivo (apenas texto para demonstração)
+    const content = `Este é um arquivo simulado: ${item.name}\nTipo: ${item.fileType}\nTamanho: ${formatBytes(item.size || 0)}\nProprietário: ${findOwnerName(item.ownerId)}`;
+    
+    const blob = new Blob([content], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    sonnerToast.info(`Download iniciado para: ${item.name}`);
+  };
 
   const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
 
@@ -214,7 +234,12 @@ export default function Documentation() {
                             {item.name}
                           </Link>
                         ) : (
-                          <span>{item.name}</span>
+                          <span 
+                            className={canDownloadItem ? "cursor-pointer hover:underline" : ""}
+                            onClick={() => canDownloadItem && handleDownload(item)}
+                          >
+                            {item.name}
+                          </span>
                         )}
                       </div>
                     </TableCell>
@@ -231,7 +256,7 @@ export default function Documentation() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
                             {canDownloadItem && (
-                                <DropdownMenuItem onClick={() => alert(`Baixando arquivo: ${item.name}`)}>
+                                <DropdownMenuItem onClick={() => handleDownload(item)}>
                                     <Download className="w-4 h-4 mr-2" /> Baixar
                                 </DropdownMenuItem>
                             )}
