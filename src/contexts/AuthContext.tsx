@@ -277,16 +277,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id: Math.random().toString(36).substr(2, 9),
       createdAt: new Date().toISOString(),
       isActive: true,
-      needsApproval: true,
+      needsApproval: false, // Usuário criado pelo RH não precisa de aprovação inicial de módulos
       approvedModules: {},
       hierarchyLevel: hierarchy.level,
       canUseChat: true,
       canManageModules: false,
       position: data.position as Position,
       password: data.password, // Armazena a senha
-      // Adicionando campos obrigatórios para o tipo User, se estiverem faltando
-      cpf: data.cpf || "", rg: data.rg || "", birthDate: data.birthDate || "", nationality: data.nationality || "", maritalStatus: data.maritalStatus || "", phone: data.phone || "", department: data.department || "", hireDate: data.hireDate || "", salary: data.salary || 0, workload: data.workload || "",
+      membershipStatus: 'APROVADO', // Define como APROVADO, pois foi criado pelo RH
+      
+      // Garantindo que todos os campos da ficha de admissão estejam presentes
+      cpf: data.cpf || "", 
+      rg: data.rg || "", 
+      birthDate: data.birthDate || "", 
+      nationality: data.nationality || "", 
+      maritalStatus: data.maritalStatus || "", 
+      phone: data.phone || "", 
+      department: data.department || "", 
+      hireDate: data.hireDate || "", 
+      salary: data.salary || 0, 
+      workload: data.workload || "",
       storeIds: data.storeIds || [],
+      address: data.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+      bankDetails: data.bankDetails || { bank: "", agency: "", account: "" },
+      digitalSignature: data.digitalSignature || "",
+      lgpdAccepted: data.lgpdAccepted || false,
     };
 
     users.push(newEmployee);
@@ -389,6 +404,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         variant: "destructive",
       });
       throw new Error("Usuário inativo");
+    }
+    
+    // Verifica se o status de adesão permite o login
+    if (foundUser.membershipStatus && foundUser.membershipStatus !== 'APROVADO') {
+        toast({
+            title: "Acesso negado",
+            description: `Sua ficha de admissão está com status: ${foundUser.membershipStatus}.`,
+            variant: "destructive",
+        });
+        throw new Error(`Ficha de admissão pendente: ${foundUser.membershipStatus}`);
     }
 
     const userWithoutPassword: User = (({ password, ...rest }) => rest)(foundUser);

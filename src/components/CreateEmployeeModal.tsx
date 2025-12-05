@@ -70,7 +70,20 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
       const { confirmPassword, ...employeeData } = data;
       await createEmployee({
         ...employeeData,
-        cpf: "", rg: "", birthDate: "", nationality: "", maritalStatus: "", phone: "", hireDate: "", salary: 0, workload: "",
+        cpf: "", 
+        rg: "", 
+        birthDate: "", 
+        nationality: "", 
+        maritalStatus: "", 
+        phone: "", 
+        hireDate: "", 
+        salary: 0, 
+        workload: "",
+        // Adicionando campos de endereço e banco vazios para evitar erros de tipo
+        address: { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+        bankDetails: { bank: "", agency: "", account: "" },
+        digitalSignature: "",
+        lgpdAccepted: false,
       });
       onClose();
     } catch (error) {
