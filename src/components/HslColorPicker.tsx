@@ -19,6 +19,44 @@ function parseHsl(hsl: string): { h: number, s: number, l: number } {
     return { h: 0, s: 0, l: 50 }; // Default gray
 }
 
+// Componente Slider customizado para HSL
+const HslSlider = ({ label, value, min, max, onChange, backgroundStyle }: { 
+    label: string, 
+    value: number, 
+    min: number, 
+    max: number, 
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void,
+    backgroundStyle: React.CSSProperties
+}) => (
+    <div className="space-y-1">
+        <div className="flex justify-between items-center">
+            <Label htmlFor={label} className="text-xs">{label} ({min}-{max})</Label>
+            <span className="text-xs font-medium">{value}</span>
+        </div>
+        <div className="relative h-6 rounded-full overflow-hidden">
+            <input
+                id={label}
+                type="range"
+                min={min}
+                max={max}
+                value={value}
+                onChange={onChange}
+                className="absolute inset-0 w-full h-full appearance-none bg-transparent cursor-pointer z-10"
+                style={{
+                    // Estilo para o thumb (o círculo que arrasta)
+                    '--tw-ring-color': `hsl(${value} 85% 45%)`,
+                    '--tw-ring-offset-color': 'var(--background)',
+                } as React.CSSProperties}
+            />
+            <div 
+                className="absolute inset-0 rounded-full" 
+                style={backgroundStyle}
+            />
+        </div>
+    </div>
+);
+
+
 export function HslColorPicker({ currentColor, onColorChange }: HslColorPickerProps) {
   const [h, setH] = useState(0);
   const [s, setS] = useState(0);
@@ -39,19 +77,19 @@ export function HslColorPicker({ currentColor, onColorChange }: HslColorPickerPr
   };
 
   const handleHChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Math.min(360, Math.max(0, parseInt(e.target.value) || 0));
+    const val = parseInt(e.target.value) || 0;
     setH(val);
     updateColor(val, s, l, name);
   };
 
   const handleSChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Math.min(100, Math.max(0, parseInt(e.target.value) || 0));
+    const val = parseInt(e.target.value) || 0;
     setS(val);
     updateColor(h, val, l, name);
   };
 
   const handleLChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Math.min(100, Math.max(0, parseInt(e.target.value) || 0));
+    const val = parseInt(e.target.value) || 0;
     setL(val);
     updateColor(h, s, val, name);
   };
@@ -61,6 +99,20 @@ export function HslColorPicker({ currentColor, onColorChange }: HslColorPickerPr
     setName(newName);
     updateColor(h, s, l, newName);
   };
+  
+  // Estilos de fundo para os sliders
+  const hueBackground = {
+    backgroundImage: 'linear-gradient(to right, hsl(0, 100%, 50%), hsl(60, 100%, 50%), hsl(120, 100%, 50%), hsl(180, 100%, 50%), hsl(240, 100%, 50%), hsl(300, 100%, 50%), hsl(360, 100%, 50%))',
+  };
+
+  const saturationBackground = {
+    backgroundImage: `linear-gradient(to right, hsl(${h}, 0%, ${l}%), hsl(${h}, 100%, ${l}%))`,
+  };
+
+  const lightnessBackground = {
+    backgroundImage: `linear-gradient(to right, hsl(${h}, ${s}%, 0%), hsl(${h}, ${s}%, 50%), hsl(${h}, ${s}%, 100%))`,
+  };
+
 
   return (
     <div className="space-y-4">
@@ -81,19 +133,31 @@ export function HslColorPicker({ currentColor, onColorChange }: HslColorPickerPr
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="hue" className="text-xs">H (0-360)</Label>
-          <Input id="hue" type="number" min={0} max={360} value={h} onChange={handleHChange} className="h-8" />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="saturation" className="text-xs">S (0-100)</Label>
-          <Input id="saturation" type="number" min={0} max={100} value={s} onChange={handleSChange} className="h-8" />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="lightness" className="text-xs">L (0-100)</Label>
-          <Input id="lightness" type="number" min={0} max={100} value={l} onChange={handleLChange} className="h-8" />
-        </div>
+      <div className="space-y-4">
+        <HslSlider 
+            label="H (Tonalidade)" 
+            value={h} 
+            min={0} 
+            max={360} 
+            onChange={handleHChange} 
+            backgroundStyle={hueBackground}
+        />
+        <HslSlider 
+            label="S (Saturação)" 
+            value={s} 
+            min={0} 
+            max={100} 
+            onChange={handleSChange} 
+            backgroundStyle={saturationBackground}
+        />
+        <HslSlider 
+            label="L (Luminosidade)" 
+            value={l} 
+            min={0} 
+            max={100} 
+            onChange={handleLChange} 
+            backgroundStyle={lightnessBackground}
+        />
       </div>
     </div>
   );
