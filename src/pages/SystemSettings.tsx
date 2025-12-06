@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Palette, Check, Sun, Moon, MessageSquare, FileText } from "lucide-react";
+import { Palette, Check, Sun, Moon, MessageSquare, FileText, Image, Layout } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Slider } from "@/components/ui/slider";
@@ -112,9 +112,12 @@ export default function SystemSettings() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="appearance">
-            <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsList className="grid w-full grid-cols-3 mb-6">
               <TabsTrigger value="appearance" className="gap-2">
-                <Palette className="w-4 h-4" /> Aparência
+                <Layout className="w-4 h-4" /> Aparência
+              </TabsTrigger>
+              <TabsTrigger value="branding" className="gap-2">
+                <Image className="w-4 h-4" /> Identidade Visual
               </TabsTrigger>
               <TabsTrigger value="content" className="gap-2">
                 <FileText className="w-4 h-4" /> Conteúdo e Contato
@@ -154,24 +157,6 @@ export default function SystemSettings() {
               </div>
               <Separator />
               <div className="space-y-6">
-                <h3 className="text-lg font-semibold">Identidade Visual</h3>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div className="space-y-4">
-                        <h4 className="font-medium">Logo do Sistema</h4>
-                        <ImageUpload label="Imagem da Logo" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
-                        <div className="space-y-2 pt-2"><Label>Largura ({settings.logoWidth}px)</Label><Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(v) => setLogoWidth(v[0])} /></div>
-                        <div className="space-y-2"><Label>Altura ({settings.logoHeight}px)</Label><Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(v) => setLogoHeight(v[0])} /></div>
-                    </div>
-                    <div className="space-y-4">
-                        <h4 className="font-medium">Mascote do Sistema</h4>
-                        <ImageUpload label="Imagem do Mascote" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
-                        <div className="space-y-2 pt-2"><Label>Largura ({settings.mascotWidth}px)</Label><Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(v) => setMascotWidth(v[0])} /></div>
-                        <div className="space-y-2"><Label>Altura ({settings.mascotHeight}px)</Label><Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(v) => setMascotHeight(v[0])} /></div>
-                    </div>
-                </div>
-              </div>
-              <Separator />
-              <div className="space-y-6">
                 <h3 className="text-lg font-semibold">Gradientes da Tela de Login</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <GradientSelector label="Fundo do Login" colors={settings.loginBackgroundGradient} availableColors={availableColors} onGradientChange={setLoginBackgroundGradient} />
@@ -180,6 +165,27 @@ export default function SystemSettings() {
                     <GradientSelector label="Botão de Acesso" colors={settings.loginButtonGradient} availableColors={availableColors} onGradientChange={setLoginButtonGradient} />
                 </div>
               </div>
+            </TabsContent>
+            
+            {/* Aba de Identidade Visual (NOVA) */}
+            <TabsContent value="branding" className="space-y-8">
+                <div className="space-y-6">
+                    <h3 className="text-lg font-semibold">Identidade Visual</h3>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div className="space-y-4">
+                            <h4 className="font-medium">Logo do Sistema</h4>
+                            <ImageUpload label="Imagem da Logo" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
+                            <div className="space-y-2 pt-2"><Label>Largura ({settings.logoWidth}px)</Label><Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(v) => setLogoWidth(v[0])} /></div>
+                            <div className="space-y-2"><Label>Altura ({settings.logoHeight}px)</Label><Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(v) => setLogoHeight(v[0])} /></div>
+                        </div>
+                        <div className="space-y-4">
+                            <h4 className="font-medium">Mascote do Sistema</h4>
+                            <ImageUpload label="Imagem do Mascote" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
+                            <div className="space-y-2 pt-2"><Label>Largura ({settings.mascotWidth}px)</Label><Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(v) => setMascotWidth(v[0])} /></div>
+                            <div className="space-y-2"><Label>Altura ({settings.mascotHeight}px)</Label><Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(v) => setMascotHeight(v[0])} /></div>
+                        </div>
+                    </div>
+                </div>
             </TabsContent>
 
             {/* Aba de Conteúdo */}
