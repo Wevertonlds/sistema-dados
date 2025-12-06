@@ -72,7 +72,7 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    // CORREÇÃO AQUI: Mudando text-primary para text-foreground
+                    // CORREÇÃO AQUI: Mantendo text-foreground para contraste
                     className="w-full justify-between gap-2 text-foreground border-primary/50 hover:bg-primary/5"
                 >
                     <Copy className="w-4 h-4 text-primary" />
@@ -302,12 +302,18 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       variant="outline"
                       role="combobox"
                       aria-expanded={openStoreSelector}
-                      className="w-full justify-between h-auto"
+                      // Adicionando bg-background para garantir que o fundo seja branco/padrão
+                      className="w-full justify-between h-auto bg-background" 
                     >
                       <div className="flex gap-1 flex-wrap">
                         {storeIds.length > 0
                           ? storeIds.map(storeId => (
-                              <Badge variant="secondary" key={storeId}>
+                              <Badge 
+                                variant="secondary" 
+                                key={storeId}
+                                // Garantindo que o texto da badge seja legível
+                                className="text-foreground" 
+                              >
                                 {stores.find(s => s.id === storeId)?.name}
                               </Badge>
                             ))
