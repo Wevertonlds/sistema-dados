@@ -45,7 +45,8 @@ export function EditableSelect({ value, onChange, options, placeholder, label, o
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between"
+          // Garantindo que o botão não tenha fundo colorido, apenas borda primária no foco
+          className="w-full justify-between bg-background focus:ring-1 focus:ring-primary focus:ring-offset-0"
         >
           {value ? value.replace(/_/g, ' ') : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

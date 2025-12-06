@@ -287,8 +287,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
                   <SelectTrigger 
                     id="position"
-                    // Ajustando o foco para não cortar a borda
-                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0"
+                    // Ajustando o foco para não ter fundo colorido, apenas borda primária
+                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background"
                   >
                     <SelectValue placeholder="Selecione o cargo" />
                   </SelectTrigger>
@@ -389,8 +389,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 >
                   <SelectTrigger 
                     id="approval-level"
-                    // Ajustando o foco para não cortar a borda
-                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0"
+                    // Ajustando o foco para não ter fundo colorido, apenas borda primária
+                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background"
                   >
                     <SelectValue placeholder="Definir nível de aprovação" />
                   </SelectTrigger>
