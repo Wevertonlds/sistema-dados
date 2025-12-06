@@ -307,19 +307,39 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <div className="space-y-4 border-t pt-6">
                   <Label>Permissões Especiais</Label>
                   <div className="flex items-center space-x-2 pt-2">
-                      <Switch id="can-manage-users" checked={canManageUsers} onCheckedChange={setCanManageUsers} disabled={!isCurrentUserCEO} />
+                      <Switch 
+                          id="can-manage-users" 
+                          checked={canManageUsers} 
+                          onCheckedChange={setCanManageUsers} 
+                          disabled={!isCurrentUserCEO && !currentUser?.canManageUsers} // AQUI: Permite se o editor tiver a permissão
+                      />
                       <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
-                      <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} disabled={!isCurrentUserCEO && !currentUser?.canDeleteUsers} />
+                      <Switch 
+                          id="can-delete" 
+                          checked={canDeleteUsers} 
+                          onCheckedChange={setCanDeleteUsers} 
+                          disabled={!isCurrentUserCEO && !currentUser?.canDeleteUsers} 
+                      />
                       <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
-                      <Switch id="can-use-chat" checked={canUseChat} onCheckedChange={setCanUseChat} disabled={!isCurrentUserCEO && !currentUser?.canUseChat} />
+                      <Switch 
+                          id="can-use-chat" 
+                          checked={canUseChat} 
+                          onCheckedChange={setCanUseChat} 
+                          disabled={!isCurrentUserCEO && !currentUser?.canUseChat} 
+                      />
                       <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
-                      <Switch id="can-manage-modules" checked={canManageModules} onCheckedChange={setCanManageModules} disabled={!isCurrentUserCEO} />
+                      <Switch 
+                          id="can-manage-modules" 
+                          checked={canManageModules} 
+                          onCheckedChange={setCanManageModules} 
+                          disabled={!isCurrentUserCEO} // Mantém restrito ao CEO
+                      />
                       <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
                   </div>
                   {!isCurrentUserCEO && (
