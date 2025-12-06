@@ -72,7 +72,7 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    // CORREÇÃO AQUI: Mantendo text-foreground para contraste
+                    // Mantendo text-foreground para contraste
                     className="w-full justify-between gap-2 text-foreground border-primary/50 hover:bg-primary/5"
                 >
                     <Copy className="w-4 h-4 text-primary" />
@@ -84,13 +84,13 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                 <Command>
                     <CommandInput placeholder="Buscar usuário..." />
                     <CommandList>
+                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                         <CommandGroup>
                             {usersToCloneFrom.map((u) => (
                                 <CommandItem
                                     key={u.id}
                                     value={u.fullName}
                                     onSelect={() => handleSelect(u.id)}
-                                    // AQUI: Forçando o texto a ser foreground e removendo o hover de cor
                                     className="text-foreground data-[selected=true]:text-foreground"
                                 >
                                     <Check
@@ -103,7 +103,6 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                                 </CommandItem>
                             ))}
                         </CommandGroup>
-                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                     </CommandList>
                 </Command>
             </PopoverContent>
@@ -285,7 +284,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <div className="space-y-2">
                 <Label htmlFor="position">Cargo (Delegação)</Label>
                 <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
-                  <SelectTrigger id="position">
+                  <SelectTrigger 
+                    id="position"
+                    // CORREÇÃO 2: Ajustando o foco para não cortar a borda
+                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0"
+                  >
                     <SelectValue placeholder="Selecione o cargo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -304,8 +307,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       variant="outline"
                       role="combobox"
                       aria-expanded={openStoreSelector}
-                      // Adicionando bg-background para garantir que o fundo seja branco/padrão
-                      className="w-full justify-between h-auto bg-background" 
+                      // CORREÇÃO 1: Removendo o fundo vermelho ao abrir/focar
+                      className={cn(
+                        "w-full justify-between h-auto bg-background",
+                        // Removendo o ring-2 padrão e usando ring-1 para ser mais sutil
+                        "focus:ring-1 focus:ring-primary focus:ring-offset-0",
+                        // Garantindo que o fundo não mude para vermelho quando aberto
+                        openStoreSelector && "bg-background"
+                      )}
                     >
                       <div className="flex gap-1 flex-wrap">
                         {storeIds.length > 0
@@ -340,7 +349,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                     : [...prev, store.id]
                                 );
                               }}
-                              // AQUI: Forçando o texto a ser foreground e removendo o hover de cor
                               className="text-foreground data-[selected=true]:text-foreground"
                             >
                               <Check
@@ -379,7 +387,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     setApprovalLevel(v === "default" ? undefined : Number(v));
                   }}
                 >
-                  <SelectTrigger id="approval-level">
+                  <SelectTrigger 
+                    id="approval-level"
+                    // CORREÇÃO 2: Ajustando o foco para não cortar a borda
+                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0"
+                  >
                     <SelectValue placeholder="Definir nível de aprovação" />
                   </SelectTrigger>
                   <SelectContent>
