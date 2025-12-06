@@ -33,10 +33,10 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between text-primary border-primary/50 hover:bg-primary/5"
+          className="w-full justify-between text-foreground border-primary/50 hover:bg-primary/5"
           disabled={availableModules.length === 0}
         >
-          <Plus className="w-4 h-4 mr-2" />
+          <Plus className="w-4 h-4 mr-2 text-primary" />
           {availableModules.length > 0 ? "Adicionar Módulo de Acesso" : "Todos os módulos já estão ativos"}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
