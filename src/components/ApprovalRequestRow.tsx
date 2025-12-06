@@ -9,7 +9,7 @@ import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
-import { formatPosition } from "@/lib/utils";
+import { formatPosition, cn } from "@/lib/utils";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
@@ -100,21 +100,27 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
                   <p className="font-semibold text-sm">{module.name}</p>
                   
                   <div className="flex flex-wrap gap-4">
-                    {permission.levels.map(level => (
-                        <div key={level} className="flex items-center space-x-2">
-                            <Checkbox
-                                id={`${request.id}-${req.moduleKey}-${level}`}
-                                checked={grantedLevels.includes(level)}
-                                onCheckedChange={(checked) => handlePermissionToggle(req.moduleKey, level, checked as boolean)}
-                            />
-                            <Label 
-                                htmlFor={`${request.id}-${req.moduleKey}-${level}`}
-                                className="text-sm font-medium cursor-pointer whitespace-nowrap"
-                            >
-                                {PERMISSION_LABELS[level] || level}
-                            </Label>
-                        </div>
-                    ))}
+                    {permission.levels.map(level => {
+                        const isChecked = grantedLevels.includes(level);
+                        return (
+                            <div key={level} className="flex items-center space-x-2">
+                                <Checkbox
+                                    id={`${request.id}-${req.moduleKey}-${level}`}
+                                    checked={isChecked}
+                                    onCheckedChange={(checked) => handlePermissionToggle(req.moduleKey, level, checked as boolean)}
+                                />
+                                <Label 
+                                    htmlFor={`${request.id}-${req.moduleKey}-${level}`}
+                                    className={cn(
+                                        "text-sm font-medium cursor-pointer whitespace-nowrap",
+                                        isChecked && "font-semibold text-foreground" // Aplica negrito e cor forte
+                                    )}
+                                >
+                                    {PERMISSION_LABELS[level] || level}
+                                </Label>
+                            </div>
+                        );
+                    })}
                   </div>
                   
                   {!isModuleApproved && <Badge variant="destructive" className="mt-2">Rejeitado</Badge>}

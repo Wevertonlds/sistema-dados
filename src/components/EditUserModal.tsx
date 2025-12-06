@@ -498,18 +498,27 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                       </div>
                                       
                                       <div className="flex flex-wrap gap-4 pt-2 border-t">
-                                          {permissionDetails.levels.map(level => (
-                                              <div key={level} className="flex items-center space-x-2 shrink-0">
-                                                  <Checkbox
-                                                      id={`${moduleKey}-${level}`}
-                                                      checked={grantedLevels.includes(level)}
-                                                      onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
-                                                  />
-                                                  <Label htmlFor={`${moduleKey}-${level}`} className="text-sm font-medium cursor-pointer whitespace-nowrap">
-                                                      {PERMISSION_LABELS[level] || level}
-                                                  </Label>
-                                              </div>
-                                          ))}
+                                          {permissionDetails.levels.map(level => {
+                                              const isChecked = grantedLevels.includes(level);
+                                              return (
+                                                  <div key={level} className="flex items-center space-x-2 shrink-0">
+                                                      <Checkbox
+                                                          id={`${moduleKey}-${level}`}
+                                                          checked={isChecked}
+                                                          onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
+                                                      />
+                                                      <Label 
+                                                          htmlFor={`${moduleKey}-${level}`} 
+                                                          className={cn(
+                                                              "text-sm font-medium cursor-pointer whitespace-nowrap",
+                                                              isChecked && "font-semibold text-foreground" // Aplica negrito e cor forte
+                                                          )}
+                                                      >
+                                                          {PERMISSION_LABELS[level] || level}
+                                                      </Label>
+                                                  </div>
+                                              );
+                                          })}
                                       </div>
                                   </div>
                               );

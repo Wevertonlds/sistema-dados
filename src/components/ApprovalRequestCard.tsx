@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
-import { formatPosition } from "@/lib/utils";
+import { formatPosition, cn } from "@/lib/utils";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
     VIEW: "Ler",
@@ -81,18 +81,27 @@ export function ApprovalRequestCard({ request }: ApprovalRequestCardProps) {
               <div key={req.moduleKey} className="p-3 rounded-md border bg-muted/50 space-y-2">
                 <p className="font-semibold text-sm">{module.name}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  {permission.levels.map(level => (
-                    <div key={level} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`${request.id}-mob-${req.moduleKey}-${level}`}
-                        checked={grantedLevels.includes(level)}
-                        onCheckedChange={(checked) => handlePermissionToggle(req.moduleKey, level, checked as boolean)}
-                      />
-                      <Label htmlFor={`${request.id}-mob-${req.moduleKey}-${level}`} className="text-sm font-medium cursor-pointer">
-                        {PERMISSION_LABELS[level] || level}
-                      </Label>
-                    </div>
-                  ))}
+                  {permission.levels.map(level => {
+                    const isChecked = grantedLevels.includes(level);
+                    return (
+                        <div key={level} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`${request.id}-mob-${req.moduleKey}-${level}`}
+                            checked={isChecked}
+                            onCheckedChange={(checked) => handlePermissionToggle(req.moduleKey, level, checked as boolean)}
+                          />
+                          <Label 
+                            htmlFor={`${request.id}-mob-${req.moduleKey}-${level}`} 
+                            className={cn(
+                                "text-sm font-medium cursor-pointer",
+                                isChecked && "font-semibold text-foreground" // Aplica negrito e cor forte
+                            )}
+                          >
+                            {PERMISSION_LABELS[level] || level}
+                          </Label>
+                        </div>
+                    );
+                  })}
                 </div>
               </div>
             );
