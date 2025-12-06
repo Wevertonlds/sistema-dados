@@ -28,8 +28,22 @@ export function ApprovalPanel() {
       .filter((request): request is AccessRequest & { requester: User } => {
         if (!request.requester) return false;
         if (request.requester.id === user.id) return false;
+        
         const requesterHierarchy = getHierarchyByPosition(request.requester.position);
-        return requesterHierarchy.level <= approvalLevel;
+        
+        // Regra 1: O CEO (Nível 1) vê todas as solicitações pendentes.
+        if (user.hierarchyLevel === 1) {
+            return true;
+        }
+        
+        // Regra 2: Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
+        // Ex: Gerente (Nível 3) só vê Nível 4, 5, 6...
+        if (requesterHierarchy.level > user.hierarchyLevel) {
+            // E verifica se o nível de aprovação do aprovador cobre o nível do solicitante.
+            return requesterHierarchy.level <= approvalLevel;
+        }
+        
+        return false;
       });
   }, [user, pendingRequests, allUsers]);
 
@@ -47,8 +61,14 @@ export function ApprovalPanel() {
   const userHierarchy = getHierarchyByPosition(user.position);
   const effectiveApprovalLevel = user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel;
 
-  if (effectiveApprovalLevel === 0) {
+  // Se o usuário não pode aprovar nada E não é CEO (para ver exclusões), não mostra o painel.
+  if (effectiveApprovalLevel === 0 && user.position !== 'CEO') {
     return null;
+  }
+  
+  // Se não houver nada para aprovar, não mostra o painel.
+  if (requestsToApprove.length === 0 && deletionRequestsToApprove.length === 0) {
+      return null;
   }
 
   return (
@@ -57,55 +77,43 @@ export function ApprovalPanel() {
         Painel de Aprovações
       </h2>
       <div className="space-y-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Solicitações de Acesso Pendentes</CardTitle>
-            <CardDescription>
-              Ajuste as permissões e aprove ou rejeite as solicitações de acesso.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* Desktop View: Table */}
-            <div className="rounded-md border overflow-x-auto hidden md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Solicitante</TableHead>
-                    <TableHead className="hidden sm:table-cell">Cargo</TableHead>
-                    <TableHead>Módulos Solicitados</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {requestsToApprove.length > 0 ? (
-                    requestsToApprove.map((request) => (
-                      <ApprovalRequestRow key={request.id} request={request} />
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={4} className="h-24 text-center">
-                        Nenhuma solicitação de acesso pendente.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Mobile View: Cards */}
-            <div className="space-y-4 md:hidden">
-              {requestsToApprove.length > 0 ? (
-                requestsToApprove.map((request) => (
-                  <ApprovalRequestCard key={request.id} request={request} />
-                ))
-              ) : (
-                <div className="text-center py-10 text-muted-foreground">
-                  Nenhuma solicitação de acesso pendente.
+        {requestsToApprove.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Solicitações de Acesso Pendentes</CardTitle>
+                <CardDescription>
+                  Ajuste as permissões e aprove ou rejeite as solicitações de acesso.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {/* Desktop View: Table */}
+                <div className="rounded-md border overflow-x-auto hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Solicitante</TableHead>
+                        <TableHead className="hidden sm:table-cell">Cargo</TableHead>
+                        <TableHead>Módulos Solicitados</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {requestsToApprove.map((request) => (
+                        <ApprovalRequestRow key={request.id} request={request} />
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+
+                {/* Mobile View: Cards */}
+                <div className="space-y-4 md:hidden">
+                  {requestsToApprove.map((request) => (
+                    <ApprovalRequestCard key={request.id} request={request} />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+        )}
 
         {user.position === 'CEO' && deletionRequestsToApprove.length > 0 && (
           <Card>
