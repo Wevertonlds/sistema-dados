@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, ApprovedModules, PermissionLevel } from "@/types/auth";
-import { X, Check, ChevronsUpDown, Trash2 } from "lucide-react";
+import { X, Check, ChevronsUpDown, Trash2, Copy } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { toast as sonnerToast } from "sonner";
 
 // Mapeamento de níveis de permissão para rótulos em Português
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
@@ -44,6 +45,69 @@ interface EditUserModalProps {
   open: boolean;
   onClose: () => void;
 }
+
+// Componente auxiliar para clonar permissões
+function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) {
+    const { allUsers, user: currentUser } = useAuth();
+    const [open, setOpen] = useState(false);
+    const [value, setValue] = useState("");
+
+    const usersToCloneFrom = useMemo(() => {
+        return allUsers.filter(u => u.id !== currentUser?.id);
+    }, [allUsers, currentUser]);
+
+    const handleSelect = (userId: string) => {
+        const sourceUser = usersToCloneFrom.find(u => u.id === userId);
+        if (sourceUser) {
+            onClone(sourceUser);
+            setValue("");
+            setOpen(false);
+        }
+    };
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={open}
+                    className="w-full justify-between gap-2 text-primary border-primary/50 hover:bg-primary/5"
+                >
+                    <Copy className="w-4 h-4" />
+                    Clonar Permissões de...
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                <Command>
+                    <CommandInput placeholder="Buscar usuário..." />
+                    <CommandList>
+                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
+                        <CommandGroup>
+                            {usersToCloneFrom.map((u) => (
+                                <CommandItem
+                                    key={u.id}
+                                    value={u.fullName}
+                                    onSelect={() => handleSelect(u.id)}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            value === u.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {u.fullName} ({formatPosition(u.position)})
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    );
+}
+
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const { updateUser, user: currentUser, stores, revokeModuleAccess, updateModulePermissions } = useAuth();
@@ -140,6 +204,28 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         ...prev,
         [moduleKey]: [defaultLevel], // Adiciona o módulo com o nível de permissão padrão
     }));
+  };
+  
+  const handleClonePermissions = (sourceUser: User) => {
+      // Copia permissões de módulo
+      setEditablePermissions(sourceUser.approvedModules);
+      
+      // Copia permissões especiais
+      setCanDeleteUsers(!!sourceUser.canDeleteUsers);
+      setCanUseChat(!!sourceUser.canUseChat);
+      setCanManageModules(!!sourceUser.canManageModules);
+      setCanManageUsers(!!sourceUser.canManageUsers);
+      setApprovalLevel(sourceUser.canApproveUpToLevel);
+      
+      // Copia lojas
+      setStoreIds(sourceUser.storeIds || []);
+      
+      // Copia cargo (opcional, mas útil para substituição)
+      setPosition(sourceUser.position);
+      
+      sonnerToast.success(`Permissões de ${sourceUser.fullName} copiadas com sucesso!`, {
+          description: "Lembre-se de salvar as alterações para aplicá-las.",
+      });
   };
 
   const handleSubmit = async () => {
@@ -357,6 +443,9 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <p className="text-sm text-muted-foreground">
                   Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
               </p>
+              
+              {/* Clonar Permissões */}
+              <PermissionCloner onClone={handleClonePermissions} />
               
               {/* Novo componente para adicionar módulos */}
               {isCurrentUserCEO && (
