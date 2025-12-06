@@ -52,6 +52,8 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
                   key={module.key}
                   value={module.name}
                   onSelect={() => handleSelect(module.key)}
+                  // AQUI: Forçando o texto a ser foreground e removendo o hover de cor
+                  className="text-foreground data-[selected=true]:text-foreground"
                 >
                   <Check
                     className={cn(

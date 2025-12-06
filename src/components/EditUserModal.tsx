@@ -84,13 +84,14 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                 <Command>
                     <CommandInput placeholder="Buscar usuário..." />
                     <CommandList>
-                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                         <CommandGroup>
                             {usersToCloneFrom.map((u) => (
                                 <CommandItem
                                     key={u.id}
                                     value={u.fullName}
                                     onSelect={() => handleSelect(u.id)}
+                                    // AQUI: Forçando o texto a ser foreground e removendo o hover de cor
+                                    className="text-foreground data-[selected=true]:text-foreground"
                                 >
                                     <Check
                                         className={cn(
@@ -102,6 +103,7 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                                 </CommandItem>
                             ))}
                         </CommandGroup>
+                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                     </CommandList>
                 </Command>
             </PopoverContent>
@@ -338,6 +340,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                     : [...prev, store.id]
                                 );
                               }}
+                              // AQUI: Forçando o texto a ser foreground e removendo o hover de cor
+                              className="text-foreground data-[selected=true]:text-foreground"
                             >
                               <Check
                                 className={cn(
