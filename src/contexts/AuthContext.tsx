@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canDeleteUsers: true,
         canUseChat: true,
         canManageModules: true,
-        canManageUsers: true,
+        canManageUsers: true, // Garantindo que o CEO tenha essa permissão
         password: '123',
       };
       usersData.push(ceoUser);
@@ -338,12 +338,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Usuário inativo");
     }
     
-    // Se o usuário for o CEO, garantimos que ele tenha FULL em TODOS os módulos
+    // Se o usuário for o CEO, garantimos que ele tenha FULL em TODOS os módulos e todas as permissões especiais
     if (foundUser.position === 'CEO') {
         foundUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
             acc[key as ModuleKey] = ['FULL'];
             return acc;
         }, {} as ApprovedModules);
+        
+        foundUser.canDeleteUsers = true;
+        foundUser.canUseChat = true;
+        foundUser.canManageModules = true;
+        foundUser.canManageUsers = true;
         
         // Atualiza o storage para persistir a correção
         const usersInStorage = getAllUsersFromStorage();
