@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useChat } from "@/contexts/ChatContext";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { ModuleKey } from "@/types/auth";
-import { formatPosition } from "@/lib/utils";
+import { formatPosition, cn } from "@/lib/utils";
 // InitiateAdmissionModal e o estado isInitiateModalOpen foram removidos
 
 export default function Dashboard() {
@@ -97,6 +97,8 @@ export default function Dashboard() {
   
   // Apenas CEO e DIRETOR podem iniciar admissão (simulando RH)
   const canInitiateAdmission = user.position === 'CEO' || user.position === 'DIRETOR';
+  
+  const isCEO = user.position === 'CEO';
 
   return (
     <>
@@ -124,65 +126,106 @@ export default function Dashboard() {
         
         {/* --- KPI CARDS SECTION --- */}
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            {/* KPI 1: Colaboradores Ativos / Online */}
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                        Colaboradores Ativos
-                    </CardTitle>
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">{totalActiveUsers}</div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                        {onlineUsersCount} online agora
-                    </p>
-                </CardContent>
-            </Card>
+            
+            {/* KPI 1: Colaboradores Ativos */}
+            <Link to="/management" className="block hover:shadow-lg transition-shadow">
+                <Card className="h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">
+                            Colaboradores Ativos
+                        </CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalActiveUsers}</div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                            {onlineUsersCount} online agora
+                        </p>
+                    </CardContent>
+                </Card>
+            </Link>
 
             {/* KPI 2: Solicitações Pendentes */}
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                        Solicitações Pendentes
-                    </CardTitle>
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold text-warning">{totalPendingRequests}</div>
-                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                        {totalPendingAccess > 0 && (
-                            <p>{totalPendingAccess} de Acesso</p>
-                        )}
-                        {totalPendingDeletionCEO > 0 && (
-                            <p>{totalPendingDeletionCEO} de Exclusão (CEO)</p>
-                        )}
-                        {totalPendingDeletionConfirm > 0 && (
-                            <p>{totalPendingDeletionConfirm} de Exclusão (Confirmação)</p>
-                        )}
-                        {totalPendingRequests === 0 && <p>Nenhuma pendência</p>}
-                    </div>
-                </CardContent>
-            </Card>
+            {(canApprove || isCEO) ? (
+                <a href="#approval-panel" className="block hover:shadow-lg transition-shadow">
+                    <Card className="h-full">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">
+                                Solicitações Pendentes
+                            </CardTitle>
+                            <Clock className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className={cn("text-2xl font-bold", totalPendingRequests > 0 ? "text-warning" : "text-foreground")}>{totalPendingRequests}</div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                {totalPendingAccess > 0 && (
+                                    <p>{totalPendingAccess} de Acesso</p>
+                                )}
+                                {totalPendingDeletionCEO > 0 && (
+                                    <p>{totalPendingDeletionCEO} de Exclusão (CEO)</p>
+                                )}
+                                {totalPendingDeletionConfirm > 0 && (
+                                    <p>{totalPendingDeletionConfirm} de Exclusão (Confirmação)</p>
+                                )}
+                                {totalPendingRequests === 0 && <p>Nenhuma pendência</p>}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </a>
+            ) : (
+                <Card className="h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">
+                            Solicitações Pendentes
+                        </CardTitle>
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className={cn("text-2xl font-bold", totalPendingRequests > 0 ? "text-warning" : "text-foreground")}>{totalPendingRequests}</div>
+                        <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                            <p>Nenhuma pendência de aprovação</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
             
             {/* KPI 3: Lojas Cadastradas */}
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                        Lojas Cadastradas
-                    </CardTitle>
-                    <Store className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">{stores.length}</div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                        {stores.length > 0 ? stores[0].name : 'Nenhuma loja'}
-                    </p>
-                </CardContent>
-            </Card>
+            {isCEO ? (
+                <Link to="/store-management" className="block hover:shadow-lg transition-shadow">
+                    <Card className="h-full">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">
+                                Lojas Cadastradas
+                            </CardTitle>
+                            <Store className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{stores.length}</div>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                {stores.length > 0 ? stores[0].name : 'Nenhuma loja'}
+                            </p>
+                        </CardContent>
+                    </Card>
+                </Link>
+            ) : (
+                <Card className="h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">
+                            Lojas Cadastradas
+                        </CardTitle>
+                        <Store className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stores.length}</div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                            {stores.length > 0 ? stores[0].name : 'Nenhuma loja'}
+                        </p>
+                    </CardContent>
+                </Card>
+            )}
             
             {/* KPI 4: Nível Hierárquico */}
-            <Card>
+            <Card className="h-full">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">
                         Nível Hierárquico
@@ -218,7 +261,9 @@ export default function Dashboard() {
         {/* Approval Panel */}
         {canApprove && (
           <>
-            <ApprovalPanel />
+            <div id="approval-panel">
+                <ApprovalPanel />
+            </div>
             <Separator />
           </>
         )}
