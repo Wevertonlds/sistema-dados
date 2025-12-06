@@ -97,7 +97,7 @@ export function GradientSelector({
   const handleStopClick = (index: number) => {
     setActiveColorIndex(index);
     setActiveTab("palette");
-    setIsPopoverOpen(true);
+    setIsPopoverOpen(true); // Garante que o popover abra ao clicar no stop
   };
   
   const handleReset = () => {
