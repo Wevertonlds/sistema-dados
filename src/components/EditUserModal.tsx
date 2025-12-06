@@ -72,9 +72,10 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="w-full justify-between gap-2 text-primary border-primary/50 hover:bg-primary/5"
+                    // CORREÇÃO AQUI: Mudando text-primary para text-foreground
+                    className="w-full justify-between gap-2 text-foreground border-primary/50 hover:bg-primary/5"
                 >
-                    <Copy className="w-4 h-4" />
+                    <Copy className="w-4 h-4 text-primary" />
                     Clonar Permissões de...
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
