@@ -77,6 +77,22 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   const defaultHierarchy = getHierarchyByPosition(position);
   const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
+  
+  // Filtra os níveis de aprovação disponíveis com base no nível do usuário logado
+  const availableApprovalLevels = useMemo(() => {
+      if (!currentUser) return [];
+      
+      // O nível de aprovação que o usuário logado pode delegar é o seu próprio nível máximo de aprovação.
+      // Se o usuário logado é CEO (Nível 1), ele pode delegar até o Nível 10 (o mais baixo).
+      // Se o usuário logado é Diretor (Nível 2), ele pode delegar até o Nível 9.
+      const maxDelegableLevel = currentUser.canApproveUpToLevel ?? getHierarchyByPosition(currentUser.position).canApproveUpToLevel;
+      
+      // Filtra os níveis hierárquicos que são iguais ou inferiores (maior número) ao nível máximo que o currentUser pode aprovar.
+      return HIERARCHY_LEVELS
+          .filter(levelInfo => levelInfo.level >= maxDelegableLevel)
+          .sort((a, b) => a.level - b.level);
+  }, [currentUser]);
+
 
   const approvedModulesList = useMemo(() => Object.entries(editablePermissions).filter(([, permissions]) => permissions.length > 0), [editablePermissions]);
   const approvedModuleKeys = useMemo(() => approvedModulesList.map(([key]) => key as ModuleKey), [approvedModulesList]);
@@ -270,8 +286,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     <SelectItem value="default">
                       Padrão do Cargo (Até Nível {defaultApprovalLevel})
                     </SelectItem>
-                    {HIERARCHY_LEVELS
-                      .sort((a, b) => a.level - b.level)
+                    {availableApprovalLevels
                       .map(levelInfo => (
                         <SelectItem key={levelInfo.level} value={String(levelInfo.level)}>
                           Até Nível {levelInfo.level} ({formatPosition(levelInfo.position)})
