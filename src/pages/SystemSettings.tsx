@@ -3,17 +3,18 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings, PrimaryColor } from "@/contexts/SettingsContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Palette, Check, Sun, Moon, MessageSquare } from "lucide-react";
+import { Palette, Check, Sun, Moon, MessageSquare, FileText } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Slider } from "@/components/ui/slider";
 import { GradientSelector } from "@/components/GradientSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QUOTE_THEMES, QuoteThemeKey } from "@/lib/quotes";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function SystemSettings() {
   const { user } = useAuth();
@@ -31,7 +32,7 @@ export default function SystemSettings() {
     setLoginBackgroundGradient,
     setQuoteTextColorGradient,
     setSystemNameTextColorGradient,
-    setLoginButtonGradient, // NOVO
+    setLoginButtonGradient,
     setWhatsappNumber,
     setQuoteTheme,
     theme, 
@@ -93,22 +94,6 @@ export default function SystemSettings() {
         </div>
     </div>
   );
-  
-  const handleBackgroundGradientChange = (colors: PrimaryColor[]) => {
-    setLoginBackgroundGradient(colors);
-  };
-  
-  const handleQuoteTextGradientChange = (colors: PrimaryColor[]) => {
-    setQuoteTextColorGradient(colors);
-  };
-  
-  const handleSystemNameTextGradientChange = (colors: PrimaryColor[]) => {
-    setSystemNameTextColorGradient(colors);
-  };
-  
-  const handleLoginButtonGradientChange = (colors: PrimaryColor[]) => { // NOVO
-    setLoginButtonGradient(colors);
-  };
 
   return (
     <>
@@ -125,14 +110,22 @@ export default function SystemSettings() {
             Ajuste a identidade visual e os textos principais do sistema.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-8">
-          {/* Appearance Settings */}
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold">Aparência e Cores</h3>
+        <CardContent>
+          <Tabs defaultValue="appearance">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsTrigger value="appearance" className="gap-2">
+                <Palette className="w-4 h-4" /> Aparência
+              </TabsTrigger>
+              <TabsTrigger value="content" className="gap-2">
+                <FileText className="w-4 h-4" /> Conteúdo e Contato
+              </TabsTrigger>
+            </TabsList>
             
-            {/* LINHA 1: Tema e Cores Principais */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="space-y-4">
+            {/* Aba de Aparência */}
+            <TabsContent value="appearance" className="space-y-8">
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Tema e Cores Globais</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="space-y-2">
                         <Label>Tema</Label>
                         <div className="flex gap-2">
@@ -144,192 +137,89 @@ export default function SystemSettings() {
                         </Button>
                         </div>
                     </div>
+                    <ColorSelector label="Cor Primária" currentColor={settings.primaryColor} onSelectColor={setPrimaryColor} />
+                    <ColorSelector label="Cor Secundária" currentColor={settings.secondaryColor} onSelectColor={setSecondaryColor} />
+                    <ColorSelector label="Cor de Destaque" currentColor={settings.accentColor} onSelectColor={setAccentColor} />
                 </div>
-                <ColorSelector 
-                    label="Cor Primária (Botões, Links)" 
-                    currentColor={settings.primaryColor} 
-                    onSelectColor={setPrimaryColor} 
-                />
-                <ColorSelector 
-                    label="Cor Secundária (Fundos, Badges)" 
-                    currentColor={settings.secondaryColor} 
-                    onSelectColor={setSecondaryColor} 
-                />
-                <ColorSelector 
-                    label="Cor de Destaque (Accent)" 
-                    currentColor={settings.accentColor} 
-                    onSelectColor={setAccentColor} 
-                />
-            </div>
-            
-            <Separator />
-            
-            {/* LINHA 2: Cores da Sidebar */}
-            <div className="space-y-4">
-                <h4 className="font-medium">Cores da Barra Lateral (Sidebar)</h4>
+              </div>
+              <Separator />
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Cores da Barra Lateral</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <ColorSelector 
-                        label="Fundo da Sidebar" 
-                        currentColor={settings.sidebarBackgroundColor} 
-                        onSelectColor={setSidebarBackgroundColor} 
-                    />
-                    <ColorSelector 
-                        label="Texto Normal da Sidebar" 
-                        currentColor={settings.sidebarForegroundColor} 
-                        onSelectColor={setSidebarForegroundColor} 
-                    />
-                    <ColorSelector 
-                        label="Fundo Ativo da Sidebar" 
-                        currentColor={settings.sidebarPrimaryColor} 
-                        onSelectColor={setSidebarPrimaryColor} 
-                    />
-                    <ColorSelector 
-                        label="Texto Ativo da Sidebar" 
-                        currentColor={settings.sidebarPrimaryForegroundColor} 
-                        onSelectColor={setSidebarPrimaryForegroundColor} 
-                    />
+                    <ColorSelector label="Fundo" currentColor={settings.sidebarBackgroundColor} onSelectColor={setSidebarBackgroundColor} />
+                    <ColorSelector label="Texto Normal" currentColor={settings.sidebarForegroundColor} onSelectColor={setSidebarForegroundColor} />
+                    <ColorSelector label="Fundo Ativo" currentColor={settings.sidebarPrimaryColor} onSelectColor={setSidebarPrimaryColor} />
+                    <ColorSelector label="Texto Ativo" currentColor={settings.sidebarPrimaryForegroundColor} onSelectColor={setSidebarPrimaryForegroundColor} />
                 </div>
-            </div>
-
-            <Separator />
-
-            {/* LINHA 3: Logo e Mascote (Lado a Lado) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Logo do Sistema */}
-                <div className="space-y-4">
-                    <h4 className="font-medium">Logo do Sistema</h4>
-                    <ImageUpload label="Imagem da Logo" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
-                    <div className="space-y-4 pt-2">
-                        <div className="space-y-2">
-                            <Label>Largura da Logo ({settings.logoWidth}px)</Label>
-                            <Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(value) => setLogoWidth(value[0])} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Altura da Logo ({settings.logoHeight}px)</Label>
-                            <Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(value) => setLogoHeight(value[0])} />
-                        </div>
+              </div>
+              <Separator />
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Identidade Visual</h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                        <h4 className="font-medium">Logo do Sistema</h4>
+                        <ImageUpload label="Imagem da Logo" currentImageUrl={settings.logoUrl} onImageChange={setLogoUrl} />
+                        <div className="space-y-2 pt-2"><Label>Largura ({settings.logoWidth}px)</Label><Slider value={[settings.logoWidth]} max={300} min={40} step={1} onValueChange={(v) => setLogoWidth(v[0])} /></div>
+                        <div className="space-y-2"><Label>Altura ({settings.logoHeight}px)</Label><Slider value={[settings.logoHeight]} max={300} min={40} step={1} onValueChange={(v) => setLogoHeight(v[0])} /></div>
+                    </div>
+                    <div className="space-y-4">
+                        <h4 className="font-medium">Mascote do Sistema</h4>
+                        <ImageUpload label="Imagem do Mascote" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
+                        <div className="space-y-2 pt-2"><Label>Largura ({settings.mascotWidth}px)</Label><Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(v) => setMascotWidth(v[0])} /></div>
+                        <div className="space-y-2"><Label>Altura ({settings.mascotHeight}px)</Label><Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(v) => setMascotHeight(v[0])} /></div>
                     </div>
                 </div>
-                
-                {/* Mascote do Sistema */}
-                <div className="space-y-4">
-                    <h4 className="font-medium">Mascote do Sistema</h4>
-                    <ImageUpload label="Imagem do Mascote" currentImageUrl={settings.mascotUrl} onImageChange={setMascotUrl} />
-                    <div className="space-y-4 pt-2">
-                        <div className="space-y-2">
-                            <Label>Largura do Mascote ({settings.mascotWidth}px)</Label>
-                            <Slider value={[settings.mascotWidth]} max={300} min={40} step={1} onValueChange={(value) => setMascotWidth(value[0])} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Altura do Mascote ({settings.mascotHeight}px)</Label>
-                            <Slider value={[settings.mascotHeight]} max={300} min={40} step={1} onValueChange={(value) => setMascotHeight(value[0])} />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <Separator />
-
-            {/* LINHA 4: Gradientes (Horizontal) */}
-            <div className="space-y-4">
-                <h4 className="font-medium">Gradientes da Tela de Login</h4>
+              </div>
+              <Separator />
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Gradientes da Tela de Login</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <GradientSelector
-                        label="Fundo do Login"
-                        colors={settings.loginBackgroundGradient}
-                        availableColors={availableColors}
-                        onGradientChange={handleBackgroundGradientChange}
-                    />
-                    
-                    <GradientSelector
-                        label="Texto da Citação"
-                        colors={settings.quoteTextColorGradient}
-                        availableColors={availableColors}
-                        onGradientChange={handleQuoteTextGradientChange}
-                    />
-                    
-                    <GradientSelector
-                        label="Nome do Sistema"
-                        colors={settings.systemNameTextColorGradient}
-                        availableColors={availableColors}
-                        onGradientChange={handleSystemNameTextGradientChange}
-                    />
-                    
-                    <GradientSelector
-                        label="Botão de Acesso"
-                        colors={settings.loginButtonGradient}
-                        availableColors={availableColors}
-                        onGradientChange={handleLoginButtonGradientChange}
-                    />
+                    <GradientSelector label="Fundo do Login" colors={settings.loginBackgroundGradient} availableColors={availableColors} onGradientChange={setLoginBackgroundGradient} />
+                    <GradientSelector label="Texto da Citação" colors={settings.quoteTextColorGradient} availableColors={availableColors} onGradientChange={setQuoteTextColorGradient} />
+                    <GradientSelector label="Nome do Sistema" colors={settings.systemNameTextColorGradient} availableColors={availableColors} onGradientChange={setSystemNameTextColorGradient} />
+                    <GradientSelector label="Botão de Acesso" colors={settings.loginButtonGradient} availableColors={availableColors} onGradientChange={setLoginButtonGradient} />
                 </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Content Settings */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Conteúdo</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="systemName">Nome do Sistema</Label>
-                <Input
-                  id="systemName"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex: Minha Empresa ERP"
-                />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="loginSubtitle">Subtítulo da Tela de Login</Label>
-                <Input
-                  id="loginSubtitle"
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="Ex: Gestão Integrada de Processos"
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="whatsappNumber" className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" /> Número de Suporte WhatsApp (Formato: 5511999998888)
-                </Label>
-                <Input
-                  id="whatsappNumber"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="Ex: 5511999998888"
-                />
-                <p className="text-xs text-muted-foreground">Use o formato internacional sem o sinal de '+'.</p>
-              </div>
-            </div>
-            
-            <Separator className="my-6" />
+            </TabsContent>
 
-            <h3 className="text-lg font-semibold">Frase Motivacional</h3>
-            <div className="space-y-2">
-                <Label htmlFor="quoteTheme">Tema das Frases</Label>
-                <Select value={quoteTheme} onValueChange={(v) => setLocalQuoteTheme(v as QuoteThemeKey)}>
-                    <SelectTrigger id="quoteTheme" className="w-full md:w-1/2">
-                        <SelectValue placeholder="Selecione um tema" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {Object.entries(QUOTE_THEMES).map(([key, theme]) => (
-                            <SelectItem key={key} value={key}>
-                                {theme.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                <p className="text-sm text-muted-foreground">
-                    O sistema exibe uma frase diferente do tema selecionado a cada dia.
-                </p>
-            </div>
-          </div>
-
-          <div className="pt-4">
-            <Button onClick={handleSave}>Salvar Alterações</Button>
-          </div>
+            {/* Aba de Conteúdo */}
+            <TabsContent value="content" className="space-y-8">
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Textos do Sistema</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2"><Label htmlFor="systemName">Nome do Sistema</Label><Input id="systemName" value={name} onChange={(e) => setName(e.target.value)} /></div>
+                  <div className="space-y-2"><Label htmlFor="loginSubtitle">Subtítulo da Tela de Login</Label><Input id="loginSubtitle" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} /></div>
+                </div>
+              </div>
+              <Separator />
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Contato e Suporte</h3>
+                <div className="space-y-2">
+                  <Label htmlFor="whatsappNumber" className="flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Número de Suporte WhatsApp</Label>
+                  <Input id="whatsappNumber" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex: 5511999998888" />
+                  <p className="text-xs text-muted-foreground">Use o formato internacional sem o sinal de '+'.</p>
+                </div>
+              </div>
+              <Separator />
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Frase Motivacional</h3>
+                <div className="space-y-2">
+                  <Label htmlFor="quoteTheme">Tema das Frases</Label>
+                  <Select value={quoteTheme} onValueChange={(v) => setLocalQuoteTheme(v as QuoteThemeKey)}>
+                      <SelectTrigger id="quoteTheme" className="w-full md:w-1/2"><SelectValue placeholder="Selecione um tema" /></SelectTrigger>
+                      <SelectContent>
+                          {Object.entries(QUOTE_THEMES).map(([key, theme]) => (<SelectItem key={key} value={key}>{theme.name}</SelectItem>))}
+                      </SelectContent>
+                  </Select>
+                  <p className="text-sm text-muted-foreground">O sistema exibe uma frase diferente do tema selecionado a cada dia.</p>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
         </CardContent>
+        <CardFooter>
+          <Button onClick={handleSave}>Salvar Alterações</Button>
+        </CardFooter>
       </Card>
     </>
   );
