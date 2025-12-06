@@ -14,7 +14,7 @@ export default function Management() {
   const { user } = useAuth();
   const canInitiateDeletion = user?.canDeleteUsers;
   const canManageChat = user?.position === 'CEO'; 
-  const canManageUsers = user?.approvedModules.hr;
+  const canManageUsers = user?.canManageUsers;
 
   return (
     <>

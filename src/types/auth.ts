@@ -29,6 +29,7 @@ export interface User {
   canDeleteUsers?: boolean;
   canUseChat?: boolean;
   canManageModules?: boolean;
+  canManageUsers?: boolean;
 
   // Dados Pessoais (mantidos para o formulário de criação/edição)
   cpf?: string;

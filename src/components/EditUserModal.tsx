@@ -55,6 +55,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [canDeleteUsers, setCanDeleteUsers] = useState(!!user.canDeleteUsers);
   const [canUseChat, setCanUseChat] = useState(!!user.canUseChat);
   const [canManageModules, setCanManageModules] = useState(!!user.canManageModules);
+  const [canManageUsers, setCanManageUsers] = useState(!!user.canManageUsers);
   const [storeIds, setStoreIds] = useState<string[]>(user.storeIds || []);
   const [openStoreSelector, setOpenStoreSelector] = useState(false);
   
@@ -68,6 +69,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setCanDeleteUsers(!!user.canDeleteUsers);
     setCanUseChat(!!user.canUseChat);
     setCanManageModules(!!user.canManageModules);
+    setCanManageUsers(!!user.canManageUsers);
     setStoreIds(user.storeIds || []);
     // Inicializa o estado de permissões editáveis com as permissões atuais do usuário
     setEditablePermissions(user.approvedModules);
@@ -135,6 +137,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         canDeleteUsers,
         canUseChat,
         canManageModules,
+        canManageUsers,
         storeIds,
       });
 
@@ -285,6 +288,10 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               {currentUser?.position === 'CEO' && (
                 <div className="space-y-4 border-t pt-6">
                   <Label>Permissões Especiais</Label>
+                  <div className="flex items-center space-x-2 pt-2">
+                      <Switch id="can-manage-users" checked={canManageUsers} onCheckedChange={setCanManageUsers} />
+                      <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
+                  </div>
                   <div className="flex items-center space-x-2 pt-2">
                       <Switch id="can-delete" checked={canDeleteUsers} onCheckedChange={setCanDeleteUsers} />
                       <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>

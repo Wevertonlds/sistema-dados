@@ -149,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canDeleteUsers: true,
         canUseChat: true,
         canManageModules: true,
+        canManageUsers: true,
         password: '123',
       };
       usersData.push(ceoUser);
@@ -229,6 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       storeIds,
       canUseChat: true,
       canManageModules: false,
+      canManageUsers: false,
       password, // Armazena a senha
     };
 
@@ -236,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       newUser.needsApproval = false;
       newUser.canDeleteUsers = true;
       newUser.canManageModules = true;
+      newUser.canManageUsers = true;
       // CEO gets all default permissions immediately
       newUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
         acc[key as ModuleKey] = ['FULL'];
@@ -273,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hierarchyLevel: hierarchy.level,
       canUseChat: true,
       canManageModules: false,
+      canManageUsers: false,
       position: data.position as Position,
       password: data.password, // Armazena a senha
       
