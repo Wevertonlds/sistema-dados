@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { getLogs } from "@/lib/logger";
+import { getLogs, LogEntry } from "@/lib/logger"; // Importando LogEntry
 import { Store } from "@/lib/stores";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -25,11 +25,30 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+// Mapeamento de ações para rótulos amigáveis
+const ACTION_LABELS: Record<string, string> = {
+    LOGIN: "Login no Sistema",
+    LOGOUT: "Logout do Sistema",
+    SEND_CHAT_MESSAGE: "Enviou Mensagem no Chat",
+    UPLOAD_FILE: "Carregou Arquivo",
+    CREATE_FOLDER: "Criou Pasta",
+    RENAME_ITEM: "Renomeou Item",
+    MOVE_TO_TRASH: "Moveu para Lixeira",
+    DELETE_PERMANENTLY: "Excluiu Permanentemente",
+    RESTORE_ITEM: "Restaurou Item",
+    ACCESS_REQUEST: "Solicitou Acesso a Módulo",
+    UPDATE_PROFILE: "Atualizou Perfil",
+    UPDATE_USER: "Editou Usuário",
+    // Adicione mais ações conforme necessário
+};
+
 // This component will be the content of the "Visão Geral" tab
 function StoreOverview() {
   const [selectedStoreId, setSelectedStoreId] = useState<string | undefined>(undefined);
   const { allUsers, stores } = useAuth();
-  const allLogs = getLogs();
+  
+  // Carrega todos os logs
+  const allLogs = useMemo(() => getLogs(), []);
 
   const usersInStore = useMemo(() => {
     if (!selectedStoreId) return [];
@@ -39,8 +58,28 @@ function StoreOverview() {
   const logsForStore = useMemo(() => {
     if (!selectedStoreId) return [];
     const userIdsInStore = new Set(usersInStore.map(u => u.id));
-    return allLogs.filter(log => userIdsInStore.has(log.actorId)).slice(0, 50);
+    
+    // Filtra logs onde o ator pertence à loja selecionada
+    return allLogs
+        .filter(log => userIdsInStore.has(log.actorId))
+        .slice(0, 50); // Limita aos 50 mais recentes
   }, [selectedStoreId, usersInStore, allLogs]);
+  
+  const getActionLabel = (action: string, details: LogEntry['details']) => {
+      let label = ACTION_LABELS[action] || action;
+      
+      if (action === 'UPLOAD_FILE' && details.fileName) {
+          label += `: ${details.fileName}`;
+      } else if (action === 'CREATE_FOLDER' && details.folderName) {
+          label += `: ${details.folderName}`;
+      } else if (action === 'SEND_CHAT_MESSAGE' && details.recipient) {
+          label += ` para ${details.recipient}`;
+      } else if (action === 'RENAME_ITEM' && details.oldName && details.newName) {
+          label += `: ${details.oldName} -> ${details.newName}`;
+      }
+      
+      return label;
+  };
 
   return (
     <Card>
@@ -153,12 +192,14 @@ function StoreOverview() {
                       {logsForStore.length > 0 ? (
                         logsForStore.map(log => (
                           <TableRow key={log.id}>
-                            <TableCell>
+                            <TableCell className="whitespace-nowrap">
                               {format(new Date(log.timestamp), "dd/MM/yyyy HH:mm")}
                             </TableCell>
-                            <TableCell>{log.actorName}</TableCell>
+                            <TableCell className="whitespace-nowrap">{log.actorName}</TableCell>
                             <TableCell>
-                              <Badge variant="default">{log.action}</Badge>
+                              <Badge variant="secondary" className="whitespace-normal h-auto py-1">
+                                {getActionLabel(log.action, log.details)}
+                              </Badge>
                             </TableCell>
                           </TableRow>
                         ))
@@ -178,7 +219,9 @@ function StoreOverview() {
                       <div key={log.id} className="p-2 border-b text-sm">
                         <div className="flex justify-between items-center">
                           <span className="font-medium">{log.actorName}</span>
-                          <Badge variant="default">{log.action}</Badge>
+                          <Badge variant="secondary" className="whitespace-normal h-auto py-1 max-w-[60%] text-right">
+                            {getActionLabel(log.action, log.details)}
+                          </Badge>
                         </div>
                         <p className="text-muted-foreground text-xs mt-1">{format(new Date(log.timestamp), "dd/MM/yyyy HH:mm")}</p>
                       </div>

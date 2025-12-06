@@ -2,6 +2,7 @@ import { createContext, useContext, useState, ReactNode, useCallback, useEffect,
 import { useAuth } from "./AuthContext";
 import { ChatSession, ChatMessage, PresenceStatus } from "@/types/chat";
 import { toast as sonnerToast } from "sonner";
+import { logAction } from "@/lib/logger"; // Importando o logger
 
 interface ChatContextType {
   isChatOpen: boolean;
@@ -137,8 +138,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       saveChatSessionsToStorage(sessions);
       setActiveChatSession(updatedSession);
       setRefreshKey(prev => prev + 1); // Trigger global refresh
+      
+      // LOG DA AÇÃO DE CHAT
+      const targetUserId = activeChatSession.userId1 === user.id ? activeChatSession.userId2 : activeChatSession.userId1;
+      const targetUser = allUsers.find(u => u.id === targetUserId);
+      logAction(user, "SEND_CHAT_MESSAGE", { recipient: targetUser?.fullName, messagePreview: text.substring(0, 50) });
     }
-  }, [user, activeChatSession]);
+  }, [user, activeChatSession, allUsers]);
 
   // Calculate total unread messages for the current user
   const unreadCount = useMemo(() => {

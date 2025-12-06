@@ -5,6 +5,7 @@ import { toast as sonnerToast } from "sonner";
 import { User } from "@/types/auth";
 import { PermissionLevel } from "@/types/auth";
 import { differenceInDays } from "date-fns";
+import { logAction } from "@/lib/logger"; // Importando o logger
 
 interface DocumentationContextType {
   items: DocItem[];
@@ -227,6 +228,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       accessControlList: undefined,
     };
     saveItems([...items, newFolder]);
+    logAction(user, "CREATE_FOLDER", { folderName: name, parentId });
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
   };
   
@@ -248,11 +250,15 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     };
     
     saveItems([...items, newFile]);
+    logAction(user, "UPLOAD_FILE", { fileName: file.name, parentId, size: file.size });
     sonnerToast.success(`Arquivo "${file.name}" carregado com sucesso.`);
   };
 
   const renameItem = (itemId: string, newName: string) => {
     if (!user) return;
+    const itemToRename = items.find(item => item.id === itemId);
+    if (!itemToRename) return;
+    
     const updatedItems = items.map(item =>
       item.id === itemId ? { 
           ...item, 
@@ -262,6 +268,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       } : item
     );
     saveItems(updatedItems);
+    logAction(user, "RENAME_ITEM", { itemId, oldName: itemToRename.name, newName });
     sonnerToast.success("Item renomeado com sucesso.");
   };
 
@@ -286,6 +293,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
             // Exclusão definitiva (Hard Delete)
             updatedItems = deleteItemPermanently(idsToDelete, updatedItems);
             saveItems(updatedItems);
+            logAction(user, "DELETE_PERMANENTLY", { itemIds: idsToDelete });
             sonnerToast.warning(`${idsToDelete.length} item(s) excluído(s) permanentemente.`);
         } else {
             // Soft Delete (Mover para Lixeira)
@@ -305,6 +313,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
                 return item;
             });
             saveItems(updatedItems);
+            logAction(user, "MOVE_TO_TRASH", { itemIds: idsToDelete });
             sonnerToast.info(`${idsToDelete.length} item(s) movido(s) para a Lixeira.`);
         }
         resolve();
@@ -348,6 +357,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       saveItems(updatedItems);
       
       if (restoredCount > 0) {
+          logAction(user, "RESTORE_ITEM", { itemIds: idsToRestore });
           sonnerToast.success(`${restoredCount} item(s) restaurado(s) com sucesso.`);
       }
   };
@@ -365,6 +375,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       } : item
     );
     saveItems(updatedItems);
+    logAction(user, "UPDATE_ACCESS", { itemId, aclCount: aclToSave.length });
 
     for (const entry of newAcl) {
       const targetUser = allUsers.find(u => u.id === entry.userId);
@@ -429,6 +440,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     });
 
     saveItems(updatedItems);
+    logAction(user, "MOVE_ITEM", { itemId, oldParentId: itemToMove.parentId, newParentId });
     return { ...itemToMove, parentId: newParentId };
   }, [items, saveItems, user]);
 
