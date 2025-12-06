@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { getDailyQuote, Quote, QuoteThemeKey, QUOTE_THEMES } from "@/lib/quotes";
+import { GradientType } from "@/components/GradientSelector"; // Importando o novo tipo
 
 export type PrimaryColor = {
   name: string;
@@ -8,7 +9,7 @@ export type PrimaryColor = {
 };
 
 // Função auxiliar para gerar a string CSS do gradiente com paradas uniformes
-const generateCssGradient = (colors: PrimaryColor[]): string => {
+const generateCssGradient = (colors: PrimaryColor[], type: GradientType): string => {
     if (colors.length === 0) return 'none';
     if (colors.length === 1) return `hsl(${colors[0].hsl})`;
 
@@ -17,6 +18,9 @@ const generateCssGradient = (colors: PrimaryColor[]): string => {
         `hsl(${color.hsl}) ${Math.round(index * step)}%`
     ).join(', ');
 
+    if (type === 'radial') {
+        return `radial-gradient(circle, ${colorStops})`;
+    }
     return `linear-gradient(to right, ${colorStops})`;
 };
 
@@ -39,7 +43,13 @@ interface Settings {
   loginBackgroundGradient: PrimaryColor[];
   quoteTextColorGradient: PrimaryColor[];
   systemNameTextColorGradient: PrimaryColor[];
-  loginButtonGradient: PrimaryColor[]; // NOVO: Gradiente do botão de login
+  loginButtonGradient: PrimaryColor[]; 
+  
+  // Tipos de Gradiente
+  loginBackgroundGradientType: GradientType;
+  quoteTextColorGradientType: GradientType;
+  systemNameTextColorGradientType: GradientType;
+  loginButtonGradientType: GradientType;
   
   logoUrl: string | null;
   mascotUrl: string | null;
@@ -72,7 +82,13 @@ interface SettingsContextType {
   setLoginBackgroundGradient: (colors: PrimaryColor[]) => void;
   setQuoteTextColorGradient: (colors: PrimaryColor[]) => void;
   setSystemNameTextColorGradient: (colors: PrimaryColor[]) => void;
-  setLoginButtonGradient: (colors: PrimaryColor[]) => void; // NOVO
+  setLoginButtonGradient: (colors: PrimaryColor[]) => void; 
+  
+  // Funções de Tipo de Gradiente
+  setLoginBackgroundGradientType: (type: GradientType) => void;
+  setQuoteTextColorGradientType: (type: GradientType) => void;
+  setSystemNameTextColorGradientType: (type: GradientType) => void;
+  setLoginButtonGradientType: (type: GradientType) => void;
   
   setLogoUrl: (url: string | null) => void;
   setMascotUrl: (url: string | null) => void;
@@ -93,7 +109,7 @@ const availableColors: PrimaryColor[] = [
   { name: "Laranja", hsl: "25 95% 53%" },
   { name: "Rosa", hsl: "330 84% 54%" },
   { name: "Roxo", hsl: "262 84% 54%" },
-  { name: "Vermelho", hsl: "0 84% 60%" }, // Adicionado Vermelho
+  { name: "Vermelho", hsl: "0 84% 60%" }, 
   { name: "Cinza Claro", hsl: "210 40% 92%" },
   { name: "Cinza Escuro", hsl: "215 25% 15%" },
   { name: "Branco", hsl: "0 0% 100%" }, 
@@ -128,10 +144,16 @@ const defaultSettings: Settings = {
     availableColors[0],
     availableColors[4],
   ],
-  loginButtonGradient: [ // NOVO PADRÃO
+  loginButtonGradient: [ 
     availableColors[0], // Azul
     availableColors[4], // Roxo
   ],
+  
+  // Tipos de Gradiente Padrão
+  loginBackgroundGradientType: 'linear',
+  quoteTextColorGradientType: 'linear',
+  systemNameTextColorGradientType: 'linear',
+  loginButtonGradientType: 'linear',
   
   logoUrl: "/logo.png",
   mascotUrl: null,
@@ -169,7 +191,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const finalLoginBackgroundGradient = migrateGradient(loginBackgroundGradient, defaultSettings.loginBackgroundGradient);
       const finalQuoteTextColorGradient = migrateGradient(quoteTextColorGradient, defaultSettings.quoteTextColorGradient);
       const finalSystemNameTextColorGradient = migrateGradient(systemNameTextColorGradient, defaultSettings.systemNameTextColorGradient);
-      const finalLoginButtonGradient = migrateGradient(loginButtonGradient, defaultSettings.loginButtonGradient); // NOVO
+      const finalLoginButtonGradient = migrateGradient(loginButtonGradient, defaultSettings.loginButtonGradient); 
 
       return { 
         ...defaultSettings, 
@@ -184,7 +206,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         loginBackgroundGradient: finalLoginBackgroundGradient,
         quoteTextColorGradient: finalQuoteTextColorGradient,
         systemNameTextColorGradient: finalSystemNameTextColorGradient,
-        loginButtonGradient: finalLoginButtonGradient, // NOVO
+        loginButtonGradient: finalLoginButtonGradient, 
+        
+        // Novos campos de tipo de gradiente
+        loginBackgroundGradientType: restSettings.loginBackgroundGradientType || defaultSettings.loginBackgroundGradientType,
+        quoteTextColorGradientType: restSettings.quoteTextColorGradientType || defaultSettings.quoteTextColorGradientType,
+        systemNameTextColorGradientType: restSettings.systemNameTextColorGradientType || defaultSettings.systemNameTextColorGradientType,
+        loginButtonGradientType: restSettings.loginButtonGradientType || defaultSettings.loginButtonGradientType,
+        
         whatsappNumber: restSettings.whatsappNumber || defaultSettings.whatsappNumber,
         quoteTheme: restSettings.quoteTheme || defaultSettings.quoteTheme,
       };
@@ -215,11 +244,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   // Memoiza as strings CSS dos gradientes
   const cssGradients = useMemo(() => ({
-    login: generateCssGradient(settings.loginBackgroundGradient),
-    quote: generateCssGradient(settings.quoteTextColorGradient),
-    systemName: generateCssGradient(settings.systemNameTextColorGradient),
-    loginButton: generateCssGradient(settings.loginButtonGradient), // NOVO
-  }), [settings.loginBackgroundGradient, settings.quoteTextColorGradient, settings.systemNameTextColorGradient, settings.loginButtonGradient]);
+    login: generateCssGradient(settings.loginBackgroundGradient, settings.loginBackgroundGradientType),
+    quote: generateCssGradient(settings.quoteTextColorGradient, settings.quoteTextColorGradientType),
+    systemName: generateCssGradient(settings.systemNameTextColorGradient, settings.systemNameTextColorGradientType),
+    loginButton: generateCssGradient(settings.loginButtonGradient, settings.loginButtonGradientType), 
+  }), [
+    settings.loginBackgroundGradient, settings.loginBackgroundGradientType,
+    settings.quoteTextColorGradient, settings.quoteTextColorGradientType,
+    settings.systemNameTextColorGradient, settings.systemNameTextColorGradientType,
+    settings.loginButtonGradient, settings.loginButtonGradientType,
+  ]);
 
   useEffect(() => {
     // Aplica as cores dinamicamente
@@ -238,7 +272,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty("--login-gradient-css", cssGradients.login);
     document.documentElement.style.setProperty("--quote-gradient-css", cssGradients.quote);
     document.documentElement.style.setProperty("--system-name-gradient-css", cssGradients.systemName);
-    document.documentElement.style.setProperty("--login-button-gradient-css", cssGradients.loginButton); // NOVO
+    document.documentElement.style.setProperty("--login-button-gradient-css", cssGradients.loginButton); 
     
   }, [
     settings.primaryColor, 
@@ -251,7 +285,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     cssGradients.login, 
     cssGradients.quote, 
     cssGradients.systemName,
-    cssGradients.loginButton, // NOVO
+    cssGradients.loginButton, 
   ]);
 
   const setSystemName = (name: string) => {
@@ -302,8 +336,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, systemNameTextColorGradient: colors }));
   };
   
-  const setLoginButtonGradient = (colors: PrimaryColor[]) => { // NOVO
+  const setLoginButtonGradient = (colors: PrimaryColor[]) => { 
     setSettings(s => ({ ...s, loginButtonGradient: colors }));
+  };
+  
+  const setLoginBackgroundGradientType = (type: GradientType) => {
+    setSettings(s => ({ ...s, loginBackgroundGradientType: type }));
+  };
+  
+  const setQuoteTextColorGradientType = (type: GradientType) => {
+    setSettings(s => ({ ...s, quoteTextColorGradientType: type }));
+  };
+  
+  const setSystemNameTextColorGradientType = (type: GradientType) => {
+    setSettings(s => ({ ...s, systemNameTextColorGradientType: type }));
+  };
+  
+  const setLoginButtonGradientType = (type: GradientType) => {
+    setSettings(s => ({ ...s, loginButtonGradientType: type }));
   };
 
   const setLogoUrl = (url: string | null) => {
@@ -355,7 +405,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLoginBackgroundGradient,
         setQuoteTextColorGradient,
         setSystemNameTextColorGradient,
-        setLoginButtonGradient, // NOVO
+        setLoginButtonGradient, 
+        setLoginBackgroundGradientType,
+        setQuoteTextColorGradientType,
+        setSystemNameTextColorGradientType,
+        setLoginButtonGradientType,
         setLogoUrl,
         setMascotUrl,
         setLogoWidth,

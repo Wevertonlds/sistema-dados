@@ -1,25 +1,30 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Palette, Check, Plus, Trash2, SlidersHorizontal } from "lucide-react";
+import { Palette, Check, Plus, Trash2, SlidersHorizontal, RotateCw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PrimaryColor } from "@/contexts/SettingsContext";
 import { cn } from "@/lib/utils";
-import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "./ui/scroll-area";
 import { toast as sonnerToast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { HslColorPicker } from "./HslColorPicker";
+import { ColorPicker } from "./ColorPicker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export type GradientType = 'linear' | 'radial';
 
 interface GradientSelectorProps {
   label: string;
   colors: PrimaryColor[];
   availableColors: PrimaryColor[];
   onGradientChange: (colors: PrimaryColor[]) => void;
+  gradientType: GradientType;
+  onGradientTypeChange: (type: GradientType) => void;
+  cssVariable: string; // Variável CSS para pré-visualização
 }
 
 // Função auxiliar para gerar a string CSS do gradiente com paradas uniformes
-const generateCssGradient = (colors: PrimaryColor[]): string => {
+const generateCssGradient = (colors: PrimaryColor[], type: GradientType): string => {
     if (colors.length === 0) return 'none';
     if (colors.length === 1) return `hsl(${colors[0].hsl})`;
 
@@ -28,6 +33,9 @@ const generateCssGradient = (colors: PrimaryColor[]): string => {
         `hsl(${color.hsl}) ${Math.round(index * step)}%`
     ).join(', ');
 
+    if (type === 'radial') {
+        return `radial-gradient(circle, ${colorStops})`;
+    }
     return `linear-gradient(to right, ${colorStops})`;
 };
 
@@ -36,17 +44,24 @@ export function GradientSelector({
   colors,
   availableColors,
   onGradientChange,
+  gradientType,
+  onGradientTypeChange,
+  cssVariable,
 }: GradientSelectorProps) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [activeColorIndex, setActiveColorIndex] = useState(0); 
-  const [activeTab, setActiveTab] = useState("palette"); // 'palette' ou 'custom'
+  const [activeTab, setActiveTab] = useState("palette");
+  const maxColors = 4;
 
   const currentGradientStyle = useMemo(() => ({
-    backgroundImage: generateCssGradient(colors),
+    backgroundImage: generateCssGradient(colors, 'linear'), // Sempre linear para a barra de visualização
   }), [colors]);
+  
+  const previewGradientStyle = useMemo(() => ({
+    backgroundImage: generateCssGradient(colors, gradientType),
+  }), [colors, gradientType]);
 
   const activeColor = colors[activeColorIndex];
-  const maxColors = 5;
 
   const handleColorChange = (newColor: PrimaryColor) => {
     const newColors = [...colors];
@@ -81,66 +96,107 @@ export function GradientSelector({
 
   const handleStopClick = (index: number) => {
     setActiveColorIndex(index);
-    setActiveTab("palette"); // Volta para a paleta ao abrir
+    setActiveTab("palette");
     setIsPopoverOpen(true);
+  };
+  
+  const handleReset = () => {
+      // Simplesmente reseta para o padrão de 2 cores (Azul e Roxo)
+      const defaultColors = [
+        availableColors.find(c => c.name === "Azul (Padrão)") || availableColors[0],
+        availableColors.find(c => c.name === "Roxo") || availableColors[4],
+      ];
+      onGradientChange(defaultColors);
+      onGradientTypeChange('linear');
+      sonnerToast.info("Gradiente resetado para o padrão.");
   };
 
   return (
-    <div className="space-y-2">
-      <Label className="flex items-center gap-2"><Palette className="w-4 h-4" /> {label}</Label>
-      
-      {/* Visualização do Gradiente (Barra Interativa) */}
-      <div 
-        className="h-10 w-full rounded-md border overflow-hidden relative cursor-pointer transition-shadow hover:shadow-md" 
-        style={currentGradientStyle}
-      >
-        {/* Indicadores de Parada de Cor */}
-        {colors.map((color, index) => {
-            const position = (index / (colors.length - 1)) * 100;
-            
-            return (
-                <div 
-                    key={index}
-                    className={cn(
-                        "absolute top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 transition-all duration-150",
-                        activeColorIndex === index ? "z-20 ring-2 ring-offset-2 ring-primary scale-110" : "z-10 hover:scale-110",
-                        "cursor-pointer"
-                    )}
-                    style={{ 
-                        left: `calc(${position}% - 8px)`, // 8px é metade da largura do círculo
-                        borderColor: `hsl(${color.hsl})`,
-                        backgroundColor: `hsl(${color.hsl})`,
-                        boxShadow: '0 0 0 2px rgba(255, 255, 255, 0.8)'
-                    }}
-                    onClick={() => handleStopClick(index)}
-                />
-            );
-        })}
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <Label className="flex items-center gap-2"><Palette className="w-4 h-4" /> {label}</Label>
+        <Button variant="ghost" size="sm" onClick={handleReset} className="text-xs text-muted-foreground gap-1">
+            <RotateCw className="w-3 h-3" /> Resetar
+        </Button>
       </div>
       
-      {/* Exibição das cores selecionadas e botões de controle */}
+      {/* Pré-visualização do Gradiente Aplicado */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium">Pré-visualização ({gradientType === 'linear' ? 'Linear' : 'Radial'})</Label>
+        <div 
+            className="h-16 w-full rounded-md border shadow-inner" 
+            style={previewGradientStyle}
+        />
+      </div>
+      
+      {/* Configuração do Tipo de Gradiente */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium">Tipo de Gradiente</Label>
+        <Select value={gradientType} onValueChange={(v) => onGradientTypeChange(v as GradientType)}>
+            <SelectTrigger className="w-full">
+                <SelectValue placeholder="Selecione o tipo" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="linear">Linear</SelectItem>
+                <SelectItem value="radial">Radial</SelectItem>
+            </SelectContent>
+        </Select>
+      </div>
+
+      {/* Visualização do Gradiente (Barra Interativa) */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium">Paradas de Cor ({colors.length}/{maxColors})</Label>
+        <div 
+          className="h-10 w-full rounded-md border overflow-hidden relative cursor-pointer transition-shadow hover:shadow-md" 
+          style={currentGradientStyle}
+        >
+          {/* Indicadores de Parada de Cor */}
+          {colors.map((color, index) => {
+              const position = (index / (colors.length - 1)) * 100;
+              
+              return (
+                  <div 
+                      key={index}
+                      className={cn(
+                          "absolute top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 transition-all duration-150",
+                          activeColorIndex === index ? "z-20 ring-2 ring-offset-2 ring-primary scale-110" : "z-10 hover:scale-110",
+                          "cursor-pointer"
+                      )}
+                      style={{ 
+                          left: `calc(${position}% - 8px)`, // 8px é metade da largura do círculo
+                          borderColor: `hsl(${color.hsl})`,
+                          backgroundColor: `hsl(${color.hsl})`,
+                          boxShadow: '0 0 0 2px var(--background)' // Usa a cor de fundo do sistema
+                      }}
+                      onClick={() => handleStopClick(index)}
+                  />
+              );
+          })}
+        </div>
+      </div>
+      
+      {/* Botões de Controle */}
       <div className="flex justify-between items-center text-xs text-muted-foreground pt-1">
         <div className="flex items-center gap-2">
             <Button 
                 variant="outline" 
-                size="icon" 
-                className="h-7 w-7 text-success"
+                size="sm" 
+                className="gap-2 text-success"
                 onClick={handleAddColor}
                 disabled={colors.length >= maxColors}
             >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" /> Adicionar Cor
             </Button>
             <Button 
                 variant="outline" 
-                size="icon" 
-                className="h-7 w-7 text-destructive"
+                size="sm" 
+                className="gap-2 text-destructive"
                 onClick={handleRemoveColor}
-                disabled={colors.length <= 2}
+                disabled={colors.length <= 2 || colors.length === 0}
             >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" /> Remover Cor
             </Button>
         </div>
-        <span>{colors.length} cores ativas (Máx: {maxColors})</span>
       </div>
 
       {/* Popover de Edição de Cor */}
@@ -152,8 +208,8 @@ export function GradientSelector({
         
         <PopoverContent className="w-[300px] p-4">
           <h4 className="font-medium mb-3 flex items-center justify-between">
-            Editar Parada de Cor #{activeColorIndex + 1}
-            <span className="ml-2 h-4 w-4 inline-block rounded-full border" style={{ backgroundColor: `hsl(${activeColor.hsl})` }} />
+            Editar Cor #{activeColorIndex + 1}
+            <span className="ml-2 h-4 w-4 inline-block rounded-full border" style={{ backgroundColor: `hsl(${activeColor?.hsl})` }} />
           </h4>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -172,13 +228,13 @@ export function GradientSelector({
                         variant="outline"
                         className={cn(
                             "h-10 w-10 p-0 border-2",
-                            activeColor.name === color.name && "ring-2 ring-offset-2 ring-primary"
+                            activeColor?.name === color.name && "ring-2 ring-offset-2 ring-primary"
                         )}
                         style={{ backgroundColor: `hsl(${color.hsl})` }}
                         onClick={() => handleColorChange(color)}
                         title={color.name}
                         >
-                        {activeColor.name === color.name && <Check className="h-5 w-5 text-primary-foreground" />}
+                        {activeColor?.name === color.name && <Check className="h-5 w-5 text-primary-foreground" />}
                         </Button>
                     ))}
                     </div>
@@ -186,20 +242,17 @@ export function GradientSelector({
             </TabsContent>
             
             <TabsContent value="custom" className="mt-4">
-                <HslColorPicker 
-                    currentColor={activeColor} 
-                    onColorChange={handleColorChange} 
-                />
+                {activeColor && (
+                    <ColorPicker 
+                        currentColor={activeColor} 
+                        onColorChange={handleColorChange} 
+                    />
+                )}
             </TabsContent>
           </Tabs>
           
           <div className="mt-4 text-xs text-muted-foreground border-t pt-3">
-            <p>Cor atual: {activeColor.name}</p>
-            <p className="mt-1">
-                {activeColorIndex === 0 && "Esta é a cor de Início."}
-                {activeColorIndex === colors.length - 1 && "Esta é a cor de Fim."}
-                {activeColorIndex > 0 && activeColorIndex < colors.length - 1 && "Esta é uma parada intermediária."}
-            </p>
+            <p>Cor atual: {activeColor?.name}</p>
           </div>
         </PopoverContent>
       </Popover>

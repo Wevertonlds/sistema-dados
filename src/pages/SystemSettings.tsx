@@ -7,14 +7,77 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Palette, Check, Sun, Moon, MessageSquare, FileText, Image, Layout } from "lucide-react";
+import { Palette, Check, Sun, Moon, MessageSquare, FileText, Image, Layout, RotateCw, Shield, Zap } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Slider } from "@/components/ui/slider";
-import { GradientSelector } from "@/components/GradientSelector";
+import { GradientSelector, GradientType } from "@/components/GradientSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QUOTE_THEMES, QuoteThemeKey } from "@/lib/quotes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ColorPicker } from "@/components/ColorPicker";
+import { cn } from "@/lib/utils";
+
+// Componente auxiliar para seleção de cor única com pré-visualização e picker
+const SingleColorConfig = ({ 
+    label, 
+    description, 
+    currentColor, 
+    onSelectColor, 
+    cssVariable,
+    resetColor 
+}: { 
+    label: string, 
+    description: string, 
+    currentColor: PrimaryColor, 
+    onSelectColor: (color: PrimaryColor) => void,
+    cssVariable: string,
+    resetColor: PrimaryColor,
+}) => {
+    
+    const handleReset = () => {
+        onSelectColor(resetColor);
+        sonnerToast.info(`Cor ${label} resetada para o padrão.`);
+    };
+    
+    return (
+        <Card className="p-4 space-y-4">
+            <div className="flex items-center justify-between">
+                <Label className="text-base font-semibold">{label}</Label>
+                <Button variant="ghost" size="sm" onClick={handleReset} className="text-xs text-muted-foreground gap-1">
+                    <RotateCw className="w-3 h-3" /> Resetar
+                </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">{description}</p>
+            
+            <div className="flex items-center gap-4">
+                <div 
+                    className="w-12 h-12 rounded-full border-2 shrink-0" 
+                    style={{ backgroundColor: `hsl(${currentColor.hsl})` }}
+                />
+                <div className="flex-1">
+                    <p className="text-sm font-medium">HSL: {currentColor.hsl}</p>
+                    <p className="text-xs text-muted-foreground">Nome: {currentColor.name}</p>
+                </div>
+            </div>
+            
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-full gap-2">
+                        <Palette className="w-4 h-4" />
+                        Abrir Seletor de Cores
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-4">
+                    <ColorPicker 
+                        currentColor={currentColor} 
+                        onColorChange={onSelectColor} 
+                    />
+                </PopoverContent>
+            </Popover>
+        </Card>
+    );
+};
 
 export default function SystemSettings() {
   const { user } = useAuth();
@@ -33,6 +96,10 @@ export default function SystemSettings() {
     setQuoteTextColorGradient,
     setSystemNameTextColorGradient,
     setLoginButtonGradient,
+    setLoginBackgroundGradientType,
+    setQuoteTextColorGradientType,
+    setSystemNameTextColorGradientType,
+    setLoginButtonGradientType,
     setWhatsappNumber,
     setQuoteTheme,
     theme, 
@@ -74,26 +141,16 @@ export default function SystemSettings() {
     setQuoteTheme(quoteTheme);
     sonnerToast.success("Configurações salvas com sucesso!");
   };
+  
+  // Cores padrão para reset
+  const defaultPrimary = availableColors.find(c => c.name === "Azul (Padrão)") || availableColors[0];
+  const defaultSecondary = availableColors.find(c => c.name === "Cinza Claro") || availableColors[6];
+  const defaultAccent = availableColors.find(c => c.name === "Azul (Padrão)") || availableColors[0];
+  const defaultSidebarBg = availableColors.find(c => c.name === "Cinza Escuro") || { name: "Cinza Escuro", hsl: "215 30% 20%" };
+  const defaultSidebarFg = availableColors.find(c => c.name === "Branco") || { name: "Branco", hsl: "210 40% 98%" };
+  const defaultSidebarPrimary = availableColors.find(c => c.name === "Azul (Padrão)") || availableColors[0];
+  const defaultSidebarPrimaryFg = availableColors.find(c => c.name === "Branco") || { name: "Branco", hsl: "0 0% 100%" };
 
-  const ColorSelector = ({ label, currentColor, onSelectColor }: { label: string, currentColor: PrimaryColor, onSelectColor: (color: PrimaryColor) => void }) => (
-    <div className="space-y-2">
-        <Label className="flex items-center gap-2"><Palette className="w-4 h-4" /> {label}</Label>
-        <div className="flex flex-wrap gap-2">
-        {availableColors.map(color => (
-            <Button
-            key={color.name}
-            variant="outline"
-            className="h-10 w-10 p-0"
-            style={{ backgroundColor: `hsl(${color.hsl})` }}
-            onClick={() => onSelectColor(color)}
-            title={color.name}
-            >
-            {currentColor.name === color.name && <Check className="h-5 w-5 text-primary-foreground" />}
-            </Button>
-        ))}
-        </div>
-    </div>
-  );
 
   return (
     <>
@@ -107,7 +164,7 @@ export default function SystemSettings() {
         <CardHeader>
           <CardTitle>Configurações Gerais</CardTitle>
           <CardDescription>
-            Ajuste a identidade visual e os textos principais do sistema.
+            Ajuste a identidade visual, cores e textos principais do sistema.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -125,9 +182,11 @@ export default function SystemSettings() {
             </TabsList>
             
             {/* Aba de Aparência */}
-            <TabsContent value="appearance" className="space-y-8">
+            <TabsContent value="appearance" className="space-y-10">
+              
+              {/* --- GRUPO 1: IDENTIDADE VISUAL --- */}
               <div className="space-y-6">
-                <h3 className="text-lg font-semibold">Tema e Cores Globais</h3>
+                <h3 className="text-xl font-bold flex items-center gap-2"><Palette className="w-5 h-5 text-primary" /> Cores e Gradientes Principais</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="space-y-2">
                         <Label>Tema</Label>
@@ -140,34 +199,123 @@ export default function SystemSettings() {
                         </Button>
                         </div>
                     </div>
-                    <ColorSelector label="Cor Primária" currentColor={settings.primaryColor} onSelectColor={setPrimaryColor} />
-                    <ColorSelector label="Cor Secundária" currentColor={settings.secondaryColor} onSelectColor={setSecondaryColor} />
-                    <ColorSelector label="Cor de Destaque" currentColor={settings.accentColor} onSelectColor={setAccentColor} />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <SingleColorConfig 
+                        label="Cor Primária" 
+                        description="Usada para botões principais, links ativos e foco. Define a identidade visual."
+                        currentColor={settings.primaryColor} 
+                        onSelectColor={setPrimaryColor} 
+                        cssVariable="--primary"
+                        resetColor={defaultPrimary}
+                    />
+                    <SingleColorConfig 
+                        label="Cor Secundária" 
+                        description="Usada para fundos de elementos secundários, badges e estados de 'muted'."
+                        currentColor={settings.secondaryColor} 
+                        onSelectColor={setSecondaryColor} 
+                        cssVariable="--secondary"
+                        resetColor={defaultSecondary}
+                    />
+                    <SingleColorConfig 
+                        label="Cor de Destaque (Accent)" 
+                        description="Usada para elementos de destaque, como fundos de popovers ou alertas."
+                        currentColor={settings.accentColor} 
+                        onSelectColor={setAccentColor} 
+                        cssVariable="--accent"
+                        resetColor={defaultAccent}
+                    />
                 </div>
               </div>
+              
               <Separator />
+              
+              {/* --- GRUPO 2: BARRA LATERAL --- */}
               <div className="space-y-6">
-                <h3 className="text-lg font-semibold">Cores da Barra Lateral</h3>
+                <h3 className="text-xl font-bold flex items-center gap-2"><Layout className="w-5 h-5 text-primary" /> Cores da Barra Lateral (Sidebar)</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <ColorSelector label="Fundo" currentColor={settings.sidebarBackgroundColor} onSelectColor={setSidebarBackgroundColor} />
-                    <ColorSelector label="Texto Normal" currentColor={settings.sidebarForegroundColor} onSelectColor={setSidebarForegroundColor} />
-                    <ColorSelector label="Fundo Ativo" currentColor={settings.sidebarPrimaryColor} onSelectColor={setSidebarPrimaryColor} />
-                    <ColorSelector label="Texto Ativo" currentColor={settings.sidebarPrimaryForegroundColor} onSelectColor={setSidebarPrimaryForegroundColor} />
+                    <SingleColorConfig 
+                        label="Fundo da Sidebar" 
+                        description="Cor de fundo principal da barra de navegação lateral."
+                        currentColor={settings.sidebarBackgroundColor} 
+                        onSelectColor={setSidebarBackgroundColor} 
+                        cssVariable="--sidebar-background"
+                        resetColor={defaultSidebarBg}
+                    />
+                    <SingleColorConfig 
+                        label="Texto Normal" 
+                        description="Cor do texto e ícones dos links inativos na barra lateral."
+                        currentColor={settings.sidebarForegroundColor} 
+                        onSelectColor={setSidebarForegroundColor} 
+                        cssVariable="--sidebar-foreground"
+                        resetColor={defaultSidebarFg}
+                    />
+                    <SingleColorConfig 
+                        label="Fundo Ativo" 
+                        description="Cor de fundo do link atualmente selecionado na barra lateral."
+                        currentColor={settings.sidebarPrimaryColor} 
+                        onSelectColor={setSidebarPrimaryColor} 
+                        cssVariable="--sidebar-primary"
+                        resetColor={defaultSidebarPrimary}
+                    />
+                    <SingleColorConfig 
+                        label="Texto Ativo" 
+                        description="Cor do texto e ícones do link atualmente selecionado."
+                        currentColor={settings.sidebarPrimaryForegroundColor} 
+                        onSelectColor={setSidebarPrimaryForegroundColor} 
+                        cssVariable="--sidebar-primary-foreground"
+                        resetColor={defaultSidebarPrimaryFg}
+                    />
                 </div>
               </div>
+              
               <Separator />
+              
+              {/* --- GRUPO 3: GRADIENTES DA TELA DE LOGIN --- */}
               <div className="space-y-6">
-                <h3 className="text-lg font-semibold">Gradientes da Tela de Login</h3>
+                <h3 className="text-xl font-bold flex items-center gap-2"><Zap className="w-5 h-5 text-primary" /> Gradientes da Tela de Login</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <GradientSelector label="Fundo do Login" colors={settings.loginBackgroundGradient} availableColors={availableColors} onGradientChange={setLoginBackgroundGradient} />
-                    <GradientSelector label="Texto da Citação" colors={settings.quoteTextColorGradient} availableColors={availableColors} onGradientChange={setQuoteTextColorGradient} />
-                    <GradientSelector label="Nome do Sistema" colors={settings.systemNameTextColorGradient} availableColors={availableColors} onGradientChange={setSystemNameTextColorGradient} />
-                    <GradientSelector label="Botão de Acesso" colors={settings.loginButtonGradient} availableColors={availableColors} onGradientChange={setLoginButtonGradient} />
+                    <GradientSelector 
+                        label="Fundo do Login" 
+                        colors={settings.loginBackgroundGradient} 
+                        availableColors={availableColors} 
+                        onGradientChange={setLoginBackgroundGradient} 
+                        gradientType={settings.loginBackgroundGradientType}
+                        onGradientTypeChange={setLoginBackgroundGradientType}
+                        cssVariable="--login-gradient-css"
+                    />
+                    <GradientSelector 
+                        label="Texto da Citação" 
+                        colors={settings.quoteTextColorGradient} 
+                        availableColors={availableColors} 
+                        onGradientChange={setQuoteTextColorGradient} 
+                        gradientType={settings.quoteTextColorGradientType}
+                        onGradientTypeChange={setQuoteTextColorGradientType}
+                        cssVariable="--quote-gradient-css"
+                    />
+                    <GradientSelector 
+                        label="Nome do Sistema" 
+                        colors={settings.systemNameTextColorGradient} 
+                        availableColors={availableColors} 
+                        onGradientChange={setSystemNameTextColorGradient} 
+                        gradientType={settings.systemNameTextColorGradientType}
+                        onGradientTypeChange={setSystemNameTextColorGradientType}
+                        cssVariable="--system-name-gradient-css"
+                    />
+                    <GradientSelector 
+                        label="Botão de Acesso" 
+                        colors={settings.loginButtonGradient} 
+                        availableColors={availableColors} 
+                        onGradientChange={setLoginButtonGradient} 
+                        gradientType={settings.loginButtonGradientType}
+                        onGradientTypeChange={setLoginButtonGradientType}
+                        cssVariable="--login-button-gradient-css"
+                    />
                 </div>
               </div>
             </TabsContent>
             
-            {/* Aba de Identidade Visual (NOVA) */}
+            {/* Aba de Identidade Visual */}
             <TabsContent value="branding" className="space-y-8">
                 <div className="space-y-6">
                     <h3 className="text-lg font-semibold">Identidade Visual</h3>
