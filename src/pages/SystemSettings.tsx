@@ -17,6 +17,7 @@ import { QUOTE_THEMES, QuoteThemeKey } from "@/lib/quotes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ColorPicker } from "@/components/ColorPicker";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"; // IMPORTAÇÃO CORRIGIDA
 
 // Componente auxiliar para seleção de cor única com pré-visualização e picker
 const SingleColorConfig = ({ 
