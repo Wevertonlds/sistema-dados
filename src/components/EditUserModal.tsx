@@ -84,14 +84,14 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                 <Command>
                     <CommandInput placeholder="Buscar usuário..." />
                     <CommandList>
-                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                         <CommandGroup>
                             {usersToCloneFrom.map((u) => (
                                 <CommandItem
                                     key={u.id}
                                     value={u.fullName}
                                     onSelect={() => handleSelect(u.id)}
-                                    className="text-foreground data-[selected=true]:text-foreground"
+                                    // AQUI: Sobrescrevendo o estilo de seleção
+                                    className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                                 >
                                     <Check
                                         className={cn(
@@ -103,6 +103,7 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                                 </CommandItem>
                             ))}
                         </CommandGroup>
+                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                     </CommandList>
                 </Command>
             </PopoverContent>
@@ -286,7 +287,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
                   <SelectTrigger 
                     id="position"
-                    // CORREÇÃO 2: Ajustando o foco para não cortar a borda
+                    // Ajustando o foco para não cortar a borda
                     className="focus:ring-1 focus:ring-primary focus:ring-offset-0"
                   >
                     <SelectValue placeholder="Selecione o cargo" />
@@ -307,12 +308,10 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       variant="outline"
                       role="combobox"
                       aria-expanded={openStoreSelector}
-                      // CORREÇÃO 1: Removendo o fundo vermelho ao abrir/focar
+                      // Removendo o fundo vermelho ao abrir/focar e garantindo fundo padrão
                       className={cn(
                         "w-full justify-between h-auto bg-background",
-                        // Removendo o ring-2 padrão e usando ring-1 para ser mais sutil
                         "focus:ring-1 focus:ring-primary focus:ring-offset-0",
-                        // Garantindo que o fundo não mude para vermelho quando aberto
                         openStoreSelector && "bg-background"
                       )}
                     >
@@ -349,7 +348,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                     : [...prev, store.id]
                                 );
                               }}
-                              className="text-foreground data-[selected=true]:text-foreground"
+                              // AQUI: Sobrescrevendo o estilo de seleção
+                              className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                             >
                               <Check
                                 className={cn(
@@ -389,7 +389,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 >
                   <SelectTrigger 
                     id="approval-level"
-                    // CORREÇÃO 2: Ajustando o foco para não cortar a borda
+                    // Ajustando o foco para não cortar a borda
                     className="focus:ring-1 focus:ring-primary focus:ring-offset-0"
                   >
                     <SelectValue placeholder="Definir nível de aprovação" />

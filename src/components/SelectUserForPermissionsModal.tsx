@@ -37,7 +37,7 @@ export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, mod
                   onSelect={() => {
                     onSelectUser(user);
                   }}
-                  className="cursor-pointer"
+                  className="cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                 >
                   {user.fullName} ({formatPosition(user.position)})
                 </CommandItem>

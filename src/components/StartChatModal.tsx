@@ -30,7 +30,7 @@ function UserList({ users, onSelectUser }: UserListProps) {
             key={user.id}
             value={user.fullName}
             onSelect={() => onSelectUser(user)}
-            className="cursor-pointer"
+            className="cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
           >
             <Check className="mr-2 h-4 w-4 opacity-0" />
             {user.fullName} ({formatPosition(user.position)})
@@ -77,7 +77,7 @@ function SearchByPosition({ availableUsers, onSelectUser }: { availableUsers: Us
                 key={position}
                 value={position}
                 onSelect={() => setActivePosition(position)}
-                className="flex justify-between cursor-pointer"
+                className="flex justify-between cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
               >
                 {formatPosition(position)}
                 <span className="text-muted-foreground text-sm">({count})</span>
@@ -127,7 +127,7 @@ function SearchByStore({ availableUsers, stores, onSelectUser }: { availableUser
                 key={store.id}
                 value={store.name}
                 onSelect={() => setActiveStore(store)}
-                className="flex justify-between cursor-pointer"
+                className="flex justify-between cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
               >
                 {store.name}
                 <span className="text-muted-foreground text-sm">({count})</span>

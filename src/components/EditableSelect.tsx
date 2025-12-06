@@ -69,6 +69,8 @@ export function EditableSelect({ value, onChange, options, placeholder, label, o
                         key={option}
                         value={option}
                         onSelect={() => handleSelect(option)}
+                        // AQUI: Sobrescrevendo o estilo de seleção
+                        className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                       >
                         <Check
                           className={cn(
@@ -82,7 +84,7 @@ export function EditableSelect({ value, onChange, options, placeholder, label, o
                   {showCreateOption && (
                     <CommandItem
                       onSelect={handleCreate}
-                      className="text-primary cursor-pointer"
+                      className="text-primary cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Criar "{inputValue}"
