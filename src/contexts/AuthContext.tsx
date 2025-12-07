@@ -417,7 +417,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       position: data.position,
       hierarchy_level: hierarchy.level,
       is_active: true,
-      needs_approval: true, // <--- ALTERADO PARA TRUE: Força o usuário a solicitar acesso
+      needs_approval: true, // <--- MANTIDO TRUE: Força o usuário a solicitar acesso
       // Mapeamento dos campos adicionais
       cpf: data.cpf || "", 
       rg: data.rg || "", 
@@ -432,7 +432,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       store_ids: data.storeIds || [],
       address: data.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
       bank_details: data.bankDetails || { bank: "", agency: "", account: "" },
-      digital_signature: data.digitalSignature || "",
+      digitalSignature: data.digitalSignature || "",
       lgpd_accepted: data.lgpdAccepted || false,
     };
 
@@ -545,25 +545,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("User inactive");
     }
 
+    // REMOVEMOS O BLOQUEIO AQUI. O Dashboard cuidará do modal de solicitação.
     if (loggedInUser.needsApproval) {
-      toast({
-        title: "Acesso Pendente",
-        description: "Seu acesso ainda precisa ser aprovado pelo CEO. Por favor, solicite os módulos necessários no Dashboard.",
-        variant: "destructive",
-      });
-      // Não fazemos logout aqui, pois o ProtectedLayout irá redirecionar para o Dashboard
-      // e o Dashboard irá forçar a abertura do modal de solicitação de acesso.
-      // Apenas garantimos que o usuário não tem módulos aprovados.
-      
-      // Se o usuário não tiver módulos aprovados, ele será redirecionado para o Dashboard
-      // onde o modal de solicitação de acesso será aberto automaticamente.
-      
-      // Se o usuário tiver needsApproval: true, ele não pode logar.
-      // A única exceção é se ele for o CEO (que deve ter needsApproval: false).
-      
-      // Se needsApproval for true, o login deve falhar para forçar o fluxo de aprovação.
-      await supabase.auth.signOut();
-      throw new Error("Approval pending");
+        toast({
+            title: "Acesso Limitado",
+            description: "Seu perfil está ativo, mas você precisa solicitar acesso aos módulos no Dashboard.",
+            variant: "warning",
+        });
     }
 
     setUser(loggedInUser);
