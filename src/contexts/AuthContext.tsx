@@ -3,6 +3,7 @@ import { User, AccessRequest, DeletionRequest, Position, RequestedModule, Approv
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
 import { Store, INITIAL_STORES, initializeStore } from "@/lib/stores";
 import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 

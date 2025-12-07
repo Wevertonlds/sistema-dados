@@ -1,0 +1,28 @@
+# Dependencies
+/node_modules
+/npm-debug.log
+/yarn-error.log
+/yarn.lock
+/pnpm-lock.yaml
+/bun.lockb
+
+# Build output
+/dist
+
+# Editor/IDE files
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Version control
+.git
+.gitignore
+
+# Other temporary files
+tmp
+temp
