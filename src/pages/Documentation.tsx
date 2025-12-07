@@ -43,6 +43,7 @@ import { DocumentationItemRow } from "@/components/DocumentationItemRow";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox"; // Importando Checkbox
 import { supabase } from "@/lib/supabase"; // Importando o cliente Supabase
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"; // IMPORTAÇÕES FALTANTES
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
