@@ -387,7 +387,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
     // 1. Cria o usuário no Supabase Auth
-    // 1. Cria o usuário no Supabase Auth
     // Nota: Para criar um usuário sem a necessidade de confirmação de email,
     // o ideal seria usar a service_role, mas como estamos no frontend, usamos signUp.
     // O usuário criado estará em estado 'WAITING_FOR_CONFIRMATION' até que o email seja confirmado.
@@ -456,7 +455,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logAction(user, "CREATE_EMPLOYEE", { email: data.email, position: data.position });
     loadUsers();
     
-    sonnerToast.success("Colaborador criado com sucesso!");
+    sonnerToast.success("Colaborador criado com sucesso!", {
+        description: "Um email de confirmação foi enviado para o novo colaborador. Ele deve confirmar o email antes de fazer login.",
+    });
   };
 
   const login = async (email: string, password: string) => {
@@ -466,9 +467,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (error) {
+      let description = error.message || "Email ou senha inválidos.";
+      if (error.message.includes("Email not confirmed")) {
+        description = "Seu email ainda não foi confirmado. Verifique sua caixa de entrada.";
+      }
+      
       toast({
         title: "Erro no Login",
-        description: error.message || "Email ou senha inválidos.",
+        description: description,
         variant: "destructive",
       });
       throw new Error(error.message);
