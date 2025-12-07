@@ -46,7 +46,8 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[300px] p-0"> {/* Aumentando a largura para garantir visibilidade */}
+      {/* Adicionando forceMount para garantir que o conteúdo seja renderizado e não cortado pelo Dialog */}
+      <PopoverContent className="w-[300px] p-0" forceMount>
         <Command>
           <CommandInput placeholder="Buscar módulo..." />
           <CommandList>
