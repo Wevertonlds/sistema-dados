@@ -158,11 +158,11 @@ export default function Documentation() {
     }
   };
   
-  const handleDownload = (item: DocItem) => {
+  const handleDownload = async (item: DocItem) => { // Adicionado 'async' aqui
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
     
     // 1. Rastreia o acesso
-    trackAccess(item.id);
+    await trackAccess(item.id); // Adicionado 'await' aqui
     
     // 2. Se o item tiver um storagePath, geramos o link de download do Supabase Storage
     if (item.storagePath) {
