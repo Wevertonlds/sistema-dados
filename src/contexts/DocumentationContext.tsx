@@ -58,6 +58,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   // --- Funções de Persistência (Supabase) ---
   
   const loadItems = useCallback(async () => {
+    // Simplificando a query para evitar o erro 400
     const { data, error } = await supabase
         .from('documentation_items')
         .select('*');
