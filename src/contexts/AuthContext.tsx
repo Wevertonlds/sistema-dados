@@ -37,6 +37,7 @@ interface AuthContextType {
   deleteStore: (storeId: string) => Promise<void>;
   positions: Position[];
   addPosition: (position: Position) => Promise<void>;
+  logout: () => Promise<void>; // Adicionado logout ao tipo
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -545,7 +546,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("User inactive");
     }
 
-    // REMOVEMOS O BLOQUEIO AQUI. O Dashboard cuidará do modal de solicitação.
+    // Permite o login, mas avisa sobre a aprovação pendente
     if (loggedInUser.needsApproval) {
         toast({
             title: "Acesso Limitado",
@@ -837,6 +838,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deleteStore,
         positions,
         addPosition,
+        logout, // <--- ADICIONADO AQUI
       }}
     >
       {children}
