@@ -208,6 +208,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const allRequestsData = data.map(mapToAccessRequest);
     setAllRequests(allRequestsData);
+    
+    console.log("Total de solicitações carregadas:", allRequestsData.length);
 
     if (!user || allUsers.length === 0) {
         setPendingRequests([]);
@@ -226,21 +228,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         const requesterHierarchy = getHierarchyByPosition(requester.position);
         
-        // Regra de Aprovação:
-        // 1. CEO (Nível 1) vê todas as pendentes.
+        // Regra 1: O CEO (Nível 1) vê todas as solicitações pendentes.
         if (user.hierarchyLevel === 1) {
+            console.log(`CEO (Nível 1) vendo solicitação de ${requester.fullName}`);
             return true;
         }
         
-        // 2. Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
-        // E verifica se o nível de aprovação do aprovador cobre o nível do solicitante.
+        // Regra 2: Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
+        // Ex: Gerente (Nível 3) só vê Nível 4, 5, 6...
         if (requesterHierarchy.level > user.hierarchyLevel) {
+            // E verifica se o nível de aprovação do aprovador cobre o nível do solicitante.
             return requesterHierarchy.level <= approvalLevel;
         }
         
         return false;
     });
 
+    console.log(`Usuário logado (${user.fullName}, Nível ${user.hierarchyLevel}) pode aprovar ${pending.length} solicitações.`);
     setPendingRequests(pending);
   }, [user, allUsers]); // Depende de user e allUsers para aplicar a regra de hierarquia
   
