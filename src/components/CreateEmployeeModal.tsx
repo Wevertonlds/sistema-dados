@@ -35,7 +35,7 @@ interface CreateEmployeeModalProps {
 }
 
 export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps) {
-  const { createEmployee, stores, positions, addPosition } = useAuth();
+  const { createEmployee, stores, positions } = useAuth();
   
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
