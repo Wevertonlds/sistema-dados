@@ -266,7 +266,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   };
   
   const canEditSpecialPermissions = currentUser?.position === 'CEO' || currentUser?.canManageUsers;
-  const isCurrentUserCEO = currentUser?.position === 'CEO';
+  const canManageModulesPermission = currentUser?.canManageModules; // Usando a permissão explícita
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -420,7 +420,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-manage-users" 
                           checked={canManageUsers} 
                           onCheckedChange={setCanManageUsers} 
-                          disabled={!isCurrentUserCEO && !currentUser?.canManageUsers} // AQUI: Permite se o editor tiver a permissão
+                          disabled={!currentUser?.position === 'CEO' && !currentUser?.canManageUsers} // AQUI: Permite se o editor tiver a permissão
                       />
                       <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
                   </div>
@@ -429,7 +429,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-delete" 
                           checked={canDeleteUsers} 
                           onCheckedChange={setCanDeleteUsers} 
-                          disabled={!isCurrentUserCEO && !currentUser?.canDeleteUsers} 
+                          disabled={!currentUser?.position === 'CEO' && !currentUser?.canDeleteUsers} 
                       />
                       <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
                   </div>
@@ -438,7 +438,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-use-chat" 
                           checked={canUseChat} 
                           onCheckedChange={setCanUseChat} 
-                          disabled={!isCurrentUserCEO && !currentUser?.canUseChat} 
+                          disabled={!currentUser?.position === 'CEO' && !currentUser?.canUseChat} 
                       />
                       <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
                   </div>
@@ -447,11 +447,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-manage-modules" 
                           checked={canManageModules} 
                           onCheckedChange={setCanManageModules} 
-                          disabled={!isCurrentUserCEO} // Mantém restrito ao CEO
+                          disabled={!currentUser?.position === 'CEO'} // Mantém restrito ao CEO
                       />
                       <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
                   </div>
-                  {!isCurrentUserCEO && (
+                  {!canEditSpecialPermissions && (
                       <p className="text-xs text-warning-foreground pt-2">
                           Você só pode editar as permissões que você mesmo possui.
                       </p>
@@ -471,7 +471,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <PermissionCloner onClone={handleClonePermissions} />
               
               {/* Novo componente para adicionar módulos */}
-              {isCurrentUserCEO && (
+              {canManageModulesPermission && ( // Usando a permissão canManageModules
                   <ModuleAdder 
                       approvedModuleKeys={approvedModuleKeys} 
                       onModuleAdd={handleAddModule} 
