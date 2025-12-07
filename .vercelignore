@@ -1,7 +1,0 @@
-# Ignorar arquivos e pastas desnecessárias para o build da Vercel
-node_modules
-.git
-.vscode
-.idea
-Dockerfile
-docker-compose.yml
