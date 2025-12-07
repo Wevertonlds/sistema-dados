@@ -63,11 +63,12 @@ export default function ModuleManagement() {
   const handleUserSelected = (userToEdit: User) => {
     setIsSelectUserModalOpen(false);
     setSelectedUserForEditing(userToEdit);
+    // Não limpamos contextModule aqui, pois ele pode ser útil para o EditUserModal
   };
 
   const handleCloseEditModal = () => {
     setSelectedUserForEditing(null);
-    setContextModule(null);
+    setContextModule(null); // Limpa o contexto do módulo ao fechar o modal de edição
   };
   
   const renderModuleCatalog = () => (
@@ -165,7 +166,7 @@ export default function ModuleManagement() {
           open={isSelectUserModalOpen}
           onClose={() => {
             setIsSelectUserModalOpen(false);
-            setContextModule(null);
+            // Mantemos contextModule aqui, ele será limpo no fechamento do EditUserModal
           }}
           onSelectUser={handleUserSelected}
           moduleName={contextModule.name}
