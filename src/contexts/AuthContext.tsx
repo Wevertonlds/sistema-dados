@@ -387,6 +387,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
     // 1. Cria o usuário no Supabase Auth
+    // 1. Cria o usuário no Supabase Auth
+    // Nota: Para criar um usuário sem a necessidade de confirmação de email,
+    // o ideal seria usar a service_role, mas como estamos no frontend, usamos signUp.
+    // O usuário criado estará em estado 'WAITING_FOR_CONFIRMATION' até que o email seja confirmado.
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
@@ -394,7 +398,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data: {
           full_name: data.fullName,
           position: data.position,
-        }
+        },
+        // Redirecionamento não é necessário aqui, pois o RH está criando
       }
     });
 
@@ -444,7 +449,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Se a inserção do perfil falhar, é ideal deletar o usuário do Auth, mas isso requer a service_role
       // Por enquanto, apenas logamos o erro e informamos o usuário
       console.error("Erro ao inserir perfil:", profileError);
-      sonnerToast.error("Erro ao criar colaborador", { description: "Perfil não pôde ser salvo no banco de dados." });
+      sonnerToast.error("Erro ao criar colaborador", { description: `Perfil não pôde ser salvo no banco de dados. Erro: ${profileError.message}` });
       throw new Error(profileError.message);
     }
 
