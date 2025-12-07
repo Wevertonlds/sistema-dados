@@ -2,7 +2,8 @@ import { createContext, useContext, useState, ReactNode, useCallback, useEffect,
 import { useAuth } from "./AuthContext";
 import { ChatSession, ChatMessage, PresenceStatus } from "@/types/chat";
 import { toast as sonnerToast } from "sonner";
-import { logAction } from "@/lib/logger"; // Importando o logger
+import { logAction } from "@/lib/logger";
+import { v4 as uuidv4 } from 'uuid';
 
 interface ChatContextType {
   isChatOpen: boolean;
@@ -27,21 +28,19 @@ function saveChatSessionsToStorage(sessions: ChatSession[]) {
   localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(sessions));
 }
 
-// --- Presence Simulation ---
-const PRESENCE_KEY = "user_presence";
-
+// --- Presence Simulation (Local) ---
+// Mantemos a função de simulação localmente, sem depender do Supabase
 function getPresenceStatus(userId: string): PresenceStatus {
-  const presenceMap = JSON.parse(localStorage.getItem(PRESENCE_KEY) || "{}");
-  // Simulate presence based on user ID for consistency
+  // Simula presença baseada no ID do usuário para consistência
   if (userId.endsWith('1')) return "online";
   if (userId.endsWith('2')) return "away";
-  return presenceMap[userId] || "offline";
+  return "offline";
 }
 
 // ---------------------------
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const { user, allUsers } = useAuth(); // Chamada useAuth aqui
+  const { user, allUsers } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeChatSession, setActiveChatSession] = useState<ChatSession | null>(null);
   const [refreshKey, setRefreshKey] = useState(0); // Force refresh for unread count
@@ -92,7 +91,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
     if (!session) {
       session = {
-        id: Math.random().toString(36).substr(2, 9),
+        id: uuidv4(),
         userId1: currentUserId,
         userId2: targetUserId,
         messages: [],
@@ -117,7 +116,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (!user || !activeChatSession || text.trim() === "") return;
 
     const newMessage: ChatMessage = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: uuidv4(),
       senderId: user.id,
       senderName: user.fullName,
       text: text.trim(),

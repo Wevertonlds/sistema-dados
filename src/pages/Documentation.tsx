@@ -42,7 +42,6 @@ import {
 import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox"; // Importando Checkbox
-import { supabase } from "@/lib/supabase"; // Importando o cliente Supabase
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"; // IMPORTAÇÕES FALTANTES
 
 function formatBytes(bytes: number, decimals = 2) {
@@ -158,24 +157,48 @@ export default function Documentation() {
     }
   };
   
-  const handleDownload = async (item: DocItem) => { // Adicionado 'async' aqui
+  const handleDownload = async (item: DocItem) => {
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
     
     // 1. Rastreia o acesso
-    await trackAccess(item.id); // Adicionado 'await' aqui
+    await trackAccess(item.id);
     
-    // 2. Se o item tiver um storagePath, geramos o link de download do Supabase Storage
+    // 2. Usa o storagePath (que agora é o Base64) para download
     if (item.storagePath) {
-        // O Supabase Storage requer o caminho completo do arquivo, que está em item.storagePath
-        const { data } = supabase.storage
-            .from('documents') // Nome do bucket
-            .getPublicUrl(item.storagePath);
+        const base64Data = item.storagePath;
+        
+        // Função para converter Base64 para Blob
+        const base64ToBlob = (base64: string, mimeType: string) => {
+            const parts = base64.split(';base64,');
+            const contentType = parts[0].split(':')[1] || mimeType;
+            const raw = window.atob(parts[1]);
+            const rawLength = raw.length;
+            const uInt8Array = new Uint8Array(rawLength);
             
-        if (data?.publicUrl) {
-            // Abre o link em uma nova aba para iniciar o download
-            window.open(data.publicUrl, '_blank');
+            for (let i = 0; i < rawLength; ++i) {
+                uInt8Array[i] = raw.charCodeAt(i);
+            }
+            return new Blob([uInt8Array], { type: contentType });
+        };
+        
+        try {
+            const mimeType = `application/${item.fileType || 'octet-stream'}`;
+            const blob = base64ToBlob(base64Data, mimeType);
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = item.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
             sonnerToast.info(`Download iniciado para: ${item.name}`);
             return;
+        } catch (e) {
+            console.error("Erro ao converter Base64 para Blob:", e);
+            sonnerToast.error("Erro no download", { description: "Não foi possível processar o arquivo." });
         }
     }
 
