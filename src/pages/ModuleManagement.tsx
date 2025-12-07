@@ -54,8 +54,7 @@ export default function ModuleManagement() {
 
   const allModules = Object.values(MODULES);
 
-  const handleManagePermissionsClick = (e: React.MouseEvent, module: Module) => {
-    e.stopPropagation();
+  const handleManagePermissionsClick = (module: Module) => {
     setContextModule(module);
     setIsSelectUserModalOpen(true);
   };
@@ -102,7 +101,7 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      // Permite o clique na linha para navegação, mas o menu de 3 pontos deve parar a propagação
+                      // Permite o clique na linha para navegação
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() => handleModuleClick(module.key)}
                     >
@@ -136,13 +135,16 @@ export default function ModuleManagement() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={(e) => e.stopPropagation()} // Impede a navegação ao abrir o menu
+                              onClick={(e) => e.stopPropagation()} // IMPEDE A PROPAGAÇÃO DO CLIQUE PARA A LINHA
                             >
                               <MoreVertical className="w-4 h-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem onSelect={(e) => handleManagePermissionsClick(e as any, module)}>
+                            <DropdownMenuItem 
+                                onSelect={() => handleManagePermissionsClick(module)}
+                                // Não precisa de e.preventDefault() ou e.stopPropagation() aqui, pois onSelect já é um evento de alto nível
+                            >
                               Gerenciar Permissões
                             </DropdownMenuItem>
                           </DropdownMenuContent>
