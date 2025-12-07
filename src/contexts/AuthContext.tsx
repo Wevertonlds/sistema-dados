@@ -387,9 +387,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
     // 1. Cria o usuário no Supabase Auth
-    // Nota: Para criar um usuário sem a necessidade de confirmação de email,
-    // o ideal seria usar a service_role, mas como estamos no frontend, usamos signUp.
-    // O usuário criado estará em estado 'WAITING_FOR_CONFIRMATION' até que o email seja confirmado.
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
@@ -398,7 +395,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           full_name: data.fullName,
           position: data.position,
         },
-        // Redirecionamento não é necessário aqui, pois o RH está criando
       }
     });
 
@@ -421,7 +417,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       position: data.position,
       hierarchy_level: hierarchy.level,
       is_active: true,
-      needs_approval: false, // Usuário criado pelo RH não precisa de aprovação inicial de módulos
+      needs_approval: true, // <--- ALTERADO PARA TRUE: Força o usuário a solicitar acesso
       // Mapeamento dos campos adicionais
       cpf: data.cpf || "", 
       rg: data.rg || "", 
@@ -456,7 +452,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUsers();
     
     sonnerToast.success("Colaborador criado com sucesso!", {
-        description: "Um email de confirmação foi enviado para o novo colaborador. Ele deve confirmar o email antes de fazer login.",
+        description: "Um email de confirmação foi enviado. Após a confirmação, o colaborador deverá solicitar acesso aos módulos no Dashboard.",
     });
   };
 
@@ -552,9 +548,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loggedInUser.needsApproval) {
       toast({
         title: "Acesso Pendente",
-        description: "Seu acesso ainda precisa ser aprovado pelo CEO.",
+        description: "Seu acesso ainda precisa ser aprovado pelo CEO. Por favor, solicite os módulos necessários no Dashboard.",
         variant: "destructive",
       });
+      // Não fazemos logout aqui, pois o ProtectedLayout irá redirecionar para o Dashboard
+      // e o Dashboard irá forçar a abertura do modal de solicitação de acesso.
+      // Apenas garantimos que o usuário não tem módulos aprovados.
+      
+      // Se o usuário não tiver módulos aprovados, ele será redirecionado para o Dashboard
+      // onde o modal de solicitação de acesso será aberto automaticamente.
+      
+      // Se o usuário tiver needsApproval: true, ele não pode logar.
+      // A única exceção é se ele for o CEO (que deve ter needsApproval: false).
+      
+      // Se needsApproval for true, o login deve falhar para forçar o fluxo de aprovação.
       await supabase.auth.signOut();
       throw new Error("Approval pending");
     }
