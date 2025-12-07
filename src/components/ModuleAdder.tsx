@@ -25,6 +25,8 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
     setValue("");
     setOpen(false);
   };
+  
+  const isDisabled = availableModules.length === 0;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -33,12 +35,15 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          // Garantindo que o botão não tenha fundo colorido, apenas borda primária no hover/foco
-          className="w-full justify-between text-foreground border-primary/50 hover:bg-primary/5 focus:ring-1 focus:ring-primary focus:ring-offset-0"
-          disabled={availableModules.length === 0}
+          // Removendo estilos que podem causar o visual 'desativado' e garantindo que o texto seja visível
+          className={cn(
+            "w-full justify-between text-foreground border-primary/50 hover:bg-primary/5 focus:ring-1 focus:ring-primary focus:ring-offset-0",
+            isDisabled && "opacity-70 cursor-not-allowed hover:bg-background" // Estilo de desativado se realmente não houver módulos
+          )}
+          disabled={isDisabled}
         >
-          <Plus className="w-4 h-4 mr-2 text-primary" />
-          {availableModules.length > 0 ? "Adicionar Módulo de Acesso" : "Todos os módulos já estão ativos"}
+          <Plus className={cn("w-4 h-4 mr-2", isDisabled ? "text-muted-foreground" : "text-primary")} />
+          {isDisabled ? "Todos os módulos já estão ativos" : "Adicionar Módulo de Acesso"}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
