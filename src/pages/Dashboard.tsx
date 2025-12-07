@@ -21,7 +21,7 @@ import { formatPosition, cn } from "@/lib/utils";
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, allUsers, pendingRequests, deletionRequests, requestsToConfirm, stores } = useAuth();
+  const { user, isAuthenticated, allUsers, pendingRequests, deletionRequests, requestsToConfirm, stores, allRequests } = useAuth();
   const { settings } = useSettings();
   const { getPresenceStatus } = useChat();
   const [showAccessModal, setShowAccessModal] = useState(false);
@@ -29,6 +29,11 @@ export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
+  
+  // Verifica se o usuário tem alguma solicitação de acesso pendente
+  const hasPendingRequest = useMemo(() => {
+      return allRequests.some(req => req.userId === user?.id && req.status === 'pending');
+  }, [allRequests, user]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -36,11 +41,11 @@ export default function Dashboard() {
       return;
     }
 
-    // Abre o modal de acesso se o usuário precisar de aprovação
-    if (user?.needsApproval) {
+    // Abre o modal de acesso se o usuário precisar de aprovação E AINDA NÃO TIVER UMA SOLICITAÇÃO PENDENTE
+    if (user?.needsApproval && !hasPendingRequest) {
       setShowAccessModal(true);
     }
-  }, [isAuthenticated, navigate, user]);
+  }, [isAuthenticated, navigate, user, hasPendingRequest]);
 
   // Se o usuário não estiver autenticado, o ProtectedLayout já redireciona, mas garantimos aqui.
   if (!user) return null;
@@ -115,6 +120,8 @@ export default function Dashboard() {
                   size="sm"
                   onClick={() => setShowAccessModal(true)}
                   className="gap-2"
+                  // Desabilita o botão se já houver uma solicitação pendente
+                  disabled={hasPendingRequest} 
                 >
                   <Plus className="w-4 h-4" />
                   <span className="hidden md:inline">Solicitar Acesso</span>
@@ -242,15 +249,21 @@ export default function Dashboard() {
         </div>
         {/* --- END KPI CARDS SECTION --- */}
 
-        {user.needsApproval && (
+        {/* Condição para exibir o aviso de pendência */}
+        {(user.needsApproval || hasPendingRequest) && (
           <Card className="border-warning bg-warning/5">
             <CardHeader>
               <div className="flex items-center gap-3">
                 <Clock className="w-6 h-6 text-warning" />
                 <div>
-                  <CardTitle className="text-warning">Aguardando Aprovação</CardTitle>
+                  <CardTitle className="text-warning">
+                    {hasPendingRequest ? "Solicitação Pendente" : "Aguardando Aprovação Inicial"}
+                  </CardTitle>
                   <CardDescription>
-                    Você ainda não tem permissões aprovadas. Clique no botão "Solicitar Acesso" para começar.
+                    {hasPendingRequest 
+                        ? "Sua solicitação de acesso está em análise. Acompanhe o status abaixo."
+                        : "Você ainda não tem permissões aprovadas. Clique no botão 'Solicitar Acesso' para começar."
+                    }
                   </CardDescription>
                 </div>
               </div>
@@ -398,7 +411,7 @@ export default function Dashboard() {
                 <p className="text-muted-foreground text-center mb-4">
                   Solicite acesso aos módulos que você precisa para começar a trabalhar
                 </p>
-                <Button onClick={() => setShowAccessModal(true)} className="gap-2">
+                <Button onClick={() => setShowAccessModal(true)} className="gap-2" disabled={hasPendingRequest}>
                   <Plus className="w-4 h-4" />
                   Solicitar Acesso Agora
                 </Button>
