@@ -35,10 +35,9 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          // Removendo estilos que podem causar o visual 'desativado' e garantindo que o texto seja visível
           className={cn(
             "w-full justify-between text-foreground border-primary/50 hover:bg-primary/5 focus:ring-1 focus:ring-primary focus:ring-offset-0",
-            isDisabled && "opacity-70 cursor-not-allowed hover:bg-background" // Estilo de desativado se realmente não houver módulos
+            isDisabled && "opacity-70 cursor-not-allowed hover:bg-background"
           )}
           disabled={isDisabled}
         >
@@ -58,7 +57,6 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
                   key={module.key}
                   value={module.name}
                   onSelect={() => handleSelect(module.key)}
-                  // AQUI: Sobrescrevendo o estilo de seleção
                   className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                 >
                   <Check
