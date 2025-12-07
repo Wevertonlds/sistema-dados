@@ -143,8 +143,8 @@ const initialSetup = () => {
         
         const ceoUser: StoredUser = {
             id: ceoId,
-            email: "ceo@master.com",
-            password: "password",
+            email: "ceo@ceo", // NOVO EMAIL
+            password: "123", // NOVA SENHA
             fullName: "CEO Master",
             position: "CEO",
             hierarchyLevel: 1,
