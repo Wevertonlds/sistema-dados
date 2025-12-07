@@ -81,6 +81,7 @@ export function ApprovalRequestCard({ request }: ApprovalRequestCardProps) {
               <div key={req.moduleKey} className="p-3 rounded-md border bg-muted/50 space-y-2">
                 <p className="font-semibold text-sm">{module.name}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {/* CORREÇÃO: Iterar sobre todos os níveis de permissão disponíveis */}
                   {permission.levels.map(level => {
                     const isChecked = grantedLevels.includes(level);
                     return (
