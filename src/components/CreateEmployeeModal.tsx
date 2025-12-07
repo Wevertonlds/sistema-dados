@@ -174,6 +174,7 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
                         <div key={store.id} className="flex items-center space-x-2">
                           <FormControl>
                             <Checkbox
+                              id={`store-${store.id}`}
                               checked={selectedStoreIds.includes(store.id)}
                               onCheckedChange={(checked) => {
                                 const newStoreIds = checked
@@ -183,7 +184,7 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
                               }}
                             />
                           </FormControl>
-                          <Label className="text-sm font-normal cursor-pointer">
+                          <Label htmlFor={`store-${store.id}`} className="text-sm font-normal cursor-pointer">
                             {store.name}
                           </Label>
                         </div>
