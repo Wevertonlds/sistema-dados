@@ -95,22 +95,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStores(stores);
   }, []);
 
-  const loadPositions = useCallback(() => {
+  const loadPositions = useCallback(async () => {
     const defaultPositions = HIERARCHY_LEVELS.map(h => h.position);
-    const customPositions = getPositionsFromStorage();
+    
+    // Busca cargos customizados do Supabase
+    const { data, error } = await supabase
+      .from('positions')
+      .select('name');
+
+    if (error) {
+      console.error("Erro ao carregar cargos do Supabase:", error);
+      // Continua com os cargos padrão em caso de erro
+      setPositions(defaultPositions);
+      return;
+    }
+
+    const customPositions = data.map(p => p.name as Position);
     const all = [...new Set([...defaultPositions, ...customPositions])];
     setPositions(all);
   }, []);
 
   const addPosition = async (position: Position) => {
-    // No Supabase, isso faria uma chamada de API para adicionar o cargo.
-    const customPositions = getPositionsFromStorage();
-    if (!customPositions.includes(position)) {
-      const updatedPositions = [...customPositions, position];
-      savePositionsToStorage(updatedPositions);
-      loadPositions(); // Recarrega a lista de cargos
-      sonnerToast.success(`Cargo "${position}" criado com sucesso.`);
+    if (!user || user.position !== 'CEO') return;
+
+    const { error } = await supabase
+      .from('positions')
+      .insert([{ name: position }]);
+
+    if (error) {
+      sonnerToast.error("Erro ao adicionar cargo", { description: error.message });
+      throw new Error(error.message);
     }
+
+    logAction(user, "ADD_POSITION", { position });
+    loadPositions(); // Recarrega a lista de cargos
+    sonnerToast.success(`Cargo "${position}" criado com sucesso.`);
   };
 
   const loadUsers = useCallback(async () => {
@@ -245,44 +264,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
 
   const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
-    // No Supabase, isso faria uma chamada de API para adicionar a loja.
     if (!user || user.position !== 'CEO') return;
-    const currentStores = getAllStoresFromStorage();
-    const newStore: Store = {
-      id: Math.random().toString(36).substr(2, 9),
-      ...initializeStore(storeData),
-      operatingHours: storeData.operatingHours || initializeStore(storeData).operatingHours,
-    } as Store;
-    const updatedStores = [...currentStores, newStore];
-    // localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores)); // Removido
-    setStores(updatedStores);
-    logAction(user, "ADD_STORE", { storeName: newStore.name });
+
+    const storeToInsert = {
+      name: storeData.name,
+      address: storeData.address,
+      operating_hours: storeData.operatingHours || initializeStore(storeData).operatingHours,
+      is_active: true,
+    };
+
+    const { error } = await supabase
+      .from('stores')
+      .insert([storeToInsert]);
+
+    if (error) {
+      sonnerToast.error("Erro ao adicionar loja", { description: error.message });
+      throw new Error(error.message);
+    }
+
+    logAction(user, "ADD_STORE", { storeName: storeData.name });
+    loadStores(); // Recarrega a lista de lojas
     sonnerToast.success("Loja adicionada com sucesso!");
   };
 
   const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
-    // No Supabase, isso faria uma chamada de API para atualizar a loja.
     if (!user || user.position !== 'CEO') return;
-    const currentStores = getAllStoresFromStorage();
-    const storeIndex = currentStores.findIndex(s => s.id === storeId);
-    if (storeIndex === -1) return;
-    const updatedStore = { ...currentStores[storeIndex], ...storeData };
-    currentStores[storeIndex] = updatedStore;
-    // localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(currentStores)); // Removido
-    setStores(currentStores);
-    logAction(user, "UPDATE_STORE", { storeId, storeName: updatedStore.name });
+
+    const storeToUpdate = {
+      name: storeData.name,
+      address: storeData.address,
+      operating_hours: storeData.operatingHours,
+      is_active: storeData.isActive,
+    };
+
+    const { error } = await supabase
+      .from('stores')
+      .update(storeToUpdate)
+      .eq('id', storeId);
+
+    if (error) {
+      sonnerToast.error("Erro ao atualizar loja", { description: error.message });
+      throw new Error(error.message);
+    }
+
+    logAction(user, "UPDATE_STORE", { storeId, storeName: storeData.name });
+    loadStores(); // Recarrega a lista de lojas
     sonnerToast.success("Loja atualizada com sucesso!");
   };
 
   const deleteStore = async (storeId: string) => {
-    // No Supabase, isso faria uma chamada de API para deletar a loja.
     if (!user || user.position !== 'CEO') return;
-    const currentStores = getAllStoresFromStorage();
-    const updatedStores = currentStores.filter(s => s.id !== storeId);
-    // localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores)); // Removido
-    setStores(updatedStores);
+
+    const { error } = await supabase
+      .from('stores')
+      .delete()
+      .eq('id', storeId);
+
+    if (error) {
+      sonnerToast.error("Erro ao deletar loja", { description: error.message });
+      throw new Error(error.message);
+    }
+
     logAction(user, "DELETE_STORE", { storeId });
-    sonnerToast.warning("Loja removida do sistema.");
+    loadStores(); // Recarrega a lista de lojas
+    sonnerToast.success("Loja deletada com sucesso!");
   };
 
   const register = async (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => {
@@ -339,50 +384,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => {
-    // No Supabase, isso faria uma chamada de API para criar o usuário (Auth + Database).
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
-    const users = getAllUsersFromStorage();
-    if (users.some(u => u.email === data.email)) {
-      sonnerToast.error("Erro ao criar colaborador", { description: "Este email já está em uso." });
-      throw new Error("Email já cadastrado");
+    // 1. Cria o usuário no Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: data.email,
+      password: data.password,
+      options: {
+        data: {
+          full_name: data.fullName,
+          position: data.position,
+        }
+      }
+    });
+
+    if (authError) {
+      sonnerToast.error("Erro ao criar colaborador", { description: authError.message });
+      throw new Error(authError.message);
     }
 
+    if (!authData.user) {
+      sonnerToast.error("Erro ao criar colaborador", { description: "Usuário não retornado após o cadastro." });
+      throw new Error("User not returned after sign up");
+    }
+
+    // 2. Insere o perfil na tabela 'profiles'
     const hierarchy = getHierarchyByPosition(data.position as Position);
-    const newEmployee: StoredUser = {
-      ...data,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: new Date().toISOString(),
-      isActive: true,
-      needsApproval: false, // Usuário criado pelo RH não precisa de aprovação inicial de módulos
-      approvedModules: {},
-      hierarchyLevel: hierarchy.level,
-      canUseChat: true,
-      canManageModules: false,
-      canManageUsers: false,
-      position: data.position as Position,
-      password: data.password, // Armazena a senha
-      
-      // Inicializando todos os campos da ficha de admissão para evitar erros de tipo
+    const profileData = {
+      id: authData.user.id,
+      email: data.email,
+      full_name: data.fullName,
+      position: data.position,
+      hierarchy_level: hierarchy.level,
+      is_active: true,
+      needs_approval: false, // Usuário criado pelo RH não precisa de aprovação inicial de módulos
+      // Mapeamento dos campos adicionais
       cpf: data.cpf || "", 
       rg: data.rg || "", 
-      birthDate: data.birthDate || "", 
+      birth_date: data.birthDate || "", 
       nationality: data.nationality || "", 
-      maritalStatus: data.maritalStatus || "", 
+      marital_status: data.maritalStatus || "", 
       phone: data.phone || "", 
       department: data.department || "", 
-      hireDate: data.hireDate || "", 
+      hire_date: data.hireDate || "", 
       salary: data.salary || 0, 
       workload: data.workload || "",
+      store_ids: data.storeIds || [],
       address: data.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
-      bankDetails: data.bankDetails || { bank: "", agency: "", account: "" },
-      digitalSignature: data.digitalSignature || "",
-      lgpdAccepted: data.lgpdAccepted || false,
+      bank_details: data.bankDetails || { bank: "", agency: "", account: "" },
+      digital_signature: data.digitalSignature || "",
+      lgpd_accepted: data.lgpdAccepted || false,
     };
 
-    // users.push(newEmployee); // Removido
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-    logAction(user, "CREATE_EMPLOYEE", { email: newEmployee.email });
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .insert([profileData]);
+
+    if (profileError) {
+      // Se a inserção do perfil falhar, é ideal deletar o usuário do Auth, mas isso requer a service_role
+      // Por enquanto, apenas logamos o erro e informamos o usuário
+      console.error("Erro ao inserir perfil:", profileError);
+      sonnerToast.error("Erro ao criar colaborador", { description: "Perfil não pôde ser salvo no banco de dados." });
+      throw new Error(profileError.message);
+    }
+
+    logAction(user, "CREATE_EMPLOYEE", { email: data.email, position: data.position });
     loadUsers();
     
     sonnerToast.success("Colaborador criado com sucesso!");
