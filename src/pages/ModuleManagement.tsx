@@ -101,18 +101,13 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      // Permite o clique na linha para navegação
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleModuleClick(module.key)}
+                      // Removendo o onClick da linha para evitar conflitos
+                      className="hover:bg-muted/50"
                     >
-                      <TableCell className="font-medium">
-                        <Link 
-                            to={`/${module.key}`} 
-                            className="text-primary hover:underline"
-                            onClick={(e) => e.stopPropagation()} // Garante que o clique no link não acione o onClick da linha
-                        >
+                      <TableCell className="font-medium cursor-pointer" onClick={() => handleModuleClick(module.key)}>
+                        <span className="text-primary hover:underline">
                             {module.name}
-                        </Link>
+                        </span>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{module.description}</TableCell>
                       <TableCell>
@@ -135,7 +130,7 @@ export default function ModuleManagement() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={(e) => e.stopPropagation()} // IMPEDE A PROPAGAÇÃO DO CLIQUE PARA A LINHA
+                              // O clique no botão abre o menu, e o menu não propaga para a linha
                             >
                               <MoreVertical className="w-4 h-4" />
                             </Button>
@@ -143,7 +138,6 @@ export default function ModuleManagement() {
                           <DropdownMenuContent>
                             <DropdownMenuItem 
                                 onSelect={() => handleManagePermissionsClick(module)}
-                                // Não precisa de e.preventDefault() ou e.stopPropagation() aqui, pois onSelect já é um evento de alto nível
                             >
                               Gerenciar Permissões
                             </DropdownMenuItem>
