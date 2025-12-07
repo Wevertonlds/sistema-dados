@@ -79,13 +79,13 @@ export default function ModuleManagement() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Módulo</TableHead>
                   <TableHead>Descrição</TableHead>
-                  <TableHead>Permissões Disponíveis</TableHead>
+                  <TableHead className="min-w-[300px]">Permissões Disponíveis</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -97,7 +97,6 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      // Removendo onClick para evitar navegação incorreta
                     >
                       <TableCell className="font-medium">{module.name}</TableCell>
                       <TableCell className="text-muted-foreground">{module.description}</TableCell>
@@ -125,7 +124,7 @@ export default function ModuleManagement() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem onClick={(e) => handleManagePermissionsClick(e, module)}>
+                            <DropdownMenuItem onSelect={(e) => handleManagePermissionsClick(e as any, module)}>
                               Gerenciar Permissões
                             </DropdownMenuItem>
                           </DropdownMenuContent>
