@@ -71,7 +71,7 @@ export default function Documentation() {
   const [isDragOverFolder, setIsDragOverFolder] = useState(false); 
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
   
-  // NOVO ESTADO: Seleção Múltipla
+  // NOVO ESTADO: Seleção Múltpla
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
 
   const currentFolderId = searchParams.get("folderId") || null;
@@ -493,8 +493,6 @@ export default function Documentation() {
                 isTrashView={false}
                 isSelected={false} // Não usamos seleção na visualização normal por enquanto
                 onSelectChange={() => {}}
-                // NOVO: Adicionando o manipulador de clique na linha
-                onRowClick={item.type === 'file' ? () => handleDownload(item) : undefined}
             />
           ))}
           {items.length === 0 && (

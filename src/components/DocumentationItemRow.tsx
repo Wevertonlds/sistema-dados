@@ -45,9 +45,8 @@ interface DocumentationItemRowProps {
   onOpenMoveModal: (item: DocItem) => void; 
   onOpenShareLinkModal: (item: DocItem) => void;
   isTrashView: boolean;
-  isSelected: boolean; // NOVO
-  onSelectChange: (itemId: string, checked: boolean) => void; // NOVO
-  onRowClick?: () => void; // NOVO: Manipulador de clique na linha
+  isSelected: boolean;
+  onSelectChange: (itemId: string, checked: boolean) => void;
 }
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
@@ -76,7 +75,6 @@ export function DocumentationItemRow({
   isTrashView,
   isSelected,
   onSelectChange,
-  onRowClick, // Recebendo o novo prop
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
   const { deleteItem, canUserPerformAction, moveItem, getItem, restoreItem } = useDocumentation();
@@ -177,20 +175,15 @@ export function DocumentationItemRow({
       deleteItem(item.id, true); // Hard delete
   };
   
+  // Removendo handleRowClick e deixando o clique na linha sem efeito, exceto para navegação de pasta
   const handleRowClick = (e: React.MouseEvent) => {
       // Previne o clique se estiver renomeando ou se o clique for no menu de ações
       if (isRenaming || (e.target as HTMLElement).closest('button, a, input, .dropdown-menu')) {
           return;
       }
       
-      if (item.type === 'folder') {
-          // Se for pasta, permite a navegação padrão do RouterLink
-          return;
-      }
-      
-      if (item.type === 'file' && onRowClick) {
-          e.preventDefault(); // Previne qualquer navegação padrão
-          onRowClick();
+      if (item.type === 'file') {
+          e.preventDefault(); // Garante que o clique em arquivo não faça nada
       }
   };
 
@@ -202,11 +195,11 @@ export function DocumentationItemRow({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      onClick={handleRowClick} // Adicionando o manipulador de clique na linha
+      onClick={handleRowClick} // Mantendo o manipulador de clique na linha para prevenir ações indesejadas em arquivos
       className={cn(
         "group transition-colors",
         item.type === 'folder' && isDragOver && "bg-primary/10 border-primary border-2",
-        item.type === 'file' && onRowClick && "cursor-pointer hover:bg-muted/50", // Adiciona cursor pointer para arquivos
+        // Removendo o cursor pointer para arquivos
         isTrashView && "opacity-70"
       )}
     >
