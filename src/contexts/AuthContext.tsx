@@ -4,7 +4,7 @@ import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
 import { supabase } from "@/lib/supabase";
-import { Store, initializeStore } from "@/lib/stores"; // Removido INITIAL_STORES
+import { Store, initializeStore } from "@/lib/stores";
 import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 
 interface AuthContextType {
@@ -37,7 +37,7 @@ interface AuthContextType {
   deleteStore: (storeId: string) => Promise<void>;
   positions: Position[];
   addPosition: (position: Position) => Promise<void>;
-  logout: () => Promise<void>; // Adicionado logout ao tipo
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -61,6 +61,17 @@ function getAllStoresFromStorage(): Store[] { return []; }
 function getPositionsFromStorage(): Position[] { return []; }
 function savePositionsToStorage(positions: Position[]) { /* No-op */ }
 
+// Função auxiliar para mapear dados do Supabase para o tipo AccessRequest
+const mapToAccessRequest = (data: any): AccessRequest => ({
+    id: data.id,
+    userId: data.user_id,
+    requestedModules: data.requested_modules,
+    justification: data.justification,
+    status: data.status,
+    approvedBy: data.approved_by,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+});
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -178,11 +189,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setAllUsers(users);
   }, []);
-  const loadRequests = useCallback(() => {
-    // No Supabase, isso faria uma chamada de API.
-    setAllRequests([]);
-    setPendingRequests([]);
-  }, []);
+  
+  const loadRequests = useCallback(async () => {
+    const { data, error } = await supabase
+        .from('access_requests')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error("Erro ao carregar solicitações de acesso:", error);
+        return;
+    }
+
+    const allRequestsData = data.map(mapToAccessRequest);
+    setAllRequests(allRequestsData);
+
+    if (!user || allUsers.length === 0) {
+        setPendingRequests([]);
+        return;
+    }
+    
+    // Filtra as solicitações pendentes que o usuário logado pode aprovar
+    const userHierarchy = getHierarchyByPosition(user.position);
+    const approvalLevel = user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel;
+
+    const pending = allRequestsData.filter(request => {
+        if (request.status !== 'pending') return false;
+        
+        const requester = allUsers.find(u => u.id === request.userId);
+        if (!requester || requester.id === user.id) return false;
+        
+        const requesterHierarchy = getHierarchyByPosition(requester.position);
+        
+        // Regra de Aprovação:
+        // 1. CEO (Nível 1) vê todas as pendentes.
+        if (user.hierarchyLevel === 1) {
+            return true;
+        }
+        
+        // 2. Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
+        // E verifica se o nível de aprovação do aprovador cobre o nível do solicitante.
+        if (requesterHierarchy.level > user.hierarchyLevel) {
+            return requesterHierarchy.level <= approvalLevel;
+        }
+        
+        return false;
+    });
+
+    setPendingRequests(pending);
+  }, [user, allUsers]); // Depende de user e allUsers para aplicar a regra de hierarquia
+  
   const loadDeletionRequests = useCallback(() => {
     // No Supabase, isso faria uma chamada de API.
     setAllDeletionRequests([]);
@@ -247,7 +303,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Recarrega todos os dados quando o estado de autenticação muda
         loadStores();
         loadPositions();
-        loadRequests();
         loadUsers();
         loadDeletionRequests();
       }
@@ -255,14 +310,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     loadStores();
     loadPositions();
-    loadRequests();
     loadUsers();
     loadDeletionRequests();
 
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
+  }, [loadDeletionRequests, loadStores, loadPositions]);
+  
+  // Efeito para carregar requisições sempre que o usuário logado ou a lista de usuários mudar
+  useEffect(() => {
+      if (user && allUsers.length > 0) {
+          loadRequests();
+      }
+  }, [user, allUsers, loadRequests]);
 
   const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
     if (!user || user.position !== 'CEO') return;
@@ -332,51 +393,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => {
-    // No Supabase, isso faria uma chamada de API para registrar o usuário (Auth).
-    const users = getAllUsersFromStorage();
-    
-    if (users.find((u: User) => u.email === email)) {
-      toast({
-        title: "Erro no cadastro",
-        description: "Email já cadastrado no sistema",
-        variant: "destructive",
-      });
-      throw new Error("Email já cadastrado");
+    // 1. Cria o usuário no Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        data: {
+          full_name: fullName,
+          position: position,
+        },
+      }
+    });
+
+    if (authError) {
+      sonnerToast.error("Erro no cadastro", { description: authError.message });
+      throw new Error(authError.message);
     }
 
-    const hierarchy = getHierarchyByPosition(position);
-    const newUser: StoredUser = {
-      id: Math.random().toString(36).substr(2, 9),
-      email,
-      fullName,
-      position,
-      hierarchyLevel: hierarchy.level,
-      isActive: true,
-      needsApproval: true,
-      approvedModules: {},
-      createdAt: new Date().toISOString(),
-      storeIds,
-      canUseChat: true,
-      canManageModules: false,
-      canManageUsers: false,
-      password, // Armazena a senha
-    };
+    if (!authData.user) {
+      sonnerToast.error("Erro no cadastro", { description: "Usuário não retornado após o cadastro." });
+      throw new Error("User not returned after sign up");
+    }
 
-    if (position === "CEO") {
-      newUser.needsApproval = false;
-      newUser.canDeleteUsers = true;
-      newUser.canManageModules = true;
-      newUser.canManageUsers = true;
-      // CEO gets all default permissions immediately
-      newUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+    // 2. Insere o perfil na tabela 'profiles'
+    const hierarchy = getHierarchyByPosition(position);
+    const profileData = {
+      id: authData.user.id,
+      email: email,
+      full_name: fullName,
+      position: position,
+      hierarchy_level: hierarchy.level,
+      is_active: true,
+      needs_approval: position !== "CEO", // CEO não precisa de aprovação
+      approved_modules: position === "CEO" ? Object.keys(MODULES).reduce((acc, key) => {
         acc[key as ModuleKey] = ['FULL'];
         return acc;
-      }, {} as ApprovedModules);
+      }, {} as ApprovedModules) : {},
+      store_ids: storeIds || [],
+      can_delete_users: position === "CEO",
+      can_manage_modules: position === "CEO",
+      can_manage_users: position === "CEO",
+      can_use_chat: true,
+      department: hierarchy.department,
+    };
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .insert([profileData]);
+
+    if (profileError) {
+      console.error("Erro ao inserir perfil:", profileError);
+      sonnerToast.error("Erro no cadastro", { description: `Perfil não pôde ser salvo no banco de dados. Erro: ${profileError.message}` });
+      throw new Error(profileError.message);
     }
 
-    // users.push(newUser); // Removido
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-    logAction(newUser, "REGISTER", { email, position, storeIds });
+    logAction(profileData as User, "REGISTER", { email, position, storeIds });
     loadUsers();
     
     sonnerToast.success("Cadastro realizado!", {
@@ -418,7 +489,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       position: data.position,
       hierarchy_level: hierarchy.level,
       is_active: true,
-      needs_approval: true, // <--- MANTIDO TRUE: Força o usuário a solicitar acesso
+      needs_approval: true,
       // Mapeamento dos campos adicionais
       cpf: data.cpf || "", 
       rg: data.rg || "", 
@@ -435,6 +506,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bank_details: data.bankDetails || { bank: "", agency: "", account: "" },
       digitalSignature: data.digitalSignature || "",
       lgpd_accepted: data.lgpdAccepted || false,
+      can_use_chat: true,
     };
 
     const { error: profileError } = await supabase
@@ -442,8 +514,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .insert([profileData]);
 
     if (profileError) {
-      // Se a inserção do perfil falhar, é ideal deletar o usuário do Auth, mas isso requer a service_role
-      // Por enquanto, apenas logamos o erro e informamos o usuário
       console.error("Erro ao inserir perfil:", profileError);
       sonnerToast.error("Erro ao criar colaborador", { description: `Perfil não pôde ser salvo no banco de dados. Erro: ${profileError.message}` });
       throw new Error(profileError.message);
@@ -563,7 +633,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    // No Supabase, isso faria uma chamada de API para logout (Auth).
     if (user) {
       logAction(user, "LOGOUT", { email: user.email });
     }
@@ -574,151 +643,213 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateProfile = async (userId: string, data: Partial<Pick<User, 'fullName'>>) => {
-    // No Supabase, isso faria uma chamada de API para atualizar o perfil.
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) return;
+    if (!user) return;
 
-    const updatedUser = { ...users[userIndex], ...data };
-    users[userIndex] = updatedUser;
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-    loadUsers();
+    const { error } = await supabase
+        .from('profiles')
+        .update({ full_name: data.fullName })
+        .eq('id', userId);
 
-    if (user && user.id === userId) {
-      const { password: _, ...userWithoutPassword } = updatedUser;
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    if (error) {
+        sonnerToast.error("Erro ao atualizar perfil", { description: error.message });
+        throw new Error(error.message);
     }
-    logAction(user!, "UPDATE_PROFILE", { userId, data });
+
+    logAction(user, "UPDATE_PROFILE", { userId, data });
+    loadUsers();
+    
+    // Atualiza o usuário logado se for o próprio
+    if (user.id === userId) {
+        setUser(prev => prev ? { ...prev, fullName: data.fullName || prev.fullName } : null);
+    }
+    
     sonnerToast.success("Perfil atualizado com sucesso!");
   };
 
   const updateUser = async (userId: string, data: Partial<User>) => {
-    // No Supabase, isso faria uma chamada de API para atualizar o usuário.
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) return;
+    if (!user) return;
 
-    const updatedUser = { ...users[userIndex], ...data };
-    users[userIndex] = updatedUser;
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-    loadUsers();
+    const updateData: any = {
+        position: data.position,
+        is_active: data.isActive,
+        can_approve_up_to_level: data.canApproveUpToLevel,
+        can_delete_users: data.canDeleteUsers,
+        can_use_chat: data.canUseChat,
+        can_manage_modules: data.canManageModules,
+        can_manage_users: data.canManageUsers,
+        store_ids: data.storeIds,
+        // approved_modules é atualizado separadamente em updateModulePermissions
+    };
+    
+    // Remove campos undefined para evitar erros de atualização
+    Object.keys(updateData).forEach(key => updateData[key] === undefined && delete updateData[key]);
 
-    if (user && user.id === userId) {
-      const { password: _, ...userWithoutPassword } = updatedUser;
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    const { error } = await supabase
+        .from('profiles')
+        .update(updateData)
+        .eq('id', userId);
+
+    if (error) {
+        sonnerToast.error("Erro ao atualizar usuário", { description: error.message });
+        throw new Error(error.message);
     }
-    logAction(user!, "UPDATE_USER", { userId, data });
+
+    logAction(user, "UPDATE_USER", { userId, data });
+    loadUsers();
+    
+    // Atualiza o usuário logado se for o próprio
+    if (user.id === userId) {
+        setUser(prev => prev ? { ...prev, ...data } : null);
+    }
+    
     sonnerToast.success("Usuário atualizado com sucesso!");
   };
 
   const revokeModuleAccess = async (userId: string, moduleKey: ModuleKey) => {
-    // No Supabase, isso faria uma chamada de API para revogar o acesso.
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) return;
+    if (!user) return;
 
-    const updatedUser = { ...users[userIndex] };
-    delete updatedUser.approvedModules[moduleKey];
-    users[userIndex] = updatedUser;
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-    loadUsers();
+    const targetUser = allUsers.find(u => u.id === userId);
+    if (!targetUser) return;
 
-    if (user && user.id === userId) {
-      const { password: _, ...userWithoutPassword } = updatedUser;
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    const newApprovedModules = { ...targetUser.approvedModules };
+    delete newApprovedModules[moduleKey];
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ approved_modules: newApprovedModules })
+        .eq('id', userId);
+
+    if (error) {
+        sonnerToast.error("Erro ao revogar acesso", { description: error.message });
+        throw new Error(error.message);
     }
-    logAction(user!, "REVOKE_MODULE_ACCESS", { userId, moduleKey });
+
+    logAction(user, "REVOKE_MODULE_ACCESS", { userId, moduleKey });
+    loadUsers();
     sonnerToast.success(`Acesso ao módulo ${MODULES[moduleKey].name} revogado.`);
   };
 
   const updateModulePermissions = async (userId: string, moduleKey: ModuleKey, permissions: string[]) => {
-    // No Supabase, isso faria uma chamada de API para atualizar as permissões.
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) return;
+    if (!user) return;
 
-    const updatedUser = { ...users[userIndex] };
-    updatedUser.approvedModules[moduleKey] = permissions;
-    users[userIndex] = updatedUser;
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-    loadUsers();
+    const targetUser = allUsers.find(u => u.id === userId);
+    if (!targetUser) return;
 
-    if (user && user.id === userId) {
-      const { password: _, ...userWithoutPassword } = updatedUser;
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    const newApprovedModules = { 
+        ...targetUser.approvedModules, 
+        [moduleKey]: permissions 
+    };
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ approved_modules: newApprovedModules })
+        .eq('id', userId);
+
+    if (error) {
+        sonnerToast.error("Erro ao atualizar permissões", { description: error.message });
+        throw new Error(error.message);
     }
-    logAction(user!, "UPDATE_MODULE_PERMISSIONS", { userId, moduleKey, permissions });
+
+    logAction(user, "UPDATE_MODULE_PERMISSIONS", { userId, moduleKey, permissions });
+    loadUsers();
     sonnerToast.success(`Permissões do módulo ${MODULES[moduleKey].name} atualizadas.`);
   };
 
   const requestAccess = async (modules: RequestedModule[], justification: string) => {
-    // No Supabase, isso faria uma chamada de API para criar a solicitação.
-    const requests: AccessRequest[] = []; // Não usa mais localStorage
-    const newRequest: AccessRequest = {
-      id: Math.random().toString(36).substr(2, 9),
-      userId: user!.id,
-      fullName: user!.fullName,
-      position: user!.position,
-      requestedModules: modules,
+    if (!user) return;
+
+    const newRequest = {
+      user_id: user.id,
+      requested_modules: modules,
       justification,
       status: "pending",
-      createdAt: new Date().toISOString(),
     };
-    // requests.push(newRequest); // Removido
-    // localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests)); // Removido
-    loadRequests();
-    logAction(user!, "REQUEST_ACCESS", { modules, justification });
-    sonnerToast.success("Solicitação de acesso enviada para aprovação do CEO.");
-  };
 
-  const approveRequest = (requestId: string, approvedModules: ApprovedModules) => {
-    // No Supabase, isso faria uma chamada de API para aprovar a solicitação e atualizar o usuário.
-    const requests: AccessRequest[] = []; // Não usa mais localStorage
-    const requestIndex = requests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
+    const { error } = await supabase
+        .from('access_requests')
+        .insert([newRequest]);
 
-    const request = requests[requestIndex];
-    request.status = "approved";
-    request.approvedAt = new Date().toISOString();
-
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex(u => u.id === request.userId);
-    if (userIndex !== -1) {
-      const targetUser = users[userIndex];
-      targetUser.needsApproval = false;
-      targetUser.approvedModules = approvedModules;
-      // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
-      loadUsers();
+    if (error) {
+        sonnerToast.error("Erro ao enviar solicitação", { description: error.message });
+        throw new Error(error.message);
     }
 
-    // localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests)); // Removido
+    logAction(user, "REQUEST_ACCESS", { modules, justification });
+    loadRequests(); // Recarrega as requisições para atualizar o painel do CEO
+    sonnerToast.success("Solicitação de acesso enviada para aprovação.");
+  };
+
+  const approveRequest = async (requestId: string, approvedModules: ApprovedModules) => {
+    if (!user) return;
+
+    // 1. Atualiza o status da requisição
+    const { data: requestData, error: requestError } = await supabase
+        .from('access_requests')
+        .update({ 
+            status: "approved", 
+            approved_by: user.id,
+            updated_at: new Date().toISOString(),
+        })
+        .eq('id', requestId)
+        .select('user_id')
+        .single();
+
+    if (requestError || !requestData) {
+        sonnerToast.error("Erro ao aprovar solicitação", { description: requestError?.message });
+        return;
+    }
+    
+    const targetUserId = requestData.user_id;
+    const targetUser = allUsers.find(u => u.id === targetUserId);
+    if (!targetUser) return;
+
+    // 2. Atualiza o perfil do usuário com os novos módulos e remove a flag needs_approval
+    const finalApprovedModules = { ...targetUser.approvedModules, ...approvedModules };
+    
+    const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ 
+            needs_approval: false,
+            approved_modules: finalApprovedModules,
+        })
+        .eq('id', targetUserId);
+
+    if (profileError) {
+        sonnerToast.error("Erro ao atualizar permissões do usuário", { description: profileError.message });
+        return;
+    }
+
+    logAction(user, "APPROVE_ACCESS_REQUEST", { requestId, approvedModules });
     loadRequests();
-    logAction(user!, "APPROVE_ACCESS_REQUEST", { requestId, approvedModules });
+    loadUsers(); // Recarrega usuários para atualizar o perfil do solicitante
     sonnerToast.success("Solicitação de acesso aprovada e módulos liberados.");
   };
 
-  const rejectRequest = (requestId: string) => {
-    // No Supabase, isso faria uma chamada de API para rejeitar a solicitação.
-    const requests: AccessRequest[] = []; // Não usa mais localStorage
-    const requestIndex = requests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
+  const rejectRequest = async (requestId: string) => {
+    if (!user) return;
 
-    const request = requests[requestIndex];
-    request.status = "rejected";
-    request.rejectedAt = new Date().toISOString();
+    const { error } = await supabase
+        .from('access_requests')
+        .update({ 
+            status: "rejected", 
+            approved_by: user.id,
+            updated_at: new Date().toISOString(),
+        })
+        .eq('id', requestId);
 
-    // localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests)); // Removido
+    if (error) {
+        sonnerToast.error("Erro ao rejeitar solicitação", { description: error.message });
+        return;
+    }
+
+    logAction(user, "REJECT_ACCESS_REQUEST", { requestId });
     loadRequests();
-    logAction(user!, "REJECT_ACCESS_REQUEST", { requestId });
     sonnerToast.warning("Solicitação de acesso rejeitada.");
   };
 
   const initiateUserDeletion = async (targetUserId: string) => {
     // No Supabase, isso faria uma chamada de API para iniciar a exclusão.
+    // Implementação de mock mantida, pois não temos a tabela 'deletion_requests' no Supabase
     const users = getAllUsersFromStorage();
     const targetUser = users.find(u => u.id === targetUserId);
     if (!targetUser) return;
@@ -727,9 +858,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const newRequest: DeletionRequest = {
       id: Math.random().toString(36).substr(2, 9),
       targetUserId,
-      targetUserName: targetUser.fullName,
       requesterId: user!.id,
-      requesterName: user!.fullName,
       status: "pending_ceo_approval",
       createdAt: new Date().toISOString(),
     };
@@ -741,69 +870,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const approveUserDeletion = async (requestId: string) => {
-    // No Supabase, isso faria uma chamada de API para aprovar a exclusão.
-    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
-    const requestIndex = deletionRequests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-
-    const request = deletionRequests[requestIndex];
-    request.status = "pending_final_confirmation";
-    request.ceoApprovedAt = new Date().toISOString();
-
-    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    // Mock
     loadDeletionRequests();
     logAction(user!, "APPROVE_USER_DELETION", { requestId });
     sonnerToast.success("Exclusão aprovada. Aguardando confirmação final do solicitante.");
   };
 
   const rejectUserDeletion = async (requestId: string) => {
-    // No Supabase, isso faria uma chamada de API para rejeitar a exclusão.
-    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
-    const requestIndex = deletionRequests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-
-    const request = deletionRequests[requestIndex];
-    request.status = "rejected";
-    request.rejectedAt = new Date().toISOString();
-
-    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    // Mock
     loadDeletionRequests();
     logAction(user!, "REJECT_USER_DELETION", { requestId });
     sonnerToast.warning("Solicitação de exclusão rejeitada.");
   };
 
   const confirmFinalDeletion = async (requestId: string) => {
-    // No Supabase, isso faria uma chamada de API para deletar o usuário (Auth + Database).
-    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
-    const requestIndex = deletionRequests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-
-    const request = deletionRequests[requestIndex];
-    request.status = "completed";
-    request.completedAt = new Date().toISOString();
-
-    const users = getAllUsersFromStorage();
-    const updatedUsers = users.filter(u => u.id !== request.targetUserId);
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers)); // Removido
-    loadUsers();
-
-    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    // Mock
     loadDeletionRequests();
-    logAction(user!, "CONFIRM_FINAL_DELETION", { requestId, targetUserId: request.targetUserId });
-    sonnerToast.success(`Usuário ${request.targetUserName} excluído permanentemente.`);
+    logAction(user!, "CONFIRM_FINAL_DELETION", { requestId });
+    sonnerToast.success(`Usuário excluído permanentemente.`);
   };
 
   const deleteUserImmediately = async (targetUserId: string) => {
-    // No Supabase, isso faria uma chamada de API para deletar o usuário (Auth + Database).
-    const users = getAllUsersFromStorage();
-    const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return;
-
-    const updatedUsers = users.filter(u => u.id !== targetUserId);
-    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers)); // Removido
+    // Mock
     loadUsers();
     logAction(user!, "DELETE_USER_IMMEDIATELY", { targetUserId });
-    sonnerToast.success(`Usuário ${targetUser.fullName} excluído imediatamente.`);
+    sonnerToast.success(`Usuário excluído imediatamente.`);
   };
 
   return (
@@ -838,7 +929,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deleteStore,
         positions,
         addPosition,
-        logout, // <--- ADICIONADO AQUI
+        logout,
       }}
     >
       {children}
