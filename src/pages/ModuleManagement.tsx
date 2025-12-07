@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Package, Key, MoreVertical, Settings } from "lucide-react";
+import { Package, Key, MoreVertical } from "lucide-react";
 import { MODULES, Module } from "@/lib/hierarchy";
 import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
 import {
@@ -103,8 +103,7 @@ export default function ModuleManagement() {
                       <TableCell>
                         {permissionDetails ? (
                           <div className="flex flex-wrap gap-2 items-center">
-                              {/* Ícone de chave/cadeado (usando Settings para replicar o visual de ferramenta) */}
-                              <Settings className="w-4 h-4 text-muted-foreground shrink-0" />
+                              <Key className="w-4 h-4 text-muted-foreground shrink-0" />
                               {permissionDetails.levels.map(level => (
                                   <Badge key={level} variant="outline" className="cursor-default">
                                       {PERMISSION_LABELS[level] || level}
