@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,15 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Package, Key, MoreVertical } from "lucide-react";
 import { MODULES, Module } from "@/lib/hierarchy";
 import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { User } from "@/types/auth";
-import { SelectUserForPermissionsModal } from "@/components/SelectUserForPermissionsModal";
-import { EditUserModal } from "@/components/EditUserModal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
@@ -33,9 +24,10 @@ export default function ModuleManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [isSelectUserModalOpen, setIsSelectUserModalOpen] = useState(false);
-  const [selectedUserForEditing, setSelectedUserForEditing] = useState<User | null>(null);
-  const [contextModule, setContextModule] = useState<Module | null>(null);
+  // Removendo estados de modal e seleção de usuário, pois a navegação será direta.
+  // const [isSelectUserModalOpen, setIsSelectUserModalOpen] = useState(false);
+  // const [selectedUserForEditing, setSelectedUserForEditing] = useState<User | null>(null);
+  // const [contextModule, setContextModule] = useState<Module | null>(null);
 
   const isCEO = user?.position === 'CEO';
 
@@ -53,23 +45,12 @@ export default function ModuleManagement() {
   }
 
   const allModules = Object.values(MODULES);
-
-  const handleManagePermissionsClick = (e: React.MouseEvent, module: Module) => {
-    e.stopPropagation();
-    setContextModule(module);
-    setIsSelectUserModalOpen(true);
-  };
-
-  const handleUserSelected = (userToEdit: User) => {
-    setIsSelectUserModalOpen(false);
-    setSelectedUserForEditing(userToEdit);
-  };
-
-  const handleCloseEditModal = () => {
-    setSelectedUserForEditing(null);
-    setContextModule(null);
-  };
   
+  // Ação de clique no nome do módulo
+  const handleModuleClick = (moduleKey: string) => {
+      navigate(`/${moduleKey}`);
+  };
+
   const renderModuleCatalog = () => (
     <Card className="border-0 shadow-none">
         <CardHeader>
@@ -86,7 +67,7 @@ export default function ModuleManagement() {
                   <TableHead>Módulo</TableHead>
                   <TableHead>Descrição</TableHead>
                   <TableHead className="min-w-[300px]">Permissões Disponíveis</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
+                  {/* Removendo a coluna de Ações/Menu de 3 pontos */}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -97,12 +78,19 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleModuleClick(module.key)}
                     >
-                      <TableCell className="font-medium">{module.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <Link to={`/${module.key}`} className="text-primary hover:underline">
+                            {module.name}
+                        </Link>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{module.description}</TableCell>
                       <TableCell>
                         {permissionDetails ? (
                           <div className="flex flex-wrap gap-2 items-center">
+                              {/* Usando Key para representar as permissões, como na imagem */}
                               <Key className="w-4 h-4 text-muted-foreground shrink-0" />
                               {permissionDetails.levels.map(level => (
                                   <Badge key={level} variant="outline" className="cursor-default">
@@ -114,24 +102,7 @@ export default function ModuleManagement() {
                           <span className="text-sm text-muted-foreground">Nenhuma permissão configurada</span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            <DropdownMenuItem onSelect={(e) => handleManagePermissionsClick(e as any, module)}>
-                              Gerenciar Permissões
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+                      {/* Removendo a célula de Ações */}
                     </TableRow>
                   );
                 })}
@@ -160,25 +131,7 @@ export default function ModuleManagement() {
         </TabsContent>
       </Tabs>
 
-      {contextModule && (
-        <SelectUserForPermissionsModal
-          open={isSelectUserModalOpen}
-          onClose={() => {
-            setIsSelectUserModalOpen(false);
-            setContextModule(null);
-          }}
-          onSelectUser={handleUserSelected}
-          moduleName={contextModule.name}
-        />
-      )}
-
-      {selectedUserForEditing && (
-        <EditUserModal
-          user={selectedUserForEditing}
-          open={!!selectedUserForEditing}
-          onClose={handleCloseEditModal}
-        />
-      )}
+      {/* Removendo modais de gerenciamento de permissões */}
     </>
   );
 }
