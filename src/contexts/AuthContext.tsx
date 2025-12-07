@@ -98,10 +98,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const stores: Store[] = data.map((storeData: any) => ({
       id: storeData.id,
       name: storeData.name,
+      cnpj: storeData.cnpj, // Adicionado CNPJ
+      phone: storeData.phone, // Adicionado phone
+      email: storeData.email, // Adicionado email
       address: storeData.address,
+      employeeCount: storeData.employee_count, // Adicionado employeeCount
       operatingHours: storeData.operating_hours,
       createdAt: storeData.created_at,
-      isActive: storeData.is_active,
+      // is_active não existe na tabela stores, removido
     }));
 
     setStores(stores);
@@ -166,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       approvedModules: profileData.approved_modules || {},
       createdAt: profileData.created_at,
       storeIds: profileData.store_ids || [],
+      canApproveUpToLevel: profileData.can_approve_up_to_level, // Adicionado
       canDeleteUsers: profileData.can_delete_users || false,
       canUseChat: profileData.can_use_chat || false,
       canManageModules: profileData.can_manage_modules || false,
@@ -181,8 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hireDate: profileData.hire_date || "", 
       salary: profileData.salary || 0, 
       workload: profileData.workload || "",
-      address: profileData.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
-      bankDetails: profileData.bank_details || { bank: "", agency: "", account: "" },
+      address: profileData.address || undefined, // Usando undefined se vazio
+      bankDetails: profileData.bank_details || undefined, // Usando undefined se vazio
       digitalSignature: profileData.digital_signature || "",
       lgpdAccepted: profileData.lgpd_accepted || false,
     }));
@@ -239,12 +244,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPendingRequests(pending);
   }, [user, allUsers]); // Depende de user e allUsers para aplicar a regra de hierarquia
   
-  const loadDeletionRequests = useCallback(() => {
-    // No Supabase, isso faria uma chamada de API.
-    setAllDeletionRequests([]);
-    setDeletionRequests([]);
-    setRequestsToConfirm([]);
-  }, []);
+  const loadDeletionRequests = useCallback(async () => {
+    // A tabela 'deletion_requests' não existe no schema fornecido.
+    // Vamos simular o carregamento, mas manter a estrutura para futura implementação no Supabase.
+    
+    // Se a tabela existisse, a query seria:
+    /*
+    const { data, error } = await supabase
+        .from('deletion_requests')
+        .select('*')
+        .order('created_at', { ascending: false });
+    
+    if (error) {
+        console.error("Erro ao carregar solicitações de exclusão:", error);
+        return;
+    }
+    const all = data.map(mapToDeleteRequest);
+    */
+    
+    const all: DeletionRequest[] = []; // Mocking empty array
+    setAllDeletionRequests(all);
+
+    if (!user) {
+        setDeletionRequests([]);
+        setRequestsToConfirm([]);
+        return;
+    }
+    
+    // Mocking filtering logic based on user role
+    const pendingCEO = all.filter(req => req.status === 'pending_ceo_approval');
+    const pendingConfirm = all.filter(req => req.status === 'pending_final_confirmation' && req.requesterId === user.id);
+
+    setDeletionRequests(pendingCEO);
+    setRequestsToConfirm(pendingConfirm);
+  }, [user]);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -270,6 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             approvedModules: profileData.approved_modules || {},
             createdAt: profileData.created_at,
             storeIds: profileData.store_ids || [],
+            canApproveUpToLevel: profileData.can_approve_up_to_level, // Adicionado
             canDeleteUsers: profileData.can_delete_users || false,
             canUseChat: profileData.can_use_chat || false,
             canManageModules: profileData.can_manage_modules || false,
@@ -285,8 +319,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             hireDate: profileData.hire_date || "", 
             salary: profileData.salary || 0, 
             workload: profileData.workload || "",
-            address: profileData.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
-            bankDetails: profileData.bank_details || { bank: "", agency: "", account: "" },
+            address: profileData.address || undefined,
+            bankDetails: profileData.bank_details || undefined,
             digitalSignature: profileData.digital_signature || "",
             lgpdAccepted: profileData.lgpd_accepted || false,
           };
@@ -330,9 +364,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const storeToInsert = {
       name: storeData.name,
+      cnpj: storeData.cnpj,
+      phone: storeData.phone,
+      email: storeData.email,
       address: storeData.address,
+      employee_count: storeData.employeeCount,
       operating_hours: storeData.operatingHours || initializeStore(storeData).operatingHours,
-      is_active: true,
     };
 
     const { error } = await supabase
@@ -352,12 +389,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
     if (!user || user.position !== 'CEO') return;
 
-    const storeToUpdate = {
+    const storeToUpdate: any = {
       name: storeData.name,
+      cnpj: storeData.cnpj,
+      phone: storeData.phone,
+      email: storeData.email,
       address: storeData.address,
+      employee_count: storeData.employeeCount,
       operating_hours: storeData.operatingHours,
-      is_active: storeData.isActive,
     };
+    
+    // Remove campos undefined para evitar erros de atualização
+    Object.keys(storeToUpdate).forEach(key => storeToUpdate[key] === undefined && delete storeToUpdate[key]);
 
     const { error } = await supabase
       .from('stores')
@@ -399,8 +442,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: password,
       options: {
         data: {
-          full_name: fullName,
-          position: position,
+          fullName: fullName, // Usando 'fullName' para o trigger
+          position: position, // Usando 'position' para o trigger
+          hierarchyLevel: getHierarchyByPosition(position).level, // Passando nível para o trigger
+          storeIds: storeIds, // Passando storeIds para o trigger
+          // Outros campos necessários para o handle_new_user
         },
       }
     });
@@ -415,39 +461,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("User not returned after sign up");
     }
 
-    // 2. Insere o perfil na tabela 'profiles'
-    const hierarchy = getHierarchyByPosition(position);
-    const profileData = {
-      id: authData.user.id,
-      email: email,
-      full_name: fullName,
-      position: position,
-      hierarchy_level: hierarchy.level,
-      is_active: true,
-      needs_approval: position !== "CEO", // CEO não precisa de aprovação
-      approved_modules: position === "CEO" ? Object.keys(MODULES).reduce((acc, key) => {
-        acc[key as ModuleKey] = ['FULL'];
-        return acc;
-      }, {} as ApprovedModules) : {},
-      store_ids: storeIds || [],
-      can_delete_users: position === "CEO",
-      can_manage_modules: position === "CEO",
-      can_manage_users: position === "CEO",
-      can_use_chat: true,
-      department: hierarchy.department,
-    };
+    // O perfil é criado automaticamente pelo trigger handle_new_user.
+    // Não precisamos mais da inserção manual aqui.
 
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert([profileData]);
-
-    if (profileError) {
-      console.error("Erro ao inserir perfil:", profileError);
-      sonnerToast.error("Erro no cadastro", { description: `Perfil não pôde ser salvo no banco de dados. Erro: ${profileError.message}` });
-      throw new Error(profileError.message);
-    }
-
-    logAction(profileData as User, "REGISTER", { email, position, storeIds });
+    logAction(authData.user as unknown as User, "REGISTER", { email, position, storeIds });
     loadUsers();
     
     sonnerToast.success("Cadastro realizado!", {
@@ -458,14 +475,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => {
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
+    const hierarchy = getHierarchyByPosition(data.position as Position);
+
     // 1. Cria o usuário no Supabase Auth
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
         data: {
-          full_name: data.fullName,
+          fullName: data.fullName,
           position: data.position,
+          hierarchyLevel: hierarchy.level,
+          storeIds: data.storeIds,
+          // Campos adicionais para o trigger handle_new_user
+          cpf: data.cpf,
+          rg: data.rg,
+          birthDate: data.birthDate,
+          nationality: data.nationality,
+          maritalStatus: data.maritalStatus,
+          phone: data.phone,
+          department: data.department,
+          hireDate: data.hireDate,
+          salary: data.salary,
+          workload: data.workload,
+          address: data.address,
+          bankDetails: data.bankDetails,
+          digitalSignature: data.digitalSignature,
+          lgpdAccepted: data.lgpdAccepted,
+          needsApproval: true,
+          canUseChat: true,
         },
       }
     });
@@ -480,44 +518,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("User not returned after sign up");
     }
 
-    // 2. Insere o perfil na tabela 'profiles'
-    const hierarchy = getHierarchyByPosition(data.position as Position);
-    const profileData = {
-      id: authData.user.id,
-      email: data.email,
-      full_name: data.fullName,
-      position: data.position,
-      hierarchy_level: hierarchy.level,
-      is_active: true,
-      needs_approval: true,
-      // Mapeamento dos campos adicionais
-      cpf: data.cpf || "", 
-      rg: data.rg || "", 
-      birth_date: data.birthDate || "", 
-      nationality: data.nationality || "", 
-      marital_status: data.maritalStatus || "", 
-      phone: data.phone || "", 
-      department: data.department || "", 
-      hire_date: data.hireDate || "", 
-      salary: data.salary || 0, 
-      workload: data.workload || "",
-      store_ids: data.storeIds || [],
-      address: data.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
-      bank_details: data.bankDetails || { bank: "", agency: "", account: "" },
-      digitalSignature: data.digitalSignature || "",
-      lgpd_accepted: data.lgpdAccepted || false,
-      can_use_chat: true,
-    };
-
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert([profileData]);
-
-    if (profileError) {
-      console.error("Erro ao inserir perfil:", profileError);
-      sonnerToast.error("Erro ao criar colaborador", { description: `Perfil não pôde ser salvo no banco de dados. Erro: ${profileError.message}` });
-      throw new Error(profileError.message);
-    }
+    // O perfil é criado automaticamente pelo trigger handle_new_user.
+    // A inserção manual do perfil foi removida.
 
     logAction(user, "CREATE_EMPLOYEE", { email: data.email, position: data.position });
     loadUsers();
@@ -584,6 +586,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       approvedModules: profileData.approved_modules || {},
       createdAt: profileData.created_at,
       storeIds: profileData.store_ids || [],
+      canApproveUpToLevel: profileData.can_approve_up_to_level,
       canDeleteUsers: profileData.can_delete_users || false,
       canUseChat: profileData.can_use_chat || false,
       canManageModules: profileData.can_manage_modules || false,
@@ -599,8 +602,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hireDate: profileData.hire_date || "", 
       salary: profileData.salary || 0, 
       workload: profileData.workload || "",
-      address: profileData.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
-      bankDetails: profileData.bank_details || { bank: "", agency: "", account: "" },
+      address: profileData.address || undefined,
+      bankDetails: profileData.bank_details || undefined,
       digitalSignature: profileData.digital_signature || "",
       lgpdAccepted: profileData.lgpd_accepted || false,
     };
@@ -848,52 +851,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const initiateUserDeletion = async (targetUserId: string) => {
-    // No Supabase, isso faria uma chamada de API para iniciar a exclusão.
-    // Implementação de mock mantida, pois não temos a tabela 'deletion_requests' no Supabase
-    const users = getAllUsersFromStorage();
-    const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return;
-
-    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
-    const newRequest: DeletionRequest = {
-      id: Math.random().toString(36).substr(2, 9),
-      targetUserId,
-      requesterId: user!.id,
-      status: "pending_ceo_approval",
-      createdAt: new Date().toISOString(),
-    };
-    // deletionRequests.push(newRequest); // Removido
-    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
-    loadDeletionRequests();
-    logAction(user!, "INITIATE_USER_DELETION", { targetUserId });
-    sonnerToast.info(`Solicitação de exclusão para ${targetUser.fullName} enviada para aprovação.`);
+    // Mock: A tabela 'deletion_requests' não existe no schema fornecido.
+    sonnerToast.info("Funcionalidade de exclusão em duas etapas desativada (tabela 'deletion_requests' ausente).");
   };
 
   const approveUserDeletion = async (requestId: string) => {
     // Mock
-    loadDeletionRequests();
-    logAction(user!, "APPROVE_USER_DELETION", { requestId });
-    sonnerToast.success("Exclusão aprovada. Aguardando confirmação final do solicitante.");
+    sonnerToast.info("Funcionalidade de exclusão em duas etapas desativada (tabela 'deletion_requests' ausente).");
   };
 
   const rejectUserDeletion = async (requestId: string) => {
     // Mock
-    loadDeletionRequests();
-    logAction(user!, "REJECT_USER_DELETION", { requestId });
-    sonnerToast.warning("Solicitação de exclusão rejeitada.");
+    sonnerToast.info("Funcionalidade de exclusão em duas etapas desativada (tabela 'deletion_requests' ausente).");
   };
 
   const confirmFinalDeletion = async (requestId: string) => {
     // Mock
-    loadDeletionRequests();
-    logAction(user!, "CONFIRM_FINAL_DELETION", { requestId });
-    sonnerToast.success(`Usuário excluído permanentemente.`);
+    sonnerToast.info("Funcionalidade de exclusão em duas etapas desativada (tabela 'deletion_requests' ausente).");
   };
 
   const deleteUserImmediately = async (targetUserId: string) => {
-    // Mock
+    if (!user || user.position !== 'CEO') return;
+
+    // 1. Deleta o perfil (o CASCADE deve cuidar do auth.users se configurado, mas vamos deletar o auth.user explicitamente)
+    const { error: profileError } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('id', targetUserId);
+        
+    if (profileError) {
+        sonnerToast.error("Erro ao deletar perfil", { description: profileError.message });
+        return;
+    }
+    
+    // 2. Deleta o usuário do Auth
+    const { error: authError } = await supabase.auth.admin.deleteUser(targetUserId);
+    
+    if (authError) {
+        sonnerToast.error("Erro ao deletar usuário do Auth", { description: authError.message });
+        return;
+    }
+
+    logAction(user, "DELETE_USER_IMMEDIATELY", { targetUserId });
     loadUsers();
-    logAction(user!, "DELETE_USER_IMMEDIATELY", { targetUserId });
     sonnerToast.success(`Usuário excluído imediatamente.`);
   };
 

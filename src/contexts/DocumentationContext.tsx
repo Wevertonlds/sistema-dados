@@ -141,15 +141,19 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     const itemsInFolder = accessibleItems.filter(item => {
       if (item.parentId === folderId) return true;
       
-      if (folderId === null && item.parentId !== null && !accessibleItemIds.has(item.parentId)) {
-        return true;
+      // Se o item pai não for acessível, ele deve aparecer na raiz (null)
+      if (folderId === null && item.parentId !== null) {
+        const parent = getItem(item.parentId);
+        if (!parent || !canUserPerformAction(parent, 'VIEW')) {
+            return true;
+        }
       }
       
       return false;
     });
 
     return itemsInFolder.sort((a, b) => a.name.localeCompare(b.name));
-  }, [items, user, canUserPerformAction]);
+  }, [items, user, canUserPerformAction, getItem]);
 
   const getFolderPath = useCallback((itemId: string | null): DocItem[] => {
     if (!itemId || !user) return [];
@@ -244,7 +248,8 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     
     const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
-    const storagePath = `${user.id}/${parentId || 'root'}/${Date.now()}_${file.name}`;
+    // Garante que o caminho do storage seja único e bem definido
+    const storagePath = `${user.id}/${parentId || 'root'}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
     
     // 1. Upload para o Supabase Storage
     const { error: uploadError } = await supabase.storage
@@ -261,6 +266,10 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     
     // 2. Se for substituição, excluímos o registro antigo do banco de dados
     if (existingItem) {
+        // Se o arquivo antigo tinha um storagePath diferente, removemos ele também
+        if (existingItem.storagePath && existingItem.storagePath !== storagePath) {
+            await supabase.storage.from(BUCKET_NAME).remove([existingItem.storagePath]);
+        }
         await deleteItem(existingItem.id, true); // Hard delete do registro antigo
     }
 
@@ -498,6 +507,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       const targetUser = allUsers.find(u => u.id === entry.userId);
       if (targetUser && entry.permission.includes('VIEW') && !targetUser.approvedModules.documentation) {
         const newApprovedModules = { ...targetUser.approvedModules, documentation: ['VIEW'] as const };
+        // Note: updateUser no AuthContext precisa ser capaz de lidar com a atualização de approvedModules
         await updateUser(targetUser.id, { approvedModules: newApprovedModules });
         sonnerToast.info(`Módulo de Documentação ativado para ${targetUser.fullName}.`);
       }

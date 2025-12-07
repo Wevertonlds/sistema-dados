@@ -114,7 +114,7 @@ function StoreOverview() {
             <div>
               <h3 className="text-xl font-semibold flex items-center gap-2 mb-4">
                 <Users className="w-5 h-5" />
-                Usuários da Loja
+                Usuários da Loja ({usersInStore.length})
               </h3>
               <div className="rounded-md border hidden md:block">
                 <Table>
