@@ -161,8 +161,16 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   }, [currentUser]);
 
 
-  const approvedModulesList = useMemo(() => Object.entries(editablePermissions).filter(([, permissions]) => permissions.length > 0), [editablePermissions]);
-  const approvedModuleKeys = useMemo(() => approvedModulesList.map(([key]) => key as ModuleKey), [approvedModulesList]);
+  const approvedModulesList = useMemo(() => {
+    // Retorna todas as chaves de módulos que estão no estado editablePermissions,
+    // mapeadas para suas permissões (que podem ser um array vazio).
+    return Object.entries(editablePermissions).map(([key, permissions]) => ({
+        moduleKey: key as ModuleKey,
+        permissions: permissions || [],
+    }));
+  }, [editablePermissions]);
+  
+  const approvedModuleKeys = useMemo(() => approvedModulesList.map(item => item.moduleKey), [approvedModulesList]);
 
   const handlePermissionToggle = (moduleKey: ModuleKey, level: PermissionLevel, isChecked: boolean) => {
     setEditablePermissions((prev) => {
@@ -180,7 +188,9 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
       if (currentLevels.length > 0) {
         newPermissions[moduleKey] = currentLevels;
       } else {
-        delete newPermissions[moduleKey];
+        // Se todas as permissões forem desmarcadas, mantemos a chave no objeto, mas com array vazio.
+        // Isso garante que o módulo continue visível para reativação.
+        newPermissions[moduleKey] = [];
       }
       return newPermissions;
     });
@@ -201,11 +211,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     const moduleDetails = MODULES[moduleKey];
     if (!moduleDetails) return;
 
-    const defaultLevel = moduleDetails.permissions[0]?.defaultLevel || 'VIEW';
-
+    // Adiciona o módulo com um array de permissões vazio.
+    // O usuário pode então selecionar as permissões desejadas.
     setEditablePermissions(prev => ({
         ...prev,
-        [moduleKey]: [defaultLevel], // Adiciona o módulo com o nível de permissão padrão
+        [moduleKey]: [], 
     }));
   };
   
@@ -247,12 +257,14 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
       });
 
       // 2. Atualiza as permissões de cada módulo editado
-      const permissionUpdates = Object.entries(editablePermissions).map(([moduleKey, permissions]) => {
-        return updateModulePermissions(user.id, moduleKey as ModuleKey, permissions);
+      const permissionUpdates = approvedModulesList.map(item => {
+        return updateModulePermissions(user.id, item.moduleKey, item.permissions);
       });
 
       // 3. Revoga módulos que foram removidos (se houver)
-      const modulesToRevoke = Object.keys(user.approvedModules).filter(key => !editablePermissions[key as ModuleKey]);
+      // Esta lógica foi simplificada, pois o updateModulePermissions já lida com a revogação se o array for vazio.
+      // No entanto, se a chave foi DELETADA do editablePermissions (via Revogar Módulo), precisamos garantir a revogação.
+      const modulesToRevoke = Object.keys(user.approvedModules).filter(key => !editablePermissions.hasOwnProperty(key as ModuleKey));
       const revocationUpdates = modulesToRevoke.map(moduleKey => {
         return revokeModuleAccess(user.id, moduleKey as ModuleKey);
       });
@@ -481,8 +493,10 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <div className="h-[350px] rounded-md border p-4 space-y-4">
                   <div className="grid grid-cols-1 gap-4">
                       {approvedModulesList.length > 0 ? (
-                          approvedModulesList.map(([moduleKey, permissions]) => {
-                              const module = MODULES[moduleKey as ModuleKey];
+                          approvedModulesList.map((item) => {
+                              const moduleKey = item.moduleKey;
+                              const permissions = item.permissions;
+                              const module = MODULES[moduleKey];
                               if (!module) return null;
 
                               const permissionKey = module.permissions[0]?.key;
@@ -490,7 +504,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                               
                               if (!permissionDetails) return null;
 
-                              const grantedLevels = editablePermissions[moduleKey as ModuleKey] || [];
+                              const grantedLevels = permissions;
 
                               return (
                                   <div key={moduleKey} className="p-4 rounded-lg border bg-card space-y-3">
@@ -512,7 +526,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                                   </AlertDialogHeader>
                                                   <AlertDialogFooter>
                                                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                      <AlertDialogAction onClick={() => handleRevokeModule(moduleKey as ModuleKey)}>
+                                                      <AlertDialogAction onClick={() => handleRevokeModule(moduleKey)}>
                                                           Sim, Revogar
                                                       </AlertDialogAction>
                                                   </AlertDialogFooter>
@@ -528,7 +542,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                                       <Checkbox
                                                           id={`${moduleKey}-${level}`}
                                                           checked={isChecked}
-                                                          onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
+                                                          onCheckedChange={(checked) => handlePermissionToggle(moduleKey, level, checked as boolean)}
                                                       />
                                                       <Label 
                                                           htmlFor={`${moduleKey}-${level}`} 
