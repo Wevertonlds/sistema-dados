@@ -47,7 +47,18 @@ interface DocumentationItemRowProps {
   isTrashView: boolean;
   isSelected: boolean; // NOVO
   onSelectChange: (itemId: string, checked: boolean) => void; // NOVO
+  onRowClick?: () => void; // NOVO: Manipulador de clique na linha
 }
+
+const PERMISSION_LABELS: Record<PermissionLevel, string> = {
+    VIEW: "Ler",
+    INSERT: "Inserir",
+    EDIT: "Editar",
+    DELETE: "Excluir",
+    UPLOAD: "Upload",
+    DOWNLOAD: "Download",
+    FULL: "Completo",
+};
 
 export function DocumentationItemRow({
   item,
@@ -65,6 +76,7 @@ export function DocumentationItemRow({
   isTrashView,
   isSelected,
   onSelectChange,
+  onRowClick, // Recebendo o novo prop
 }: DocumentationItemRowProps) {
   const { user } = useAuth();
   const { deleteItem, canUserPerformAction, moveItem, getItem, restoreItem } = useDocumentation();
@@ -164,6 +176,23 @@ export function DocumentationItemRow({
   const handleDeletePermanently = () => {
       deleteItem(item.id, true); // Hard delete
   };
+  
+  const handleRowClick = (e: React.MouseEvent) => {
+      // Previne o clique se estiver renomeando ou se o clique for no menu de ações
+      if (isRenaming || (e.target as HTMLElement).closest('button, a, input, .dropdown-menu')) {
+          return;
+      }
+      
+      if (item.type === 'folder') {
+          // Se for pasta, permite a navegação padrão do RouterLink
+          return;
+      }
+      
+      if (item.type === 'file' && onRowClick) {
+          e.preventDefault(); // Previne qualquer navegação padrão
+          onRowClick();
+      }
+  };
 
   return (
     <TableRow
@@ -173,9 +202,11 @@ export function DocumentationItemRow({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
+      onClick={handleRowClick} // Adicionando o manipulador de clique na linha
       className={cn(
         "group transition-colors",
         item.type === 'folder' && isDragOver && "bg-primary/10 border-primary border-2",
+        item.type === 'file' && onRowClick && "cursor-pointer hover:bg-muted/50", // Adiciona cursor pointer para arquivos
         isTrashView && "opacity-70"
       )}
     >
@@ -201,7 +232,12 @@ export function DocumentationItemRow({
               />
             </form>
           ) : item.type === 'folder' && !isTrashView ? (
-            <RouterLink to={`/documentation?folderId=${item.id}`} className="hover:underline">
+            <RouterLink 
+                to={`/documentation?folderId=${item.id}`} 
+                className="hover:underline"
+                // Previne que o clique na linha acione a navegação se for pasta
+                onClick={(e) => e.stopPropagation()} 
+            >
               {item.name}
             </RouterLink>
           ) : (
@@ -217,7 +253,7 @@ export function DocumentationItemRow({
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()}>
               <MoreVertical className="w-4 h-4" />
             </Button>
           </DropdownMenuTrigger>

@@ -4,7 +4,6 @@ import { useDocumentation } from "@/contexts/DocumentationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -43,6 +42,7 @@ import {
 import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox"; // Importando Checkbox
+import { supabase } from "@/lib/supabase"; // Importando o cliente Supabase
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -55,7 +55,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems, trackAccess } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -160,8 +160,12 @@ export default function Documentation() {
   const handleDownload = (item: DocItem) => {
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
     
-    // Se o item tiver um storagePath, geramos o link de download do Supabase Storage
+    // 1. Rastreia o acesso
+    trackAccess(item.id);
+    
+    // 2. Se o item tiver um storagePath, geramos o link de download do Supabase Storage
     if (item.storagePath) {
+        // O Supabase Storage requer o caminho completo do arquivo, que está em item.storagePath
         const { data } = supabase.storage
             .from('documents') // Nome do bucket
             .getPublicUrl(item.storagePath);
@@ -233,7 +237,7 @@ export default function Documentation() {
       }
   };
   
-  // --- Seleção Múltipla Handlers ---
+  // --- Seleção Múltpla Handlers ---
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const allIds = new Set(items.map(item => item.id));
@@ -489,6 +493,8 @@ export default function Documentation() {
                 isTrashView={false}
                 isSelected={false} // Não usamos seleção na visualização normal por enquanto
                 onSelectChange={() => {}}
+                // NOVO: Adicionando o manipulador de clique na linha
+                onRowClick={item.type === 'file' ? () => handleDownload(item) : undefined}
             />
           ))}
           {items.length === 0 && (
