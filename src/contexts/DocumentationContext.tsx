@@ -23,6 +23,7 @@ interface DocumentationContextType {
   restoreItem: (itemIds: string | string[]) => void;
   getRecentItems: () => DocItem[];
   getTrashItems: () => DocItem[];
+  trackAccess: (itemId: string) => Promise<void>; // Adicionado aqui
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
@@ -192,7 +193,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
           } : item
       ));
       
-  }, [user]);
+  }, [user]); // Depende apenas de 'user'
 
   const getRecentItems = useCallback((): DocItem[] => {
       if (!user) return [];
@@ -584,6 +585,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         restoreItem,
         getRecentItems,
         getTrashItems,
+        trackAccess, // Garantindo que trackAccess seja exportado
       }}
     >
       {children}
