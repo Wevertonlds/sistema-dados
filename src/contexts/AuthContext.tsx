@@ -209,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const allRequestsData = data.map(mapToAccessRequest);
     setAllRequests(allRequestsData);
     
-    if (!user || allUsers.length === 0) {
+    if (!user) {
         setPendingRequests([]);
         return;
     }
@@ -221,15 +221,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const pending = allRequestsData.filter(request => {
         if (request.status !== 'pending') return false;
         
+        // Tenta encontrar o solicitante. Se não encontrar, o solicitante é 'Usuário não encontrado'.
         const requester = allUsers.find(u => u.id === request.userId);
-        if (!requester || requester.id === user.id) return false;
         
-        const requesterHierarchy = getHierarchyByPosition(requester.position);
+        // Se o solicitante for o próprio usuário logado, ele não pode aprovar a própria requisição.
+        if (request.userId === user.id) return false;
         
         // Regra 1: O CEO (Nível 1) vê todas as solicitações pendentes.
         if (user.hierarchyLevel === 1) {
             return true;
         }
+        
+        // Se o perfil do solicitante não foi carregado (requester é null), 
+        // e o usuário logado não é CEO, não podemos determinar a hierarquia, então filtramos.
+        if (!requester) return false; 
+        
+        const requesterHierarchy = getHierarchyByPosition(requester.position);
         
         // Regra 2: Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
         // Ex: Gerente (Nível 3) só vê Nível 4, 5, 6...
