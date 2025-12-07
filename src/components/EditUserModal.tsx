@@ -185,14 +185,18 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         currentLevels = currentLevels.filter(l => l !== level);
       }
 
-      if (currentLevels.length > 0) {
-        newPermissions[moduleKey] = currentLevels;
+      // Garante que o novo array de permissões seja uma nova referência
+      const updatedLevels = [...currentLevels];
+
+      if (updatedLevels.length > 0) {
+        newPermissions[moduleKey] = updatedLevels;
       } else {
         // Se todas as permissões forem desmarcadas, mantemos a chave no objeto, mas com array vazio.
-        // Isso garante que o módulo continue visível para reativação.
         newPermissions[moduleKey] = [];
       }
-      return newPermissions;
+      
+      // Retorna um novo objeto de permissões para garantir a imutabilidade
+      return { ...newPermissions };
     });
   };
 
@@ -212,7 +216,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     if (!moduleDetails) return;
 
     // Adiciona o módulo com um array de permissões vazio.
-    // O usuário pode então selecionar as permissões desejadas.
     setEditablePermissions(prev => ({
         ...prev,
         [moduleKey]: [], 
@@ -262,8 +265,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
       });
 
       // 3. Revoga módulos que foram removidos (se houver)
-      // Esta lógica foi simplificada, pois o updateModulePermissions já lida com a revogação se o array for vazio.
-      // No entanto, se a chave foi DELETADA do editablePermissions (via Revogar Módulo), precisamos garantir a revogação.
       const modulesToRevoke = Object.keys(user.approvedModules).filter(key => !editablePermissions.hasOwnProperty(key as ModuleKey));
       const revocationUpdates = modulesToRevoke.map(moduleKey => {
         return revokeModuleAccess(user.id, moduleKey as ModuleKey);
