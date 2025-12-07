@@ -156,8 +156,8 @@ const initialSetup = () => {
             canApproveUpToLevel: 10,
             canDeleteUsers: true,
             canUseChat: true,
-            canManageModules: true,
-            canManageUsers: true,
+            canManageModules: true, // GARANTIDO
+            canManageUsers: true, // GARANTIDO
         };
         
         saveAllUsersToStorage([ceoUser]);
@@ -187,11 +187,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadAllData = useCallback(() => {
     const { initialUser, initialStores } = initialSetup();
     
-    const storedUsers = getAllUsersFromStorage();
+    let storedUsers = getAllUsersFromStorage();
     const storedRequests = getAllRequestsFromStorage();
     const storedDeletionRequests = getAllDeletionRequestsFromStorage();
     const storedPositions = getPositionsFromStorage();
     
+    // CORREÇÃO DE SEGURANÇA: Garante que o CEO sempre tenha permissões de gerenciamento
+    storedUsers = storedUsers.map(u => {
+        if (u.position === 'CEO') {
+            return {
+                ...u,
+                canManageModules: true,
+                canManageUsers: true,
+                canDeleteUsers: true,
+                canApproveUpToLevel: 10,
+            };
+        }
+        return u;
+    });
+    saveAllUsersToStorage(storedUsers); // Salva a correção
+
     setAllUsers(storedUsers);
     setAllRequests(storedRequests);
     setAllDeletionRequests(storedDeletionRequests);
