@@ -22,6 +22,7 @@ export interface DocItem {
   // File-specific properties
   fileType?: string; // e.g., 'pdf', 'xlsx', 'docx'
   size?: number; // in bytes
+  storagePath?: string; // NOVO: Caminho do arquivo no Supabase Storage
   
   // Soft Delete
   isDeleted?: boolean;

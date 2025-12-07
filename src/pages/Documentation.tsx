@@ -55,7 +55,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems, restoreItem } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -124,19 +124,13 @@ export default function Documentation() {
   };
   
   const performUpload = async (file: File, existingItem?: DocItem) => {
-    const extension = getFileExtension(file.name);
     
     if (existingItem) {
-        // Se for substituição, excluímos o antigo e fazemos o upload do novo
-        sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
-        await deleteItem(existingItem.id, true); // Exclusão permanente para substituição
+        // Se for substituição, o contexto cuida do hard delete do registro antigo
+        await uploadFile(file, currentFolderId, existingItem);
+    } else {
+        await uploadFile(file, currentFolderId);
     }
-    
-    uploadFile({
-      name: file.name,
-      size: file.size,
-      fileType: extension,
-    }, currentFolderId);
     
     setDuplicateFile(null);
     
@@ -165,7 +159,22 @@ export default function Documentation() {
   
   const handleDownload = (item: DocItem) => {
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
+    
+    // Se o item tiver um storagePath, geramos o link de download do Supabase Storage
+    if (item.storagePath) {
+        const { data } = supabase.storage
+            .from('documents') // Nome do bucket
+            .getPublicUrl(item.storagePath);
+            
+        if (data?.publicUrl) {
+            // Abre o link em uma nova aba para iniciar o download
+            window.open(data.publicUrl, '_blank');
+            sonnerToast.info(`Download iniciado para: ${item.name}`);
+            return;
+        }
+    }
 
+    // Fallback para download simulado (se não houver storagePath ou falha)
     const content = `Este é um arquivo simulado: ${item.name}\nTipo: ${item.fileType}\nTamanho: ${formatBytes(item.size || 0)}\nProprietário: ${findOwnerName(item.ownerId)}`;
     
     const blob = new Blob([content], { type: 'application/octet-stream' });
@@ -179,7 +188,7 @@ export default function Documentation() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     
-    sonnerToast.info(`Download iniciado para: ${item.name}`);
+    sonnerToast.info(`Download simulado iniciado para: ${item.name}`);
   };
 
   const handleDropOnCurrentFolder = (e: React.DragEvent<HTMLDivElement>) => {

@@ -14,7 +14,7 @@ interface DocumentationContextType {
   getAccessibleItemsForUserInFolder: (folderId: string | null) => DocItem[];
   getFolderPath: (itemId: string | null) => DocItem[];
   createFolder: (name: string, parentId: string | null) => void;
-  uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void;
+  uploadFile: (file: File, parentId: string | null, existingItem?: DocItem) => Promise<void>; // Alterado para receber o objeto File
   renameItem: (itemId: string, newName: string) => void;
   deleteItem: (itemIds: string | string[], permanent?: boolean) => Promise<void>;
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
@@ -28,6 +28,7 @@ interface DocumentationContextType {
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
 
 const TRASH_RETENTION_DAYS = 30;
+const BUCKET_NAME = "documents"; // Nome do seu bucket
 
 // Função auxiliar para mapear dados do Supabase para DocItem
 const mapToDocItem = (data: any): DocItem => ({
@@ -47,6 +48,7 @@ const mapToDocItem = (data: any): DocItem => ({
     originalParentId: data.original_parent_id,
     lastAccessedBy: data.last_accessed_by,
     lastAccessedAt: data.last_accessed_at,
+    storagePath: data.storage_path, // NOVO CAMPO
 });
 
 export function DocumentationProvider({ children }: { children: ReactNode }) {
@@ -62,11 +64,6 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
 
     if (error) {
         console.error("Erro ao carregar itens de documentação:", error);
-        // Tenta carregar do localStorage como fallback (apenas para migração inicial)
-        const savedItems = localStorage.getItem("documentation_items");
-        if (savedItems) {
-            setItems(JSON.parse(savedItems));
-        }
         return;
     }
     
@@ -77,7 +74,10 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         if (item.isDeleted && item.deletedAt) {
             const daysInTrash = differenceInDays(new Date(), new Date(item.deletedAt));
             if (daysInTrash >= TRASH_RETENTION_DAYS) {
-                // Excluir permanentemente (Supabase delete)
+                // Excluir permanentemente (Supabase delete e Storage delete)
+                if (item.storagePath) {
+                    supabase.storage.from(BUCKET_NAME).remove([item.storagePath]);
+                }
                 supabase.from('documentation_items').delete().eq('id', item.id).then(() => {
                     // console.log(`Item ${item.id} excluído permanentemente do Supabase.`);
                 });
@@ -237,27 +237,52 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
   };
   
-  const uploadFile = async (file: { name: string, size: number, fileType: string }, parentId: string | null) => {
+  const uploadFile = async (file: File, parentId: string | null, existingItem?: DocItem) => {
     if (!user) return;
     
+    const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
+    const storagePath = `${user.id}/${parentId || 'root'}/${Date.now()}_${file.name}`;
+    
+    // 1. Upload para o Supabase Storage
+    const { error: uploadError } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(storagePath, file, {
+            cacheControl: '3600',
+            upsert: true,
+        });
+
+    if (uploadError) {
+        sonnerToast.error("Erro no upload do arquivo", { description: uploadError.message });
+        return;
+    }
+    
+    // 2. Se for substituição, excluímos o registro antigo do banco de dados
+    if (existingItem) {
+        await deleteItem(existingItem.id, true); // Hard delete do registro antigo
+    }
+
+    // 3. Insere o metadado no banco de dados
     const newFileData = {
       name: file.name,
       type: "file",
       parent_id: parentId,
       owner_id: user.id,
       last_modified_by: user.id,
-      file_type: file.fileType,
+      file_type: fileExtension,
       size: file.size,
+      storage_path: storagePath, // Salva o caminho do storage
     };
     
-    const { data, error } = await supabase
+    const { data, error: dbError } = await supabase
         .from('documentation_items')
         .insert([newFileData])
         .select()
         .single();
         
-    if (error) {
-        sonnerToast.error("Erro ao carregar arquivo", { description: error.message });
+    if (dbError) {
+        // Se falhar ao salvar no DB, tentamos remover do storage para evitar lixo
+        supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+        sonnerToast.error("Erro ao salvar metadados do arquivo", { description: dbError.message });
         return;
     }
     
@@ -270,6 +295,8 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const itemToRename = items.find(item => item.id === itemId);
     if (!itemToRename) return;
+    
+    // Se for um arquivo, o nome do arquivo no storage não muda, apenas o metadado.
     
     const { data, error } = await supabase
         .from('documentation_items')
@@ -298,33 +325,54 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
     const idsToDelete = Array.isArray(itemIds) ? itemIds : [itemIds];
     if (idsToDelete.length === 0) return;
     
+    const itemsToDelete = items.filter(item => idsToDelete.includes(item.id));
+    
     if (permanent) {
         // Exclusão definitiva (Hard Delete)
-        const { error } = await supabase
-            .from('documentation_items')
-            .delete()
-            .in('id', idsToDelete);
-            
-        if (error) {
-            sonnerToast.error("Erro na exclusão permanente", { description: error.message });
-            return;
-        }
         
-        // Remove recursivamente do estado local (incluindo filhos)
-        const itemsToDelete = new Set<string>(idsToDelete);
+        // 1. Coleta todos os caminhos de storage dos itens e seus filhos
+        const allIdsToDelete = new Set<string>(idsToDelete);
+        const storagePaths: string[] = [];
         const queue = [...idsToDelete];
         
         while (queue.length > 0) {
           const currentId = queue.shift()!;
+          const currentItem = items.find(i => i.id === currentId);
+          
+          if (currentItem?.storagePath) {
+              storagePaths.push(currentItem.storagePath);
+          }
+          
           items.forEach(item => {
-            if (item.parentId === currentId && !itemsToDelete.has(item.id)) {
-              itemsToDelete.add(item.id);
-              if (item.type === 'folder') queue.push(item.id);
+            if (item.parentId === currentId && !allIdsToDelete.has(item.id)) {
+              allIdsToDelete.add(item.id);
+              queue.push(item.id);
             }
           });
         }
         
-        setItems(prev => prev.filter(item => !itemsToDelete.has(item.id)));
+        // 2. Remove do Supabase Storage
+        if (storagePaths.length > 0) {
+            const { error: storageError } = await supabase.storage.from(BUCKET_NAME).remove(storagePaths);
+            if (storageError) {
+                console.error("Erro ao remover arquivos do storage:", storageError);
+                // Continuamos com a exclusão do DB mesmo com erro no storage
+            }
+        }
+        
+        // 3. Remove do Supabase DB
+        const { error: dbError } = await supabase
+            .from('documentation_items')
+            .delete()
+            .in('id', Array.from(allIdsToDelete));
+            
+        if (dbError) {
+            sonnerToast.error("Erro na exclusão permanente", { description: dbError.message });
+            return;
+        }
+        
+        // 4. Atualiza o estado local
+        setItems(prev => prev.filter(item => !allIdsToDelete.has(item.id)));
         
         logAction(user, "DELETE_PERMANENTLY", { itemIds: idsToDelete });
         sonnerToast.warning(`${idsToDelete.length} item(s) excluído(s) permanentemente.`);
@@ -333,18 +381,21 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         // Soft Delete (Mover para Lixeira)
         const now = new Date().toISOString();
         
+        // 1. Prepara os updates para salvar o parentId original
+        const updates = itemsToDelete.map(item => ({
+            id: item.id,
+            is_deleted: true,
+            deleted_at: now,
+            updated_at: now,
+            last_modified_by: user.id,
+            original_parent_id: item.parentId, // Salva o parentId original
+            parent_id: null, 
+        }));
+        
+        // 2. Executa a atualização em massa no Supabase
         const { data, error } = await supabase
             .from('documentation_items')
-            .update({
-                is_deleted: true,
-                deleted_at: now,
-                updated_at: now,
-                last_modified_by: user.id,
-                // Salva o parentId original e define parent_id como null
-                original_parent_id: supabase.rpc('get_parent_id', { item_id: idsToDelete[0] }), // Supabase RPC para obter o parent_id atual
-                parent_id: null, 
-            })
-            .in('id', idsToDelete)
+            .upsert(updates)
             .select();
             
         if (error) {
@@ -378,6 +429,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       const updates = itemsToRestore.map(item => {
           const targetParentId = item.originalParentId || null;
           const targetParent = targetParentId ? getItem(targetParentId) : null;
+          // Se a pasta original não existir ou estiver na lixeira, move para a raiz (null)
           const finalParentId = targetParent && !targetParent.isDeleted ? targetParentId : null;
           
           return {
