@@ -220,6 +220,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       parent_id: parentId,
       owner_id: user.id, 
       last_modified_by: user.id,
+      access_control_list: [], // Garante que ACL seja um array vazio
     };
     
     const { data, error } = await supabase
@@ -272,6 +273,7 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
       file_type: fileExtension,
       size: file.size,
       storage_path: storagePath, // Salva o caminho do storage
+      access_control_list: [], // Garante que ACL seja um array vazio
     };
     
     const { data, error: dbError } = await supabase
