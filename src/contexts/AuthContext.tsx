@@ -72,9 +72,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
-  const loadStores = useCallback(() => {
-    // No Supabase, isso faria uma chamada de API.
-    setStores(getAllStoresFromStorage());
+  const loadStores = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('stores')
+      .select('*');
+
+    if (error) {
+      console.error("Erro ao carregar lojas do Supabase:", error);
+      return;
+    }
+
+    // Mapeia os dados da loja para o tipo Store do frontend
+    const stores: Store[] = data.map((storeData: any) => ({
+      id: storeData.id,
+      name: storeData.name,
+      address: storeData.address,
+      operatingHours: storeData.operating_hours,
+      createdAt: storeData.created_at,
+      isActive: storeData.is_active,
+    }));
+
+    setStores(stores);
   }, []);
 
   const loadPositions = useCallback(() => {
@@ -203,11 +221,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     checkSession();
 
+    // Adiciona o listener de autenticação para recarregar dados
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        // Recarrega todos os dados quando o estado de autenticação muda
+        loadStores();
+        loadPositions();
+        loadRequests();
+        loadUsers();
+        loadDeletionRequests();
+      }
+    });
+
     loadStores();
     loadPositions();
     loadRequests();
     loadUsers();
     loadDeletionRequests();
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
 
   const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
