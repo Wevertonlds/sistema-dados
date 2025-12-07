@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { Position } from "@/types/auth";
 import { ScrollArea } from "./ui/scroll-area";
-import { EditableSelect } from "./EditableSelect";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const employeeSchema = z.object({
   fullName: z.string().min(3, "Nome completo é obrigatório."),
@@ -140,14 +140,20 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
                     <FormItem>
                       <FormLabel>Cargo</FormLabel>
                       <FormControl>
-                        <EditableSelect
-                          value={field.value}
-                          onChange={field.onChange}
-                          options={positions}
-                          placeholder="Selecione ou crie um cargo"
-                          label="Cargo"
-                          onAdd={addPosition}
-                        />
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione um cargo" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {positions.map((position) => (
+                              <SelectItem key={position} value={position}>
+                                {position.replace(/_/g, ' ')}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
