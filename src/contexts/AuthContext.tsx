@@ -3,7 +3,7 @@ import { User, AccessRequest, DeletionRequest, Position, RequestedModule, Approv
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import { Store, initializeStore } from "@/lib/stores"; // Removido INITIAL_STORES
 import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 
@@ -95,7 +95,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const loadUsers = useCallback(() => setAllUsers(getAllUsersFromStorage()), []);
+  const loadUsers = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*');
+
+    if (error) {
+      console.error("Erro ao carregar usuários do Supabase:", error);
+      return;
+    }
+
+    // Mapeia os dados do perfil para o tipo User do frontend
+    const users: User[] = data.map((profileData: any) => ({
+      id: profileData.id,
+      email: profileData.email,
+      fullName: profileData.full_name,
+      position: profileData.position,
+      hierarchyLevel: profileData.hierarchy_level,
+      isActive: profileData.is_active,
+      needsApproval: profileData.needs_approval,
+      approvedModules: profileData.approved_modules || {},
+      createdAt: profileData.created_at,
+      storeIds: profileData.store_ids || [],
+      canDeleteUsers: profileData.can_delete_users || false,
+      canUseChat: profileData.can_use_chat || false,
+      canManageModules: profileData.can_manage_modules || false,
+      canManageUsers: profileData.can_manage_users || false,
+      // Adicionando campos da ficha de admissão (se existirem)
+      cpf: profileData.cpf || "", 
+      rg: profileData.rg || "", 
+      birthDate: profileData.birth_date || "", 
+      nationality: profileData.nationality || "", 
+      maritalStatus: profileData.marital_status || "", 
+      phone: profileData.phone || "", 
+      department: profileData.department || "", 
+      hireDate: profileData.hire_date || "", 
+      salary: profileData.salary || 0, 
+      workload: profileData.workload || "",
+      address: profileData.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+      bankDetails: profileData.bank_details || { bank: "", agency: "", account: "" },
+      digitalSignature: profileData.digital_signature || "",
+      lgpdAccepted: profileData.lgpd_accepted || false,
+    }));
+
+    setAllUsers(users);
+  }, []);
   const loadRequests = useCallback(() => {
     // No Supabase, isso faria uma chamada de API.
     setAllRequests([]);
@@ -109,11 +153,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-    if (savedUserJson) setUser(JSON.parse(savedUserJson));
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        // Se houver sessão, busca o perfil do usuário logado
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
 
-    // Lógica de inicialização de usuários e lojas removida.
-    // O projeto agora depende do Supabase para ter dados.
+        if (profileData) {
+          // Mapeia os dados do perfil para o tipo User do frontend
+          const loggedInUser: User = {
+            id: profileData.id,
+            email: profileData.email,
+            fullName: profileData.full_name,
+            position: profileData.position,
+            hierarchyLevel: profileData.hierarchy_level,
+            isActive: profileData.is_active,
+            needsApproval: profileData.needs_approval,
+            approvedModules: profileData.approved_modules || {},
+            createdAt: profileData.created_at,
+            storeIds: profileData.store_ids || [],
+            canDeleteUsers: profileData.can_delete_users || false,
+            canUseChat: profileData.can_use_chat || false,
+            canManageModules: profileData.can_manage_modules || false,
+            canManageUsers: profileData.can_manage_users || false,
+            // Adicionando campos da ficha de admissão (se existirem)
+            cpf: profileData.cpf || "", 
+            rg: profileData.rg || "", 
+            birthDate: profileData.birth_date || "", 
+            nationality: profileData.nationality || "", 
+            maritalStatus: profileData.marital_status || "", 
+            phone: profileData.phone || "", 
+            department: profileData.department || "", 
+            hireDate: profileData.hire_date || "", 
+            salary: profileData.salary || 0, 
+            workload: profileData.workload || "",
+            address: profileData.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+            bankDetails: profileData.bank_details || { bank: "", agency: "", account: "" },
+            digitalSignature: profileData.digital_signature || "",
+            lgpdAccepted: profileData.lgpd_accepted || false,
+          };
+          setUser(loggedInUser);
+        }
+      }
+    };
+
+    checkSession();
 
     loadStores();
     loadPositions();
@@ -267,51 +355,112 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, password: string) => {
-    // No Supabase, isso faria uma chamada de API para login (Auth).
-    const users = getAllUsersFromStorage();
-    const foundUser = users.find(u => u.email === email && u.password === password);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-    if (!foundUser) {
+    if (error) {
       toast({
         title: "Erro no Login",
-        description: "Email ou senha inválidos.",
+        description: error.message || "Email ou senha inválidos.",
         variant: "destructive",
       });
-      throw new Error("Invalid credentials");
+      throw new Error(error.message);
     }
 
-    if (!foundUser.isActive) {
+    if (!data.user) {
+      toast({
+        title: "Erro no Login",
+        description: "Não foi possível obter os dados do usuário.",
+        variant: "destructive",
+      });
+      throw new Error("User data not found");
+    }
+
+    // Busca o perfil do usuário na tabela 'profiles'
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data.user.id)
+      .single();
+
+    if (profileError || !profileData) {
+      toast({
+        title: "Erro no Perfil",
+        description: "Não foi possível carregar o perfil do usuário.",
+        variant: "destructive",
+      });
+      throw new Error(profileError?.message || "Profile not found");
+    }
+
+    // Mapeia os dados do perfil para o tipo User do frontend
+    const loggedInUser: User = {
+      id: profileData.id,
+      email: profileData.email,
+      fullName: profileData.full_name,
+      position: profileData.position,
+      hierarchyLevel: profileData.hierarchy_level,
+      isActive: profileData.is_active,
+      needsApproval: profileData.needs_approval,
+      approvedModules: profileData.approved_modules || {},
+      createdAt: profileData.created_at,
+      storeIds: profileData.store_ids || [],
+      canDeleteUsers: profileData.can_delete_users || false,
+      canUseChat: profileData.can_use_chat || false,
+      canManageModules: profileData.can_manage_modules || false,
+      canManageUsers: profileData.can_manage_users || false,
+      // Adicionando campos da ficha de admissão (se existirem)
+      cpf: profileData.cpf || "", 
+      rg: profileData.rg || "", 
+      birthDate: profileData.birth_date || "", 
+      nationality: profileData.nationality || "", 
+      maritalStatus: profileData.marital_status || "", 
+      phone: profileData.phone || "", 
+      department: profileData.department || "", 
+      hireDate: profileData.hire_date || "", 
+      salary: profileData.salary || 0, 
+      workload: profileData.workload || "",
+      address: profileData.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+      bankDetails: profileData.bank_details || { bank: "", agency: "", account: "" },
+      digitalSignature: profileData.digital_signature || "",
+      lgpdAccepted: profileData.lgpd_accepted || false,
+    };
+
+    // Verifica as regras de negócio do frontend
+    if (!loggedInUser.isActive) {
       toast({
         title: "Acesso Bloqueado",
         description: "Sua conta está inativa. Entre em contato com o administrador.",
         variant: "destructive",
       });
+      await supabase.auth.signOut();
       throw new Error("User inactive");
     }
 
-    if (foundUser.needsApproval) {
+    if (loggedInUser.needsApproval) {
       toast({
         title: "Acesso Pendente",
         description: "Seu acesso ainda precisa ser aprovado pelo CEO.",
         variant: "destructive",
       });
+      await supabase.auth.signOut();
       throw new Error("Approval pending");
     }
 
-    // Remove a senha antes de salvar no estado e no storage
-    const { password: _, ...userWithoutPassword } = foundUser;
-    setUser(userWithoutPassword);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    logAction(userWithoutPassword, "LOGIN", { email: userWithoutPassword.email });
+    setUser(loggedInUser);
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(loggedInUser));
+    logAction(loggedInUser, "LOGIN", { email: loggedInUser.email });
     
-    sonnerToast.success(`Bem-vindo(a), ${userWithoutPassword.fullName}!`);
+    sonnerToast.success(`Bem-vindo(a), ${loggedInUser.fullName}!`);
   };
 
-  const logout = () => {
+  const logout = async () => {
     // No Supabase, isso faria uma chamada de API para logout (Auth).
     if (user) {
       logAction(user, "LOGOUT", { email: user.email });
     }
+    await supabase.auth.signOut();
     setUser(null);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
     sonnerToast.info("Você foi desconectado(a).");
