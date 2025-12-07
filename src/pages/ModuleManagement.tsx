@@ -103,9 +103,11 @@ export default function ModuleManagement() {
                       <TableCell>
                         {permissionDetails ? (
                           <div className="flex flex-wrap gap-2 items-center">
-                              <Key className="w-4 h-4 text-muted-foreground" />
+                              <Key className="w-4 h-4 text-muted-foreground shrink-0" />
                               {permissionDetails.levels.map(level => (
-                                  <Badge key={level} variant="outline">{PERMISSION_LABELS[level] || level}</Badge>
+                                  <Badge key={level} variant="outline" className="cursor-default">
+                                      {PERMISSION_LABELS[level] || level}
+                                  </Badge>
                               ))}
                           </div>
                         ) : (
