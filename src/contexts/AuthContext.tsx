@@ -209,8 +209,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const allRequestsData = data.map(mapToAccessRequest);
     setAllRequests(allRequestsData);
     
-    console.log("Total de solicitações carregadas:", allRequestsData.length);
-
     if (!user || allUsers.length === 0) {
         setPendingRequests([]);
         return;
@@ -230,7 +228,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         // Regra 1: O CEO (Nível 1) vê todas as solicitações pendentes.
         if (user.hierarchyLevel === 1) {
-            console.log(`CEO (Nível 1) vendo solicitação de ${requester.fullName}`);
             return true;
         }
         
@@ -244,7 +241,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     });
 
-    console.log(`Usuário logado (${user.fullName}, Nível ${user.hierarchyLevel}) pode aprovar ${pending.length} solicitações.`);
     setPendingRequests(pending);
   }, [user, allUsers]); // Depende de user e allUsers para aplicar a regra de hierarquia
   
