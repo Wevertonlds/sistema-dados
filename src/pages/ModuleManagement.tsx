@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Package, Key, MoreVertical } from "lucide-react";
+import { Package, Key, MoreVertical, Settings } from "lucide-react";
 import { MODULES, Module } from "@/lib/hierarchy";
 import { PERMISSIONS, PermissionLevel } from "@/lib/permissions";
 import {
@@ -63,12 +63,11 @@ export default function ModuleManagement() {
   const handleUserSelected = (userToEdit: User) => {
     setIsSelectUserModalOpen(false);
     setSelectedUserForEditing(userToEdit);
-    // Não limpamos contextModule aqui, pois ele pode ser útil para o EditUserModal
   };
 
   const handleCloseEditModal = () => {
     setSelectedUserForEditing(null);
-    setContextModule(null); // Limpa o contexto do módulo ao fechar o modal de edição
+    setContextModule(null);
   };
   
   const renderModuleCatalog = () => (
@@ -104,7 +103,8 @@ export default function ModuleManagement() {
                       <TableCell>
                         {permissionDetails ? (
                           <div className="flex flex-wrap gap-2 items-center">
-                              <Key className="w-4 h-4 text-muted-foreground shrink-0" />
+                              {/* Ícone de chave/cadeado (usando Settings para replicar o visual de ferramenta) */}
+                              <Settings className="w-4 h-4 text-muted-foreground shrink-0" />
                               {permissionDetails.levels.map(level => (
                                   <Badge key={level} variant="outline" className="cursor-default">
                                       {PERMISSION_LABELS[level] || level}
@@ -166,7 +166,7 @@ export default function ModuleManagement() {
           open={isSelectUserModalOpen}
           onClose={() => {
             setIsSelectUserModalOpen(false);
-            // Mantemos contextModule aqui, ele será limpo no fechamento do EditUserModal
+            setContextModule(null);
           }}
           onSelectUser={handleUserSelected}
           moduleName={contextModule.name}
