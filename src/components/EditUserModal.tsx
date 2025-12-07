@@ -277,8 +277,9 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     }
   };
   
-  const canEditSpecialPermissions = currentUser?.position === 'CEO' || currentUser?.canManageUsers;
-  const canManageModulesPermission = currentUser?.canManageModules; // Usando a permissão explícita
+  // Apenas o CEO pode editar as permissões especiais de outros usuários.
+  const canEditSpecialPermissions = currentUser?.position === 'CEO';
+  const canManageModulesPermission = currentUser?.canManageModules; 
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -296,7 +297,11 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <h3 className="text-lg font-semibold">Informações Básicas</h3>
               <div className="space-y-2">
                 <Label htmlFor="position">Cargo (Delegação)</Label>
-                <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
+                <Select 
+                    value={position} 
+                    onValueChange={(v) => setPosition(v as Position)}
+                    disabled={!canEditSpecialPermissions} // Apenas CEO pode mudar o cargo
+                >
                   <SelectTrigger 
                     id="position"
                     // Ajustando o foco para não ter fundo colorido, apenas borda primária
@@ -326,6 +331,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                         "focus:ring-1 focus:ring-primary focus:ring-offset-0",
                         openStoreSelector && "bg-background"
                       )}
+                      disabled={!canEditSpecialPermissions} // Apenas CEO pode mudar as lojas
                     >
                       <div className="flex gap-1 flex-wrap">
                         {storeIds.length > 0
@@ -348,7 +354,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     <Command>
                       <CommandInput placeholder="Buscar loja..." />
                       <CommandList>
-                        <CommandEmpty>Nenhuma loja encontrada.</CommandEmpty>
                         <CommandGroup>
                           {stores.map((store) => (
                             <CommandItem
@@ -382,7 +387,12 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <div className="space-y-2">
                 <Label htmlFor="status">Status (Revogação Total)</Label>
                 <div className="flex items-center space-x-2 pt-2">
-                  <Switch id="status" checked={isActive} onCheckedChange={setIsActive} />
+                  <Switch 
+                    id="status" 
+                    checked={isActive} 
+                    onCheckedChange={setIsActive} 
+                    disabled={!canEditSpecialPermissions} // Apenas CEO pode mudar o status
+                  />
                   <Label htmlFor="status">{isActive ? "Ativo" : "Inativo"}</Label>
                 </div>
               </div>
@@ -398,6 +408,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   onValueChange={(v) => {
                     setApprovalLevel(v === "default" ? undefined : Number(v));
                   }}
+                  disabled={!canEditSpecialPermissions} // Apenas CEO pode delegar
                 >
                   <SelectTrigger 
                     id="approval-level"
@@ -432,7 +443,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-manage-users" 
                           checked={canManageUsers} 
                           onCheckedChange={setCanManageUsers} 
-                          disabled={!currentUser?.position === 'CEO' && !currentUser?.canManageUsers} // AQUI: Permite se o editor tiver a permissão
+                          disabled={!canEditSpecialPermissions} 
                       />
                       <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
                   </div>
@@ -441,7 +452,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-delete" 
                           checked={canDeleteUsers} 
                           onCheckedChange={setCanDeleteUsers} 
-                          disabled={!currentUser?.position === 'CEO' && !currentUser?.canDeleteUsers} 
+                          disabled={!canEditSpecialPermissions} 
                       />
                       <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
                   </div>
@@ -450,7 +461,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-use-chat" 
                           checked={canUseChat} 
                           onCheckedChange={setCanUseChat} 
-                          disabled={!currentUser?.position === 'CEO' && !currentUser?.canUseChat} 
+                          disabled={!canEditSpecialPermissions} 
                       />
                       <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
                   </div>
@@ -459,15 +470,10 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           id="can-manage-modules" 
                           checked={canManageModules} 
                           onCheckedChange={setCanManageModules} 
-                          disabled={!currentUser?.position === 'CEO'} // Mantém restrito ao CEO
+                          disabled={!canEditSpecialPermissions} 
                       />
                       <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
                   </div>
-                  {!canEditSpecialPermissions && (
-                      <p className="text-xs text-warning-foreground pt-2">
-                          Você só pode editar as permissões que você mesmo possui.
-                      </p>
-                  )}
                 </div>
               )}
             </div>
@@ -483,7 +489,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <PermissionCloner onClone={handleClonePermissions} />
               
               {/* Novo componente para adicionar módulos */}
-              {canManageModulesPermission && ( // Usando a permissão canManageModules
+              {canManageModulesPermission && ( 
                   <ModuleAdder 
                       approvedModuleKeys={approvedModuleKeys} 
                       onModuleAdd={handleAddModule} 

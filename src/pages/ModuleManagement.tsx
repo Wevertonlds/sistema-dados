@@ -97,8 +97,7 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      onClick={() => navigate(`/${module.key}`)}
-                      className="cursor-pointer"
+                      // Removendo onClick para evitar navegação incorreta
                     >
                       <TableCell className="font-medium">{module.name}</TableCell>
                       <TableCell className="text-muted-foreground">{module.description}</TableCell>
