@@ -4,7 +4,7 @@ import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
-import { Store, INITIAL_STORES, initializeStore } from "@/lib/stores";
+import { Store, initializeStore } from "@/lib/stores"; // Removido INITIAL_STORES
 import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 
 interface AuthContextType {
@@ -54,10 +54,11 @@ interface StoredUser extends User {
     password?: string;
 }
 
-function getAllUsersFromStorage(): StoredUser[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]"); }
-function getAllStoresFromStorage(): Store[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]"); }
-function getPositionsFromStorage(): Position[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.POSITIONS) || "[]"); }
-function savePositionsToStorage(positions: Position[]) { localStorage.setItem(STORAGE_KEYS.POSITIONS, JSON.stringify(positions)); }
+// Funções de mock de storage agora retornam arrays vazios ou no-op
+function getAllUsersFromStorage(): StoredUser[] { return []; }
+function getAllStoresFromStorage(): Store[] { return []; }
+function getPositionsFromStorage(): Position[] { return []; }
+function savePositionsToStorage(positions: Position[]) { /* No-op */ }
 
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -72,15 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
   const loadStores = useCallback(() => {
-    let storesData = getAllStoresFromStorage();
-    if (storesData.length === 0) {
-      storesData = INITIAL_STORES.map(store => ({
-        ...initializeStore(store), // Inicializa com operatingHours
-        id: Math.random().toString(36).substr(2, 9),
-      })) as Store[];
-      localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
-    }
-    setStores(storesData);
+    // No Supabase, isso faria uma chamada de API.
+    setStores(getAllStoresFromStorage());
   }, []);
 
   const loadPositions = useCallback(() => {
@@ -91,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addPosition = async (position: Position) => {
+    // No Supabase, isso faria uma chamada de API para adicionar o cargo.
     const customPositions = getPositionsFromStorage();
     if (!customPositions.includes(position)) {
       const updatedPositions = [...customPositions, position];
@@ -102,63 +97,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadUsers = useCallback(() => setAllUsers(getAllUsersFromStorage()), []);
   const loadRequests = useCallback(() => {
-    const requests: AccessRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
-    setAllRequests(requests);
-    setPendingRequests(requests.filter((r) => r.status === "pending"));
+    // No Supabase, isso faria uma chamada de API.
+    setAllRequests([]);
+    setPendingRequests([]);
   }, []);
   const loadDeletionRequests = useCallback(() => {
-    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
-    setAllDeletionRequests(requests);
-    setDeletionRequests(requests.filter(r => r.status === 'pending_ceo_approval'));
-    const currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
-    if (currentUser) {
-      setRequestsToConfirm(requests.filter(r => r.status === 'pending_final_confirmation' && r.requesterId === currentUser.id));
-    }
+    // No Supabase, isso faria uma chamada de API.
+    setAllDeletionRequests([]);
+    setDeletionRequests([]);
+    setRequestsToConfirm([]);
   }, []);
 
   useEffect(() => {
     const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (savedUserJson) setUser(JSON.parse(savedUserJson));
 
-    let storesData = getAllStoresFromStorage();
-    if (storesData.length === 0) {
-      storesData = INITIAL_STORES.map(store => ({
-        ...initializeStore(store),
-        id: Math.random().toString(36).substr(2, 9),
-      })) as Store[];
-      localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
-    }
-
-    let usersData = getAllUsersFromStorage();
-    if (usersData.length === 0) {
-      const hierarchy = getHierarchyByPosition("CEO");
-      const ceoUser: StoredUser = {
-        id: 'ceo-default-user',
-        email: 'ceo@ceo',
-        fullName: 'Admin CEO',
-        position: 'CEO',
-        hierarchyLevel: hierarchy.level,
-        isActive: true,
-        needsApproval: false,
-        approvedModules: {
-          hr: ['FULL'], // Garantindo FULL
-          documentation: ['FULL'], // Garantindo FULL
-          audit_log: ['VIEW'],
-        },
-        createdAt: new Date().toISOString(),
-        storeIds: storesData.map(s => s.id),
-        canDeleteUsers: true,
-        canUseChat: true,
-        canManageModules: true,
-        canManageUsers: true, // Garantindo que o CEO tenha essa permissão
-        password: '123',
-      };
-      usersData.push(ceoUser);
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
-      sonnerToast.info("Usuário Administrador Criado", {
-        description: "Use o email 'ceo@ceo' e a senha '123' para o primeiro login.",
-      });
-    }
+    // Lógica de inicialização de usuários e lojas removida.
+    // O projeto agora depende do Supabase para ter dados.
 
     loadStores();
     loadPositions();
@@ -168,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
 
   const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
+    // No Supabase, isso faria uma chamada de API para adicionar a loja.
     if (!user || user.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const newStore: Store = {
@@ -176,36 +132,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       operatingHours: storeData.operatingHours || initializeStore(storeData).operatingHours,
     } as Store;
     const updatedStores = [...currentStores, newStore];
-    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
+    // localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores)); // Removido
     setStores(updatedStores);
     logAction(user, "ADD_STORE", { storeName: newStore.name });
     sonnerToast.success("Loja adicionada com sucesso!");
   };
 
   const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
+    // No Supabase, isso faria uma chamada de API para atualizar a loja.
     if (!user || user.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const storeIndex = currentStores.findIndex(s => s.id === storeId);
     if (storeIndex === -1) return;
     const updatedStore = { ...currentStores[storeIndex], ...storeData };
     currentStores[storeIndex] = updatedStore;
-    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(currentStores));
+    // localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(currentStores)); // Removido
     setStores(currentStores);
     logAction(user, "UPDATE_STORE", { storeId, storeName: updatedStore.name });
     sonnerToast.success("Loja atualizada com sucesso!");
   };
 
   const deleteStore = async (storeId: string) => {
+    // No Supabase, isso faria uma chamada de API para deletar a loja.
     if (!user || user.position !== 'CEO') return;
     const currentStores = getAllStoresFromStorage();
     const updatedStores = currentStores.filter(s => s.id !== storeId);
-    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
+    // localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores)); // Removido
     setStores(updatedStores);
     logAction(user, "DELETE_STORE", { storeId });
     sonnerToast.warning("Loja removida do sistema.");
   };
 
   const register = async (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => {
+    // No Supabase, isso faria uma chamada de API para registrar o usuário (Auth).
     const users = getAllUsersFromStorage();
     
     if (users.find((u: User) => u.email === email)) {
@@ -247,8 +206,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }, {} as ApprovedModules);
     }
 
-    users.push(newUser);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    // users.push(newUser); // Removido
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
     logAction(newUser, "REGISTER", { email, position, storeIds });
     loadUsers();
     
@@ -258,6 +217,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => {
+    // No Supabase, isso faria uma chamada de API para criar o usuário (Auth + Database).
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
     const users = getAllUsersFromStorage();
@@ -292,396 +252,303 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hireDate: data.hireDate || "", 
       salary: data.salary || 0, 
       workload: data.workload || "",
-      storeIds: data.storeIds || [],
       address: data.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
       bankDetails: data.bankDetails || { bank: "", agency: "", account: "" },
       digitalSignature: data.digitalSignature || "",
       lgpdAccepted: data.lgpdAccepted || false,
     };
 
-    users.push(newEmployee);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    logAction(user, "CREATE_EMPLOYEE", { newEmployeeEmail: newEmployee.email, newEmployeePosition: newEmployee.position });
+    // users.push(newEmployee); // Removido
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
+    logAction(user, "CREATE_EMPLOYEE", { email: newEmployee.email });
     loadUsers();
-    sonnerToast.success("Colaborador criado com sucesso!", {
-      description: `${newEmployee.fullName} agora pode acessar o sistema com a senha inicial.`,
-    });
+    
+    sonnerToast.success("Colaborador criado com sucesso!");
   };
-  
+
   const login = async (email: string, password: string) => {
+    // No Supabase, isso faria uma chamada de API para login (Auth).
     const users = getAllUsersFromStorage();
-    const foundUser = users.find((u: StoredUser) => u.email === email);
+    const foundUser = users.find(u => u.email === email && u.password === password);
 
     if (!foundUser) {
       toast({
-        title: "Erro no login",
-        description: "Usuário não encontrado",
+        title: "Erro no Login",
+        description: "Email ou senha inválidos.",
         variant: "destructive",
       });
-      throw new Error("Usuário não encontrado");
-    }
-    
-    if (foundUser.password !== password) {
-        toast({
-            title: "Erro no login",
-            description: "Senha incorreta",
-            variant: "destructive",
-        });
-        throw new Error("Senha incorreta");
+      throw new Error("Invalid credentials");
     }
 
     if (!foundUser.isActive) {
       toast({
-        title: "Acesso negado",
-        description: "Usuário inativo no sistema",
+        title: "Acesso Bloqueado",
+        description: "Sua conta está inativa. Entre em contato com o administrador.",
         variant: "destructive",
       });
-      throw new Error("Usuário inativo");
-    }
-    
-    // Se o usuário for o CEO, garantimos que ele tenha FULL em TODOS os módulos e todas as permissões especiais
-    if (foundUser.position === 'CEO') {
-        foundUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
-            acc[key as ModuleKey] = ['FULL'];
-            return acc;
-        }, {} as ApprovedModules);
-        
-        foundUser.canDeleteUsers = true;
-        foundUser.canUseChat = true;
-        foundUser.canManageModules = true;
-        foundUser.canManageUsers = true;
-        
-        // Atualiza o storage para persistir a correção
-        const usersInStorage = getAllUsersFromStorage();
-        const userIndex = usersInStorage.findIndex(u => u.id === foundUser.id);
-        if (userIndex !== -1) {
-            usersInStorage[userIndex] = foundUser;
-            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersInStorage));
-        }
+      throw new Error("User inactive");
     }
 
-    const userWithoutPassword: User = (({ password, ...rest }) => rest)(foundUser);
+    if (foundUser.needsApproval) {
+      toast({
+        title: "Acesso Pendente",
+        description: "Seu acesso ainda precisa ser aprovado pelo CEO.",
+        variant: "destructive",
+      });
+      throw new Error("Approval pending");
+    }
 
+    // Remove a senha antes de salvar no estado e no storage
+    const { password: _, ...userWithoutPassword } = foundUser;
     setUser(userWithoutPassword);
     localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    logAction(userWithoutPassword, "LOGIN");
+    logAction(userWithoutPassword, "LOGIN", { email: userWithoutPassword.email });
     
-    sonnerToast.success("Login realizado!", {
-      description: `Bem-vindo, ${foundUser.fullName}`,
-    });
+    sonnerToast.success(`Bem-vindo(a), ${userWithoutPassword.fullName}!`);
   };
 
   const logout = () => {
+    // No Supabase, isso faria uma chamada de API para logout (Auth).
     if (user) {
-      logAction(user, "LOGOUT");
+      logAction(user, "LOGOUT", { email: user.email });
     }
     setUser(null);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-    sonnerToast.info("Logout realizado", {
-      description: "Até logo!",
-    });
+    sonnerToast.info("Você foi desconectado(a).");
+  };
+
+  const updateProfile = async (userId: string, data: Partial<Pick<User, 'fullName'>>) => {
+    // No Supabase, isso faria uma chamada de API para atualizar o perfil.
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex(u => u.id === userId);
+    if (userIndex === -1) return;
+
+    const updatedUser = { ...users[userIndex], ...data };
+    users[userIndex] = updatedUser;
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
+    loadUsers();
+
+    if (user && user.id === userId) {
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    logAction(user!, "UPDATE_PROFILE", { userId, data });
+    sonnerToast.success("Perfil atualizado com sucesso!");
+  };
+
+  const updateUser = async (userId: string, data: Partial<User>) => {
+    // No Supabase, isso faria uma chamada de API para atualizar o usuário.
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex(u => u.id === userId);
+    if (userIndex === -1) return;
+
+    const updatedUser = { ...users[userIndex], ...data };
+    users[userIndex] = updatedUser;
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
+    loadUsers();
+
+    if (user && user.id === userId) {
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    logAction(user!, "UPDATE_USER", { userId, data });
+    sonnerToast.success("Usuário atualizado com sucesso!");
+  };
+
+  const revokeModuleAccess = async (userId: string, moduleKey: ModuleKey) => {
+    // No Supabase, isso faria uma chamada de API para revogar o acesso.
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex(u => u.id === userId);
+    if (userIndex === -1) return;
+
+    const updatedUser = { ...users[userIndex] };
+    delete updatedUser.approvedModules[moduleKey];
+    users[userIndex] = updatedUser;
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
+    loadUsers();
+
+    if (user && user.id === userId) {
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    logAction(user!, "REVOKE_MODULE_ACCESS", { userId, moduleKey });
+    sonnerToast.success(`Acesso ao módulo ${MODULES[moduleKey].name} revogado.`);
+  };
+
+  const updateModulePermissions = async (userId: string, moduleKey: ModuleKey, permissions: string[]) => {
+    // No Supabase, isso faria uma chamada de API para atualizar as permissões.
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex(u => u.id === userId);
+    if (userIndex === -1) return;
+
+    const updatedUser = { ...users[userIndex] };
+    updatedUser.approvedModules[moduleKey] = permissions;
+    users[userIndex] = updatedUser;
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
+    loadUsers();
+
+    if (user && user.id === userId) {
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    logAction(user!, "UPDATE_MODULE_PERMISSIONS", { userId, moduleKey, permissions });
+    sonnerToast.success(`Permissões do módulo ${MODULES[moduleKey].name} atualizadas.`);
   };
 
   const requestAccess = async (modules: RequestedModule[], justification: string) => {
-    if (!user) return;
-
-    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
+    // No Supabase, isso faria uma chamada de API para criar a solicitação.
+    const requests: AccessRequest[] = []; // Não usa mais localStorage
     const newRequest: AccessRequest = {
       id: Math.random().toString(36).substr(2, 9),
-      userId: user.id,
+      userId: user!.id,
+      fullName: user!.fullName,
+      position: user!.position,
       requestedModules: modules,
       justification,
       status: "pending",
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
-
-    requests.push(newRequest);
-    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    // requests.push(newRequest); // Removido
+    // localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests)); // Removido
     loadRequests();
-    logAction(user, "ACCESS_REQUEST", { modules, justification });
-
-    if (user.needsApproval) {
-      const updatedUser = { ...user, needsApproval: false };
-      const users = getAllUsersFromStorage();
-      const userIndex = users.findIndex((u: User) => u.id === user.id);
-      users[userIndex] = updatedUser;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-      setUser(updatedUser);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
-      loadUsers();
-    }
-
-    sonnerToast.info("Solicitação enviada!", {
-      description: "Sua solicitação está aguardando aprovação.",
-    });
+    logAction(user!, "REQUEST_ACCESS", { modules, justification });
+    sonnerToast.success("Solicitação de acesso enviada para aprovação do CEO.");
   };
 
   const approveRequest = (requestId: string, approvedModules: ApprovedModules) => {
-    if (!user) return;
-    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
-    const requestIndex = requests.findIndex((r: AccessRequest) => r.id === requestId);
-    
+    // No Supabase, isso faria uma chamada de API para aprovar a solicitação e atualizar o usuário.
+    const requests: AccessRequest[] = []; // Não usa mais localStorage
+    const requestIndex = requests.findIndex(r => r.id === requestId);
     if (requestIndex === -1) return;
 
     const request = requests[requestIndex];
-    requests[requestIndex] = {
-      ...request,
-      status: "approved",
-      approvedBy: user.id,
-      updatedAt: new Date().toISOString(),
-    };
+    request.status = "approved";
+    request.approvedAt = new Date().toISOString();
 
     const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex((u: User) => u.id === request.userId);
-    
+    const userIndex = users.findIndex(u => u.id === request.userId);
     if (userIndex !== -1) {
-      const userToUpdate = users[userIndex];
-      
-      const newApprovedModules = { ...userToUpdate.approvedModules };
-      for (const moduleKey in approvedModules) {
-        const permissions = approvedModules[moduleKey as keyof ApprovedModules];
-        if (permissions && permissions.length > 0) {
-          newApprovedModules[moduleKey as keyof ApprovedModules] = permissions;
-        } else {
-          delete newApprovedModules[moduleKey as keyof ApprovedModules];
-        }
-      }
-      
-      userToUpdate.approvedModules = newApprovedModules;
-
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-      logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: approvedModules });
+      const targetUser = users[userIndex];
+      targetUser.needsApproval = false;
+      targetUser.approvedModules = approvedModules;
+      // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); // Removido
       loadUsers();
     }
 
-    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    // localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests)); // Removido
     loadRequests();
-    
-    sonnerToast.success("Solicitação aprovada", {
-      description: "As permissões foram liberadas para o usuário.",
-    });
+    logAction(user!, "APPROVE_ACCESS_REQUEST", { requestId, approvedModules });
+    sonnerToast.success("Solicitação de acesso aprovada e módulos liberados.");
   };
 
   const rejectRequest = (requestId: string) => {
-    if (!user) return;
-    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
-    const requestIndex = requests.findIndex((r: AccessRequest) => r.id === requestId);
-    
+    // No Supabase, isso faria uma chamada de API para rejeitar a solicitação.
+    const requests: AccessRequest[] = []; // Não usa mais localStorage
+    const requestIndex = requests.findIndex(r => r.id === requestId);
     if (requestIndex === -1) return;
 
     const request = requests[requestIndex];
-    requests[requestIndex] = {
-      ...request,
-      status: "rejected",
-      approvedBy: user.id,
-      updatedAt: new Date().toISOString(),
-    };
+    request.status = "rejected";
+    request.rejectedAt = new Date().toISOString();
 
-    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    // localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests)); // Removido
     loadRequests();
-    logAction(user, "REJECT_REQUEST", { requestId, targetUserId: request.userId });
-    
-    sonnerToast.warning("Solicitação rejeitada", {
-      description: "A solicitação foi recusada.",
-    });
-  };
-
-  const updateProfile = async (userId: string, data: Partial<Pick<User, 'fullName'>>) => {
-    if (!user) return;
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex((u) => u.id === userId);
-
-    if (userIndex === -1) throw new Error("User not found");
-
-    const updatedUser = { ...users[userIndex], ...data };
-    users[userIndex] = updatedUser;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-
-    if (user.id === userId) {
-      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    }
-    
-    logAction(user, "UPDATE_PROFILE", { targetUserId: userId, changes: data });
-    sonnerToast.success("Perfil atualizado com sucesso!");
-    loadUsers();
-  };
-
-  const updateUser = async (userId: string, data: Partial<User>) => {
-    if (!user) return;
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex((u) => u.id === userId);
-
-    if (userIndex === -1) throw new Error("User not found");
-
-    const originalUser = users[userIndex];
-    
-    const updatedUser: StoredUser = { 
-        ...originalUser, 
-        ...data,
-        address: data.address ? { ...(originalUser.address || {}), ...data.address } : originalUser.address,
-        bankDetails: data.bankDetails ? { ...(originalUser.bankDetails || {}), ...data.bankDetails } : originalUser.bankDetails,
-    };
-
-    if (data.position && data.position !== originalUser.position) {
-      const hierarchy = getHierarchyByPosition(data.position);
-      updatedUser.hierarchyLevel = hierarchy.level;
-    }
-
-    users[userIndex] = updatedUser;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-
-    if (user.id === userId) {
-      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    }
-    
-    logAction(user, "UPDATE_USER", { targetUserId: userId, changes: data });
-    loadUsers();
-  };
-
-  const revokeModuleAccess = async (userId: string, moduleKey: ModuleKey) => {
-    if (!user) return;
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex((u) => u.id === userId);
-
-    if (userIndex === -1) throw new Error("User not found");
-
-    const userToUpdate = users[userIndex];
-    const newApprovedModules = { ...userToUpdate.approvedModules };
-    
-    delete newApprovedModules[moduleKey];
-
-    const updatedUser = { ...userToUpdate, approvedModules: newApprovedModules };
-    users[userIndex] = updatedUser;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-
-    if (user.id === userId) {
-      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    }
-    
-    logAction(user, "REVOKE_MODULE_ACCESS", { targetUserId: userId, moduleKey });
-    sonnerToast.warning(`Acesso ao módulo ${MODULES[moduleKey]?.name || moduleKey} revogado.`);
-    loadUsers();
-  };
-
-  const updateModulePermissions = async (userId: string, moduleKey: ModuleKey, permissions: string[]) => {
-    if (!user) return;
-    const users = getAllUsersFromStorage();
-    const userIndex = users.findIndex((u) => u.id === userId);
-
-    if (userIndex === -1) throw new Error("User not found");
-
-    const userToUpdate = users[userIndex];
-    const newApprovedModules = { ...userToUpdate.approvedModules };
-    
-    if (permissions.length > 0) {
-        newApprovedModules[moduleKey] = permissions as any;
-    } else {
-        delete newApprovedModules[moduleKey];
-    }
-
-    const updatedUser = { ...userToUpdate, approvedModules: newApprovedModules };
-    users[userIndex] = updatedUser;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-
-    if (user.id === userId) {
-      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
-      setUser(userWithoutPassword);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    }
-    
-    logAction(user, "UPDATE_MODULE_PERMISSIONS", { targetUserId: userId, moduleKey, permissions });
-    loadUsers();
+    logAction(user!, "REJECT_ACCESS_REQUEST", { requestId });
+    sonnerToast.warning("Solicitação de acesso rejeitada.");
   };
 
   const initiateUserDeletion = async (targetUserId: string) => {
-    if (!user) return;
-    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
-    const newRequest: DeletionRequest = {
-      id: Math.random().toString(36).substr(2, 9),
-      targetUserId,
-      requesterId: user.id,
-      status: "pending_ceo_approval",
-      createdAt: new Date().toISOString(),
-    };
-    requests.push(newRequest);
-    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
-    logAction(user, "INITIATE_USER_DELETION", { targetUserId });
-    loadDeletionRequests();
-    sonnerToast.info("Solicitação de exclusão enviada", {
-      description: "A exclusão do usuário aguarda aprovação do CEO.",
-    });
-  };
-
-  const approveUserDeletion = async (requestId: string) => {
-    if (!user || user.position !== 'CEO') return;
-    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
-    const requestIndex = requests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-
-    requests[requestIndex].status = 'pending_final_confirmation';
-    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
-    logAction(user, "APPROVE_DELETION_REQUEST", { requestId, targetUserId: requests[requestIndex].targetUserId });
-    loadDeletionRequests();
-    sonnerToast.success("Solicitação de exclusão aprovada", {
-      description: "Aguardando confirmação final do solicitante.",
-    });
-  };
-
-  const rejectUserDeletion = async (requestId: string) => {
-    if (!user || user.position !== 'CEO') return;
-    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
-    const requestIndex = requests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-
-    requests[requestIndex].status = 'rejected';
-    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
-    logAction(user, "REJECT_USER_DELETION", { requestId, targetUserId: requests[requestIndex].targetUserId });
-    loadDeletionRequests();
-    sonnerToast.warning("Exclusão rejeitada");
-  };
-
-  const confirmFinalDeletion = async (requestId: string) => {
-    if (!user) return;
-    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
-    const requestIndex = requests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-
-    const request = requests[requestIndex];
-    if (request.requesterId !== user.id || request.status !== 'pending_final_confirmation') {
-      sonnerToast.error("Ação não permitida.");
-      return;
-    }
-
-    await deleteUserImmediately(request.targetUserId);
-
-    requests[requestIndex].status = 'completed';
-    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
-    logAction(user, "CONFIRM_FINAL_DELETION", { requestId, targetUserId: request.targetUserId });
-    loadDeletionRequests();
-  };
-
-  const deleteUserImmediately = async (targetUserId: string) => {
-    if (!user) return;
-    let users = getAllUsersFromStorage();
+    // No Supabase, isso faria uma chamada de API para iniciar a exclusão.
+    const users = getAllUsersFromStorage();
     const targetUser = users.find(u => u.id === targetUserId);
     if (!targetUser) return;
 
-    users = users.filter(u => u.id !== targetUserId);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    logAction(user, "DELETE_USER_IMMEDIATELY", { targetUserId, targetUserEmail: targetUser.email });
-    loadUsers();
-    sonnerToast.success("Usuário excluído com sucesso!");
+    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
+    const newRequest: DeletionRequest = {
+      id: Math.random().toString(36).substr(2, 9),
+      targetUserId,
+      targetUserName: targetUser.fullName,
+      requesterId: user!.id,
+      requesterName: user!.fullName,
+      status: "pending_ceo_approval",
+      createdAt: new Date().toISOString(),
+    };
+    // deletionRequests.push(newRequest); // Removido
+    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    loadDeletionRequests();
+    logAction(user!, "INITIATE_USER_DELETION", { targetUserId });
+    sonnerToast.info(`Solicitação de exclusão para ${targetUser.fullName} enviada para aprovação.`);
   };
-  
-  // Removendo funções de convite
-  // generateInviteCode, validateAndUseInviteCode, markInviteCodeAsUsed
+
+  const approveUserDeletion = async (requestId: string) => {
+    // No Supabase, isso faria uma chamada de API para aprovar a exclusão.
+    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
+    const requestIndex = deletionRequests.findIndex(r => r.id === requestId);
+    if (requestIndex === -1) return;
+
+    const request = deletionRequests[requestIndex];
+    request.status = "pending_final_confirmation";
+    request.ceoApprovedAt = new Date().toISOString();
+
+    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    loadDeletionRequests();
+    logAction(user!, "APPROVE_USER_DELETION", { requestId });
+    sonnerToast.success("Exclusão aprovada. Aguardando confirmação final do solicitante.");
+  };
+
+  const rejectUserDeletion = async (requestId: string) => {
+    // No Supabase, isso faria uma chamada de API para rejeitar a exclusão.
+    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
+    const requestIndex = deletionRequests.findIndex(r => r.id === requestId);
+    if (requestIndex === -1) return;
+
+    const request = deletionRequests[requestIndex];
+    request.status = "rejected";
+    request.rejectedAt = new Date().toISOString();
+
+    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    loadDeletionRequests();
+    logAction(user!, "REJECT_USER_DELETION", { requestId });
+    sonnerToast.warning("Solicitação de exclusão rejeitada.");
+  };
+
+  const confirmFinalDeletion = async (requestId: string) => {
+    // No Supabase, isso faria uma chamada de API para deletar o usuário (Auth + Database).
+    const deletionRequests: DeletionRequest[] = []; // Não usa mais localStorage
+    const requestIndex = deletionRequests.findIndex(r => r.id === requestId);
+    if (requestIndex === -1) return;
+
+    const request = deletionRequests[requestIndex];
+    request.status = "completed";
+    request.completedAt = new Date().toISOString();
+
+    const users = getAllUsersFromStorage();
+    const updatedUsers = users.filter(u => u.id !== request.targetUserId);
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers)); // Removido
+    loadUsers();
+
+    // localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(deletionRequests)); // Removido
+    loadDeletionRequests();
+    logAction(user!, "CONFIRM_FINAL_DELETION", { requestId, targetUserId: request.targetUserId });
+    sonnerToast.success(`Usuário ${request.targetUserName} excluído permanentemente.`);
+  };
+
+  const deleteUserImmediately = async (targetUserId: string) => {
+    // No Supabase, isso faria uma chamada de API para deletar o usuário (Auth + Database).
+    const users = getAllUsersFromStorage();
+    const targetUser = users.find(u => u.id === targetUserId);
+    if (!targetUser) return;
+
+    const updatedUsers = users.filter(u => u.id !== targetUserId);
+    // localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers)); // Removido
+    loadUsers();
+    logAction(user!, "DELETE_USER_IMMEDIATELY", { targetUserId });
+    sonnerToast.success(`Usuário ${targetUser.fullName} excluído imediatamente.`);
+  };
 
   return (
     <AuthContext.Provider
@@ -691,7 +558,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         createEmployee,
-        logout,
         requestAccess,
         updateProfile,
         pendingRequests,
