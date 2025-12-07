@@ -8,14 +8,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Position, ModuleKey, ApprovedModules, PermissionLevel } from "@/types/auth";
-import { X, Check, ChevronsUpDown, Trash2, Copy } from "lucide-react";
+import { X, Check, ChevronsUpDown, Trash2, Copy, Plus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatPosition } from "@/lib/utils";
 import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
-import { ModuleAdder } from "./ModuleAdder";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,74 +45,8 @@ interface EditUserModalProps {
   onClose: () => void;
 }
 
-// Componente auxiliar para clonar permissões
-function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) {
-    const { allUsers, user: currentUser } = useAuth();
-    const [open, setOpen] = useState(false);
-    const [value, setValue] = useState("");
-
-    const usersToCloneFrom = useMemo(() => {
-        return allUsers.filter(u => u.id !== currentUser?.id);
-    }, [allUsers, currentUser]);
-
-    const handleSelect = (userId: string) => {
-        const sourceUser = usersToCloneFrom.find(u => u.id === userId);
-        if (sourceUser) {
-            onClone(sourceUser);
-            setValue("");
-            setOpen(false);
-        }
-    };
-
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={open}
-                    // Mantendo text-foreground para contraste
-                    className="w-full justify-between gap-2 text-foreground border-primary/50 hover:bg-primary/5"
-                >
-                    <Copy className="w-4 h-4 text-primary" />
-                    Clonar Permissões de...
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[99999]">
-                <Command>
-                    <CommandInput placeholder="Buscar usuário..." />
-                    <CommandList>
-                        <CommandGroup>
-                            {usersToCloneFrom.map((u) => (
-                                <CommandItem
-                                    key={u.id}
-                                    value={u.fullName}
-                                    onSelect={() => handleSelect(u.id)}
-                                    // AQUI: Sobrescrevendo o estilo de seleção
-                                    className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
-                                >
-                                    <Check
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            value === u.id ? "opacity-100" : "opacity-0"
-                                        )}
-                                    />
-                                    {u.fullName} ({formatPosition(u.position)})
-                                </CommandItem>
-                            ))}
-                        </CommandGroup>
-                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
-                    </CommandList>
-                </Command>
-            </PopoverContent>
-        </Popover>
-    );
-}
-
-
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
-  const { updateUser, user: currentUser, stores, revokeModuleAccess, updateModulePermissions } = useAuth();
+  const { updateUser, user: currentUser, stores, revokeModuleAccess, updateModulePermissions, allUsers } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [position, setPosition] = useState<Position>(user.position);
@@ -128,6 +61,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   
   // Estado para gerenciar as permissões editáveis
   const [editablePermissions, setEditablePermissions] = useState<ApprovedModules>({});
+  const [moduleToAdd, setModuleToAdd] = useState<ModuleKey | ''>('');
+  const [userToCloneFrom, setUserToCloneFrom] = useState<string | ''>('');
 
   useEffect(() => {
     setPosition(user.position);
@@ -140,7 +75,9 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     setStoreIds(user.storeIds || []);
     // Inicializa o estado de permissões editáveis com as permissões atuais do usuário
     setEditablePermissions(user.approvedModules);
-  }, [user]);
+    setModuleToAdd('');
+    setUserToCloneFrom('');
+  }, [user, open]);
 
   const defaultHierarchy = getHierarchyByPosition(position);
   const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
@@ -149,12 +86,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const availableApprovalLevels = useMemo(() => {
       if (!currentUser) return [];
       
-      // O nível de aprovação que o usuário logado pode delegar é o seu próprio nível máximo de aprovação.
-      // Se o usuário logado é CEO (Nível 1), ele pode delegar até o Nível 10 (o mais baixo).
-      // Se o usuário logado é Diretor (Nível 2), ele pode delegar até o Nível 9.
       const maxDelegableLevel = currentUser.canApproveUpToLevel ?? getHierarchyByPosition(currentUser.position).canApproveUpToLevel;
       
-      // Filtra os níveis hierárquicos que são iguais ou inferiores (maior número) ao nível máximo que o currentUser pode aprovar.
       return HIERARCHY_LEVELS
           .filter(levelInfo => levelInfo.level >= maxDelegableLevel)
           .sort((a, b) => a.level - b.level);
@@ -162,8 +95,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
 
   const approvedModulesList = useMemo(() => {
-    // Retorna todas as chaves de módulos que estão no estado editablePermissions,
-    // mapeadas para suas permissões (que podem ser um array vazio).
     return Object.entries(editablePermissions).map(([key, permissions]) => ({
         moduleKey: key as ModuleKey,
         permissions: permissions || [],
@@ -171,6 +102,16 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   }, [editablePermissions]);
   
   const approvedModuleKeys = useMemo(() => approvedModulesList.map(item => item.moduleKey), [approvedModulesList]);
+  
+  const availableModulesToAdd = useMemo(() => {
+    const approvedSet = new Set(approvedModuleKeys);
+    return Object.values(MODULES).filter(module => !approvedSet.has(module.key));
+  }, [approvedModuleKeys]);
+  
+  const usersToCloneFromList = useMemo(() => {
+    return allUsers.filter(u => u.id !== currentUser?.id && u.id !== user.id);
+  }, [allUsers, currentUser, user]);
+
 
   const handlePermissionToggle = (moduleKey: ModuleKey, level: PermissionLevel, isChecked: boolean) => {
     setEditablePermissions((prev) => {
@@ -185,25 +126,20 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
         currentLevels = currentLevels.filter(l => l !== level);
       }
 
-      // Garante que o novo array de permissões seja uma nova referência
       const updatedLevels = [...currentLevels];
 
       if (updatedLevels.length > 0) {
         newPermissions[moduleKey] = updatedLevels;
       } else {
-        // Se todas as permissões forem desmarcadas, mantemos a chave no objeto, mas com array vazio.
         newPermissions[moduleKey] = [];
       }
       
-      // Retorna um novo objeto de permissões para garantir a imutabilidade
       return { ...newPermissions };
     });
   };
 
   const handleRevokeModule = async (moduleKey: ModuleKey) => {
-    // Revoga no backend (AuthContext)
     await revokeModuleAccess(user.id, moduleKey);
-    // Atualiza o estado local para refletir a mudança imediatamente
     setEditablePermissions(prev => {
         const newPermissions = { ...prev };
         delete newPermissions[moduleKey];
@@ -211,18 +147,20 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     });
   };
 
-  const handleAddModule = (moduleKey: ModuleKey) => {
-    const moduleDetails = MODULES[moduleKey];
-    if (!moduleDetails) return;
-
-    // Adiciona o módulo com um array de permissões vazio.
+  const handleAddModule = () => {
+    if (!moduleToAdd) return;
+    
     setEditablePermissions(prev => ({
         ...prev,
-        [moduleKey]: [], 
+        [moduleToAdd]: [], 
     }));
+    setModuleToAdd('');
   };
   
-  const handleClonePermissions = (sourceUser: User) => {
+  const handleClonePermissions = () => {
+      const sourceUser = usersToCloneFromList.find(u => u.id === userToCloneFrom);
+      if (!sourceUser) return;
+      
       // Copia permissões de módulo
       setEditablePermissions(sourceUser.approvedModules);
       
@@ -242,6 +180,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
       sonnerToast.success(`Permissões de ${sourceUser.fullName} copiadas com sucesso!`, {
           description: "Lembre-se de salvar as alterações para aplicá-las.",
       });
+      setUserToCloneFrom('');
   };
 
   const handleSubmit = async () => {
@@ -278,7 +217,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     }
   };
   
-  // Apenas o CEO pode editar as permissões especiais de outros usuários.
   const canEditSpecialPermissions = currentUser?.position === 'CEO';
   const canManageModulesPermission = currentUser?.canManageModules; 
 
@@ -305,7 +243,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 >
                   <SelectTrigger 
                     id="position"
-                    // Ajustando o foco para não ter fundo colorido, apenas borda primária
                     className="focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background"
                   >
                     <SelectValue placeholder="Selecione o cargo" />
@@ -326,7 +263,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       variant="outline"
                       role="combobox"
                       aria-expanded={openStoreSelector}
-                      // Removendo o fundo vermelho ao abrir/focar e garantindo fundo padrão
                       className={cn(
                         "w-full justify-between h-auto bg-background",
                         "focus:ring-1 focus:ring-primary focus:ring-offset-0",
@@ -340,7 +276,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                               <Badge 
                                 variant="secondary" 
                                 key={storeId}
-                                // Garantindo que o texto da badge seja legível
                                 className="text-foreground" 
                               >
                                 {stores.find(s => s.id === storeId)?.name}
@@ -366,7 +301,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                     : [...prev, store.id]
                                 );
                               }}
-                              // AQUI: Sobrescrevendo o estilo de seleção
                               className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                             >
                               <Check
@@ -413,7 +347,6 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 >
                   <SelectTrigger 
                     id="approval-level"
-                    // Ajustando o foco para não ter fundo colorido, apenas borda primária
                     className="focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background"
                   >
                     <SelectValue placeholder="Definir nível de aprovação" />
@@ -486,15 +419,69 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
               </p>
               
-              {/* Clonar Permissões */}
-              <PermissionCloner onClone={handleClonePermissions} />
+              {/* Clonar Permissões (Refatorado para Select) */}
+              <div className="space-y-2">
+                  <Label htmlFor="clone-user">Clonar Permissões de...</Label>
+                  <div className="flex gap-2">
+                      <Select 
+                          value={userToCloneFrom} 
+                          onValueChange={setUserToCloneFrom}
+                          disabled={usersToCloneFromList.length === 0}
+                      >
+                          <SelectTrigger id="clone-user" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
+                              <SelectValue placeholder="Selecione um usuário" />
+                          </SelectTrigger>
+                          <SelectContent className="z-[99999]">
+                              {usersToCloneFromList.map((u) => (
+                                  <SelectItem key={u.id} value={u.id}>
+                                      {u.fullName} ({formatPosition(u.position)})
+                                  </SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                      <Button 
+                          onClick={handleClonePermissions} 
+                          disabled={!userToCloneFrom}
+                          variant="outline"
+                          size="icon"
+                          title="Clonar"
+                      >
+                          <Copy className="w-4 h-4" />
+                      </Button>
+                  </div>
+              </div>
               
-              {/* Novo componente para adicionar módulos */}
+              {/* Adicionar Módulo (Refatorado para Select + Button) */}
               {canManageModulesPermission && ( 
-                  <ModuleAdder 
-                      approvedModuleKeys={approvedModuleKeys} 
-                      onModuleAdd={handleAddModule} 
-                  />
+                  <div className="space-y-2">
+                      <Label htmlFor="add-module">Adicionar Módulo de Acesso</Label>
+                      <div className="flex gap-2">
+                          <Select 
+                              value={moduleToAdd} 
+                              onValueChange={(v) => setModuleToAdd(v as ModuleKey)}
+                              disabled={availableModulesToAdd.length === 0}
+                          >
+                              <SelectTrigger id="add-module" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
+                                  <SelectValue placeholder="Selecione um módulo" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[99999]">
+                                  {availableModulesToAdd.map((module) => (
+                                      <SelectItem key={module.key} value={module.key}>
+                                          {module.name}
+                                      </SelectItem>
+                                  ))}
+                              </SelectContent>
+                          </Select>
+                          <Button 
+                              onClick={handleAddModule} 
+                              disabled={!moduleToAdd}
+                              size="icon"
+                              title="Adicionar"
+                          >
+                              <Plus className="w-4 h-4" />
+                          </Button>
+                      </div>
+                  </div>
               )}
 
               <div className="h-[350px] rounded-md border p-4 space-y-4">
