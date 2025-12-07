@@ -140,7 +140,7 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
                     <FormItem>
                       <FormLabel>Cargo</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Selecione um cargo" />
