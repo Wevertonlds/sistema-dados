@@ -80,7 +80,7 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[99999]">
                 <Command>
                     <CommandInput placeholder="Buscar usuário..." />
                     <CommandList>
@@ -310,7 +310,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   >
                     <SelectValue placeholder="Selecione o cargo" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[99999]">
                     {POSITIONS.map((pos) => (
                       <SelectItem key={pos} value={pos}>{formatPosition(pos)}</SelectItem>
                     ))}
@@ -351,7 +351,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[99999]">
                     <Command>
                       <CommandInput placeholder="Buscar loja..." />
                       <CommandList>
@@ -418,7 +418,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                   >
                     <SelectValue placeholder="Definir nível de aprovação" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[99999]">
                     <SelectItem value="default">
                       Padrão do Cargo (Até Nível {defaultApprovalLevel})
                     </SelectItem>
