@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast as sonnerToast } from "sonner";
 
 export function ChatButton() {
-  const { unreadCount, isChatOpen, openChat, activeChatSession } = useChat();
+  const { unreadCount, isChatOpen, openChat, activeChatSession, getLatestUnreadSessionTargetId } = useChat();
   const { user, allUsers } = useAuth();
 
   const handleOpenChat = () => {
@@ -17,7 +17,18 @@ export function ChatButton() {
 
     if (!user) return;
 
-    // 1. Se houver uma sessão ativa (mesmo que fechada), reabre ela.
+    // 1. Tenta abrir a sessão com a mensagem não lida mais recente
+    if (unreadCount > 0) {
+        const targetUserId = getLatestUnreadSessionTargetId();
+        const targetUser = allUsers.find(u => u.id === targetUserId);
+        
+        if (targetUser) {
+            openChat(targetUser.id, targetUser.fullName);
+            return;
+        }
+    }
+
+    // 2. Se não houver mensagens não lidas, mas houver uma sessão ativa anterior, reabre-a.
     if (activeChatSession) {
         const targetUserId = activeChatSession.userId1 === user.id ? activeChatSession.userId2 : activeChatSession.userId1;
         const targetUser = allUsers.find(u => u.id === targetUserId);
@@ -27,15 +38,8 @@ export function ChatButton() {
         }
     }
     
-    // 2. Se houver mensagens não lidas, mas não há sessão ativa (ou a sessão ativa falhou),
-    // o usuário deve ser direcionado a usar o modal de seleção de usuário.
-    if (unreadCount > 0) {
-        sonnerToast.info("Mensagens não lidas detectadas. Por favor, use o botão 'Iniciar Chat' para selecionar o contato e abrir a conversa.");
-    } else {
-        // Se não houver mensagens não lidas e nenhuma sessão ativa, o botão não deve fazer nada
-        // ou abrir o modal de seleção (o que é feito pelo StartChatModal).
-        sonnerToast.info("Nenhuma conversa ativa para reabrir.");
-    }
+    // 3. Se não houver nada para abrir, informa o usuário.
+    sonnerToast.info("Nenhuma conversa ativa ou não lida para abrir. Use o botão 'Iniciar Chat' para começar uma nova.");
   };
 
   return (

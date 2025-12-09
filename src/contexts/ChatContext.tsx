@@ -14,6 +14,7 @@ interface ChatContextType {
   sendMessage: (text: string) => void;
   unreadCount: number;
   getPresenceStatus: (userId: string) => PresenceStatus;
+  getLatestUnreadSessionTargetId: () => string | null; // NOVO: Retorna o ID do alvo da última sessão não lida
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -239,6 +240,26 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     // Stub for now, could be implemented with Supabase Presence
     return "offline";
   }, []);
+  
+  const getLatestUnreadSessionTargetId = useCallback((): string | null => {
+    if (!user) return null;
+
+    // 1. Filtra sessões com mensagens não lidas
+    const unreadSessions = sessions.filter(session => 
+        session.messages.some(msg => msg.senderId !== user.id && !msg.read)
+    );
+
+    if (unreadSessions.length === 0) return null;
+
+    // 2. Encontra a sessão com a última atualização mais recente
+    const latestSession = unreadSessions.sort((a, b) => 
+        new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime()
+    )[0];
+
+    // 3. Retorna o ID do outro usuário na sessão
+    return latestSession.userId1 === user.id ? latestSession.userId2 : latestSession.userId1;
+  }, [sessions, user]);
+
 
   return (
     <ChatContext.Provider
@@ -250,6 +271,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         sendMessage,
         unreadCount,
         getPresenceStatus,
+        getLatestUnreadSessionTargetId,
       }}
     >
       {children}
