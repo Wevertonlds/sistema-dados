@@ -69,7 +69,7 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
         permissions: aclMap.get(userId) || [],
       };
     });
-  }, [aclMap, allUsers]);
+  }, [aclMap, allUsers, item]);
 
   const availableUsersToAdd = useMemo(() => {
     const userIdsWithAccess = new Set(aclMap.keys());
@@ -80,7 +80,7 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
   const handleAddUser = (userId: string) => {
     // Adiciona com a permissão padrão (VIEW)
     setAclMap(prev => new Map(prev).set(userId, ['VIEW']));
-    setIsUserSelectorOpen(false);
+    setIsUserSelectorOpen(false); // Fecha o popover após a seleção
   };
 
   const handleRemoveUser = (userId: string) => {
@@ -196,7 +196,11 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
                     <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                     <CommandGroup>
                       {availableUsersToAdd.map(user => (
-                        <CommandItem key={user.id} onSelect={() => handleAddUser(user.id)}>
+                        <CommandItem 
+                          key={user.id} 
+                          value={user.fullName}
+                          onSelect={() => handleAddUser(user.id)} // CORREÇÃO APLICADA AQUI
+                        >
                           <Check className={cn("mr-2 h-4 w-4 opacity-0")} />
                           {user.fullName}
                         </CommandItem>
