@@ -182,7 +182,7 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
           </div>
           <div>
             <h4 className="font-medium mb-2">Adicionar pessoas</h4>
-            <Popover open={isUserSelectorOpen} onOpenChange={setIsUserSelectorOpen}>
+            <Popover open={isUserSelectorOpen} onOpenChange={setIsUserSelectorOpen} modal={true}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" className="w-full justify-between">
                   <span className="flex items-center gap-2"><UserPlus className="w-4 h-4" /> Adicionar usuário</span>
@@ -198,8 +198,8 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
                       {availableUsersToAdd.map(user => (
                         <CommandItem
                           key={user.id}
-                          value={user.fullName}
-                          keywords={[user.email]}
+                          value={`${user.fullName}-${user.id}`}
+                          keywords={[user.email, user.fullName]}
                           onSelect={() => handleAddUser(user.id)}
                         >
                           <Check className={cn("mr-2 h-4 w-4 opacity-0")} />
