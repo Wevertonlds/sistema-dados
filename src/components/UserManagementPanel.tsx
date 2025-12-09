@@ -23,7 +23,10 @@ import { formatPosition } from "@/lib/utils";
 
 export function UserManagementPanel() {
   const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm, stores } = useAuth();
+  
+  // Refatoração do estado: usar um estado booleano para controlar a abertura do Dialog
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const usersToList = allUsers.filter(u => u.id !== currentUser?.id && u.position !== 'CEO');
@@ -39,10 +42,18 @@ export function UserManagementPanel() {
       initiateUserDeletion(targetUser.id);
     }
   };
-
-  // Verifica se o usuário tem permissão de EDIT ou FULL no módulo HR (Recursos Humanos)
-  // const canCreateEmployee = currentUser?.approvedModules.hr?.includes('EDIT') || currentUser?.approvedModules.hr?.includes('FULL');
-  // O modal CreateEmployeeModal e o estado isCreateModalOpen não são mais necessários aqui.
+  
+  const handleOpenEdit = (user: User) => {
+    setEditingUser(user);
+    setIsEditModalOpen(true);
+  };
+  
+  const handleCloseEdit = () => {
+    setIsEditModalOpen(false);
+    // Adiciona um pequeno atraso para limpar o usuário, garantindo que o Dialog Radix tenha tempo para fechar o Portal
+    // 300ms é um valor seguro para a maioria das animações de fechamento do Radix.
+    setTimeout(() => setEditingUser(null), 300); 
+  };
 
   return (
     <>
@@ -82,7 +93,7 @@ export function UserManagementPanel() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex gap-2 justify-end">
-                      <Button variant="outline" size="icon" onClick={() => setEditingUser(user)}>
+                      <Button variant="outline" size="icon" onClick={() => handleOpenEdit(user)}>
                         <Edit className="w-4 h-4" />
                       </Button>
                       {(currentUser?.position === 'CEO' || currentUser?.canDeleteUsers) && (
@@ -158,7 +169,7 @@ export function UserManagementPanel() {
                 </div>
               </CardContent>
               <CardFooter className="flex justify-end gap-2">
-                <Button variant="outline" size="icon" onClick={() => setEditingUser(user)}>
+                <Button variant="outline" size="icon" onClick={() => handleOpenEdit(user)}>
                   <Edit className="w-4 h-4" />
                 </Button>
                 {(currentUser?.position === 'CEO' || currentUser?.canDeleteUsers) && (
@@ -199,11 +210,12 @@ export function UserManagementPanel() {
         })}
       </div>
 
+      {/* Renderiza o modal apenas se houver um usuário para editar */}
       {editingUser && (
         <EditUserModal
           user={editingUser}
-          open={!!editingUser}
-          onClose={() => setEditingUser(null)}
+          open={isEditModalOpen}
+          onClose={handleCloseEdit}
         />
       )}
       
