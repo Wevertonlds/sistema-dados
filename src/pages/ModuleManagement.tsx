@@ -38,6 +38,7 @@ export default function ModuleManagement() {
   const [contextModule, setContextModule] = useState<Module | null>(null);
 
   const isCEO = user?.position === 'CEO';
+  const canManageModules = isCEO || user?.canManageModules; // Permissão para gerenciar módulos
 
   if (!isCEO) {
     return (
@@ -101,14 +102,13 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      // REMOVIDO: onClick={() => handleModuleClick(module.key)}
                       className="hover:bg-muted/50"
                     >
                       <TableCell className="font-medium">
                         <Link 
                             to={`/${module.key}`} 
                             className="text-primary hover:underline"
-                            onClick={(e) => e.stopPropagation()} // Garante que o clique no link não acione o onClick da linha (se houvesse)
+                            onClick={(e) => e.stopPropagation()}
                         >
                             {module.name}
                         </Link>
@@ -129,24 +129,26 @@ export default function ModuleManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => e.stopPropagation()} // IMPEDE A PROPAGAÇÃO DO CLIQUE PARA A LINHA
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            <DropdownMenuItem 
-                                onSelect={() => handleManagePermissionsClick(module)}
-                            >
-                              Gerenciar Permissões
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {canManageModules && ( // Exibe o menu de ações apenas se puder gerenciar módulos
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <MoreVertical className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent>
+                                <DropdownMenuItem 
+                                    onSelect={() => handleManagePermissionsClick(module)}
+                                >
+                                  Gerenciar Permissões
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                       </TableCell>
                     </TableRow>
                   );

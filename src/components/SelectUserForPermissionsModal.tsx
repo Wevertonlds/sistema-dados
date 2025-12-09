@@ -14,6 +14,16 @@ interface SelectUserForPermissionsModalProps {
 export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, moduleName }: SelectUserForPermissionsModalProps) {
   const { allUsers, user: currentUser } = useAuth();
 
+  // 1. Regra de acesso no modal (CEO OU autorizado)
+  const isCEO = currentUser?.position === "CEO";
+  const canManage = isCEO || currentUser?.canManageModules === true;
+
+  // Se não tiver permissão → não exibe modal e nem permite abrir
+  if (!canManage) {
+    if (open) onClose();
+    return null;
+  }
+
   const usersToList = allUsers.filter(u => u.id !== currentUser?.id);
 
   return (
@@ -21,8 +31,8 @@ export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, mod
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Gerenciar Permissões para "{moduleName}"</DialogTitle>
-          <DialogDescription>
-            Selecione um usuário para editar suas permissões neste módulo.
+          <DialogDescription className="pb-2">
+            Selecione um usuário para editar permissões deste módulo.
           </DialogDescription>
         </DialogHeader>
         <Command className="rounded-lg border shadow-md mt-4">
