@@ -101,13 +101,17 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      // Removendo o onClick da linha para evitar conflitos
+                      // REMOVIDO: onClick={() => handleModuleClick(module.key)}
                       className="hover:bg-muted/50"
                     >
-                      <TableCell className="font-medium cursor-pointer" onClick={() => handleModuleClick(module.key)}>
-                        <span className="text-primary hover:underline">
+                      <TableCell className="font-medium">
+                        <Link 
+                            to={`/${module.key}`} 
+                            className="text-primary hover:underline"
+                            onClick={(e) => e.stopPropagation()} // Garante que o clique no link não acione o onClick da linha (se houvesse)
+                        >
                             {module.name}
-                        </span>
+                        </Link>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{module.description}</TableCell>
                       <TableCell>
@@ -130,7 +134,7 @@ export default function ModuleManagement() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              // O clique no botão abre o menu, e o menu não propaga para a linha
+                              onClick={(e) => e.stopPropagation()} // IMPEDE A PROPAGAÇÃO DO CLIQUE PARA A LINHA
                             >
                               <MoreVertical className="w-4 h-4" />
                             </Button>
