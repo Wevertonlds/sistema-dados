@@ -51,20 +51,23 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
   });
 
   const selectedPosition = form.watch('position');
+  const { setValue, reset } = form; // Desestruturando para usar no useEffect
 
   useEffect(() => {
     if (selectedPosition) {
       const hierarchy = getHierarchyByPosition(selectedPosition);
-      form.setValue('department', hierarchy.department);
+      // Usamos setValue diretamente para evitar que o objeto 'form' seja uma dependência
+      // e para garantir que a atualização do campo derivado seja rápida.
+      setValue('department', hierarchy.department, { shouldValidate: false, shouldDirty: true });
     }
-  }, [selectedPosition, form]);
+  }, [selectedPosition, setValue]); // Dependência 'setValue' é estável
 
   useEffect(() => {
     if (!open) {
       // Resetar o formulário quando o modal fechar
-      form.reset();
+      reset();
     }
-  }, [open, form]);
+  }, [open, reset]);
 
   const onSubmit = async (data: EmployeeFormValues) => {
     try {
