@@ -199,11 +199,7 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
                         <CommandItem 
                           key={user.id} 
                           value={user.fullName}
-                          onSelect={(currentValue) => {
-                            // O onSelect do CommandItem retorna o valor (fullName neste caso)
-                            // Mas precisamos do ID. Usamos o ID do loop.
-                            handleAddUser(user.id);
-                          }}
+                          onSelect={() => handleAddUser(user.id)}
                         >
                           <Check className={cn("mr-2 h-4 w-4 opacity-0")} />
                           {user.fullName}
