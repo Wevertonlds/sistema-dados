@@ -83,7 +83,7 @@ export default function SystemSettings() {
             <Button
             key={color.name}
             variant="outline"
-            className="h-10 w-10 p-0"
+            className="h-10 w-10 p-0 shrink-0" // Adicionado shrink-0 para evitar quebras
             style={{ backgroundColor: `hsl(${color.hsl})` }}
             onClick={() => onSelectColor(color)}
             title={color.name}
@@ -128,7 +128,7 @@ export default function SystemSettings() {
             <TabsContent value="appearance" className="space-y-8">
               <div className="space-y-6">
                 <h3 className="text-lg font-semibold">Tema e Cores Globais</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="space-y-2">
                         <Label>Tema</Label>
                         <div className="flex gap-2">
