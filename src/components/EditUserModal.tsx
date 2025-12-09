@@ -148,6 +148,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   // 2. Limpa o estado ao fechar (para evitar re-renderizações tardias)
   const handleClose = () => {
+    console.log(`[EditUserModal] Chamando onClose para ${user.fullName}.`);
     // Chamamos o resetState para limpar os valores internos
     // Isso garante que, se houver um setState pendente, ele use valores limpos
     resetState(); 
