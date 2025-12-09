@@ -372,47 +372,46 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               </p>
             </div>
 
-            {canEditSpecialPermissions && (
-              <div className="space-y-4 border-t pt-6">
-                <Label>Permissões Especiais</Label>
-                <div className="flex items-center space-x-2 pt-2">
-                    <Switch 
-                        id="can-manage-users" 
-                        checked={canManageUsers} 
-                        onCheckedChange={setCanManageUsers} 
-                        disabled={!canEditSpecialPermissions} 
-                    />
-                    <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
-                </div>
-                <div className="flex items-center space-x-2 pt-2">
-                    <Switch 
-                        id="can-delete" 
-                        checked={canDeleteUsers} 
-                        onCheckedChange={setCanDeleteUsers} 
-                        disabled={!canEditSpecialPermissions} 
-                    />
-                    <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
-                </div>
-                <div className="flex items-center space-x-2 pt-2">
-                    <Switch 
-                        id="can-use-chat" 
-                        checked={canUseChat} 
-                        onCheckedChange={setCanUseChat} 
-                        disabled={!canEditSpecialPermissions} 
-                    />
-                    <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
-                </div>
-                <div className="flex items-center space-x-2 pt-2">
-                    <Switch 
-                        id="can-manage-modules" 
-                        checked={canManageModules} 
-                        onCheckedChange={setCanManageModules} 
-                        disabled={!canEditSpecialPermissions} 
-                    />
-                    <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
-                </div>
+            {/* Permissões Especiais */}
+            <div className="space-y-4 border-t pt-6">
+              <Label>Permissões Especiais</Label>
+              <div className="flex items-center space-x-2 pt-2">
+                  <Switch 
+                      id="can-manage-users" 
+                      checked={canManageUsers} 
+                      onCheckedChange={setCanManageUsers} 
+                      disabled={!canEditSpecialPermissions} 
+                  />
+                  <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
               </div>
-            )}
+              <div className="flex items-center space-x-2 pt-2">
+                  <Switch 
+                      id="can-delete" 
+                      checked={canDeleteUsers} 
+                      onCheckedChange={setCanDeleteUsers} 
+                      disabled={!canEditSpecialPermissions} 
+                  />
+                  <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
+              </div>
+              <div className="flex items-center space-x-2 pt-2">
+                  <Switch 
+                      id="can-use-chat" 
+                      checked={canUseChat} 
+                      onCheckedChange={setCanUseChat} 
+                      disabled={!canEditSpecialPermissions} 
+                  />
+                  <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
+              </div>
+              <div className="flex items-center space-x-2 pt-2">
+                  <Switch 
+                      id="can-manage-modules" 
+                      checked={canManageModules} 
+                      onCheckedChange={setCanManageModules} 
+                      disabled={!canEditSpecialPermissions} 
+                  />
+                  <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
+              </div>
+            </div>
           </div>
 
           {/* Colunas 3 & 4: Permissions Editor */}
@@ -429,7 +428,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     <Select 
                         value={userToCloneFrom} 
                         onValueChange={setUserToCloneFrom}
-                        disabled={usersToCloneFromList.length === 0 || !canManageModulesPermission} // DESABILITADO
+                        disabled={usersToCloneFromList.length === 0 || !canManageModulesPermission}
                     >
                         <SelectTrigger id="clone-user" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
                             <SelectValue placeholder="Selecione um usuário" />
@@ -444,7 +443,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     </Select>
                     <Button 
                         onClick={handleClonePermissions} 
-                        disabled={!userToCloneFrom || !canManageModulesPermission} // DESABILITADO
+                        disabled={!userToCloneFrom || !canManageModulesPermission}
                         variant="outline"
                         size="icon"
                         title="Clonar"
@@ -461,7 +460,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     <Select 
                         value={moduleToAdd} 
                         onValueChange={(v) => setModuleToAdd(v as ModuleKey)}
-                        disabled={availableModulesToAdd.length === 0 || !canManageModulesPermission} // DESABILITADO
+                        disabled={availableModulesToAdd.length === 0 || !canManageModulesPermission}
                     >
                         <SelectTrigger id="add-module" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
                             <SelectValue placeholder="Selecione um módulo" />
@@ -476,7 +475,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     </Select>
                     <Button 
                         onClick={handleAddModule} 
-                        disabled={!moduleToAdd || !canManageModulesPermission} // DESABILITADO
+                        disabled={!moduleToAdd || !canManageModulesPermission}
                         size="icon"
                         title="Adicionar"
                     >
@@ -512,7 +511,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                                     variant="link" 
                                                     size="sm" 
                                                     className="text-destructive p-0 h-auto gap-1"
-                                                    disabled={!canManageModulesPermission} // DESABILITADO
+                                                    disabled={!canManageModulesPermission}
                                                 >
                                                     <X className="w-4 h-4" />
                                                     Revogar Módulo
@@ -544,7 +543,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                                         id={`${moduleKey}-${level}`}
                                                         checked={isChecked}
                                                         onCheckedChange={(checked) => handlePermissionToggle(moduleKey, level, checked as boolean)}
-                                                        disabled={!canManageModulesPermission} // DESABILITADO
+                                                        disabled={!canManageModulesPermission}
                                                     />
                                                     <Label 
                                                         htmlFor={`${moduleKey}-${level}`} 
