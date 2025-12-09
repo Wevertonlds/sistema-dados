@@ -88,7 +88,7 @@ function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) 
               {usersToCloneFrom.map((u) => (
                 <CommandItem
                   key={u.id}
-                  value={u.fullName}
+                  value={u.fullName.toLowerCase()}
                   onSelect={() => handleSelect(u.id)}
                   // AQUI: Sobrescrevendo o estilo de seleção
                   className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
@@ -341,7 +341,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                           {stores.map((store) => (
                             <CommandItem
                               key={store.id}
-                              value={store.name}
+                              value={store.name.toLowerCase()}
                               onSelect={() => {
                                 setStoreIds(prev =>
                                   prev.includes(store.id)
