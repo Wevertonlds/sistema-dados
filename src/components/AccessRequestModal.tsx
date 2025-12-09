@@ -48,7 +48,7 @@ export function AccessRequestModal({ open, onClose }: { open: boolean; onClose: 
       await requestAccess(requestedModulesForApi, justification);
       setSelectedPermissions(new Map());
       setJustification("");
-      onClose(); // <--- FECHA O MODAL APÓS O SUCESSO
+      onClose();
     } finally {
       setIsSubmitting(false);
     }

@@ -26,7 +26,18 @@ export function logAction(
   action: string,
   details: Record<string, any> = {}
 ) {
-  // Função desativada conforme solicitação do usuário para evitar acúmulo de logs.
-  // A integração real com o Supabase deve gerenciar logs no backend.
-  return;
+  const newLog: LogEntry = {
+    id: Math.random().toString(36).substr(2, 9),
+    timestamp: new Date().toISOString(),
+    actorId: actor.id,
+    actorName: actor.fullName,
+    action,
+    details,
+  };
+
+  const currentLogs = getLogs();
+  // Mantém apenas os 500 logs mais recentes para evitar sobrecarga
+  const updatedLogs = [newLog, ...currentLogs].slice(0, 500); 
+  
+  localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(updatedLogs));
 }

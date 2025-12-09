@@ -10,7 +10,7 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, UserPlus, User } from "lucide-react";
+import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, UserPlus } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
@@ -21,7 +21,7 @@ import { formatPosition, cn } from "@/lib/utils";
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, allUsers, pendingRequests, deletionRequests, requestsToConfirm, stores, allRequests } = useAuth();
+  const { user, isAuthenticated, allUsers, pendingRequests, deletionRequests, requestsToConfirm, stores } = useAuth();
   const { settings } = useSettings();
   const { getPresenceStatus } = useChat();
   const [showAccessModal, setShowAccessModal] = useState(false);
@@ -29,11 +29,6 @@ export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
-  
-  // Verifica se o usuário tem alguma solicitação de acesso pendente
-  const hasPendingRequest = useMemo(() => {
-      return allRequests.some(req => req.userId === user?.id && req.status === 'pending');
-  }, [allRequests, user]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -41,11 +36,11 @@ export default function Dashboard() {
       return;
     }
 
-    // Abre o modal de acesso se o usuário precisar de aprovação E AINDA NÃO TIVER UMA SOLICITAÇÃO PENDENTE
-    if (user?.needsApproval && !hasPendingRequest) {
+    // Abre o modal de acesso se o usuário precisar de aprovação
+    if (user?.needsApproval) {
       setShowAccessModal(true);
     }
-  }, [isAuthenticated, navigate, user, hasPendingRequest]);
+  }, [isAuthenticated, navigate, user]);
 
   // Se o usuário não estiver autenticado, o ProtectedLayout já redireciona, mas garantimos aqui.
   if (!user) return null;
@@ -113,23 +108,13 @@ export default function Dashboard() {
             <p className="text-muted-foreground truncate">Bem-vindo, {user.fullName}.</p>
         </div>
         <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowEditProfileModal(true)}
-              className="gap-2"
-            >
-              <User className="w-4 h-4" />
-              <span className="hidden md:inline">Editar Perfil</span>
-            </Button>
+            {/* Botão Nova Admissão removido daqui */}
             {user.position !== 'CEO' && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowAccessModal(true)}
                   className="gap-2"
-                  // Desabilita o botão se já houver uma solicitação pendente
-                  disabled={hasPendingRequest} 
                 >
                   <Plus className="w-4 h-4" />
                   <span className="hidden md:inline">Solicitar Acesso</span>
@@ -257,21 +242,15 @@ export default function Dashboard() {
         </div>
         {/* --- END KPI CARDS SECTION --- */}
 
-        {/* Condição para exibir o aviso de pendência */}
-        {(user.needsApproval || hasPendingRequest) && (
+        {user.needsApproval && (
           <Card className="border-warning bg-warning/5">
             <CardHeader>
               <div className="flex items-center gap-3">
                 <Clock className="w-6 h-6 text-warning" />
                 <div>
-                  <CardTitle className="text-warning">
-                    {hasPendingRequest ? "Solicitação Pendente" : "Aguardando Aprovação Inicial"}
-                  </CardTitle>
+                  <CardTitle className="text-warning">Aguardando Aprovação</CardTitle>
                   <CardDescription>
-                    {hasPendingRequest 
-                        ? "Sua solicitação de acesso está em análise. Acompanhe o status abaixo."
-                        : "Você ainda não tem permissões aprovadas. Clique no botão 'Solicitar Acesso' para começar."
-                    }
+                    Você ainda não tem permissões aprovadas. Clique no botão "Solicitar Acesso" para começar.
                   </CardDescription>
                 </div>
               </div>
@@ -419,7 +398,7 @@ export default function Dashboard() {
                 <p className="text-muted-foreground text-center mb-4">
                   Solicite acesso aos módulos que você precisa para começar a trabalhar
                 </p>
-                <Button onClick={() => setShowAccessModal(true)} className="gap-2" disabled={hasPendingRequest}>
+                <Button onClick={() => setShowAccessModal(true)} className="gap-2">
                   <Plus className="w-4 h-4" />
                   Solicitar Acesso Agora
                 </Button>

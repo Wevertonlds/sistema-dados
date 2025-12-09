@@ -48,12 +48,6 @@ export function ProtectedLayout() {
   const handleLinkClick = () => {
     setIsSheetOpen(false);
   };
-  
-  const handleLogout = async () => {
-      await logout();
-      navigate("/"); // Redireciona explicitamente após o logout
-      handleLinkClick(); // Fecha o sheet mobile
-  };
 
   if (!user) return null;
 
@@ -103,7 +97,7 @@ export function ProtectedLayout() {
                     <p className="text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{user.fullName}</p>
                     <p className="text-xs text-muted-foreground">{formatPosition(user.position)}</p>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={handleLogout} className="shrink-0">
+                  <Button variant="ghost" size="icon" onClick={() => { logout(); handleLinkClick(); }} className="shrink-0">
                     <LogOut className="w-4 h-4" />
                   </Button>
                 </div>

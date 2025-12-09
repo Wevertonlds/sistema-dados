@@ -3,9 +3,8 @@ import { User, AccessRequest, DeletionRequest, Position, RequestedModule, Approv
 import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { logAction } from "@/lib/logger";
-import { Store, initializeStore } from "@/lib/stores";
-import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES, POSITIONS } from "@/lib/hierarchy";
-import { v4 as uuidv4 } from 'uuid'; // Adicionando UUID para IDs
+import { Store, INITIAL_STORES, initializeStore } from "@/lib/stores";
+import { getHierarchyByPosition, HIERARCHY_LEVELS, MODULES } from "@/lib/hierarchy";
 
 interface AuthContextType {
   user: User | null;
@@ -37,7 +36,6 @@ interface AuthContextType {
   deleteStore: (storeId: string) => Promise<void>;
   positions: Position[];
   addPosition: (position: Position) => Promise<void>;
-  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -55,121 +53,11 @@ interface StoredUser extends User {
     password?: string;
 }
 
-// --- LocalStorage Utilities ---
+function getAllUsersFromStorage(): StoredUser[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]"); }
+function getAllStoresFromStorage(): Store[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STORES) || "[]"); }
+function getPositionsFromStorage(): Position[] { return JSON.parse(localStorage.getItem(STORAGE_KEYS.POSITIONS) || "[]"); }
+function savePositionsToStorage(positions: Position[]) { localStorage.setItem(STORAGE_KEYS.POSITIONS, JSON.stringify(positions)); }
 
-function getAllUsersFromStorage(): StoredUser[] {
-    try {
-        const usersJson = localStorage.getItem(STORAGE_KEYS.USERS);
-        return usersJson ? JSON.parse(usersJson) : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveAllUsersToStorage(users: StoredUser[]) {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-}
-
-function getAllRequestsFromStorage(): AccessRequest[] {
-    try {
-        const requestsJson = localStorage.getItem(STORAGE_KEYS.REQUESTS);
-        return requestsJson ? JSON.parse(requestsJson) : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveAllRequestsToStorage(requests: AccessRequest[]) {
-    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
-}
-
-function getAllDeletionRequestsFromStorage(): DeletionRequest[] {
-    try {
-        const requestsJson = localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS);
-        return requestsJson ? JSON.parse(requestsJson) : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveAllDeletionRequestsToStorage(requests: DeletionRequest[]) {
-    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
-}
-
-function getAllStoresFromStorage(): Store[] {
-    try {
-        const storesJson = localStorage.getItem(STORAGE_KEYS.STORES);
-        return storesJson ? JSON.parse(storesJson) : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveAllStoresToStorage(stores: Store[]) {
-    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(stores));
-}
-
-function getPositionsFromStorage(): Position[] {
-    try {
-        const positionsJson = localStorage.getItem(STORAGE_KEYS.POSITIONS);
-        return positionsJson ? JSON.parse(positionsJson) : POSITIONS;
-    } catch {
-        return POSITIONS;
-    }
-}
-
-function savePositionsToStorage(positions: Position[]) {
-    localStorage.setItem(STORAGE_KEYS.POSITIONS, JSON.stringify(positions));
-}
-
-// --- Initial Data Setup (CEO Master) ---
-
-const initialSetup = () => {
-    const users = getAllUsersFromStorage();
-    if (users.length === 0) {
-        const ceoId = uuidv4();
-        const initialStoreId = uuidv4();
-        
-        const initialStore: Store = {
-            id: initialStoreId,
-            name: "Matriz Global",
-            cnpj: "00.000.000/0001-00",
-            phone: "(11) 99999-8888",
-            email: "matriz@sistema.com",
-            address: { street: "Rua Principal, 100", city: "São Paulo", state: "SP", zip: "01000-000" },
-            employeeCount: 1,
-            operatingHours: initializeStore({} as any).operatingHours,
-        };
-        
-        const ceoUser: StoredUser = {
-            id: ceoId,
-            email: "ceo@ceo", // NOVO EMAIL
-            password: "123", // NOVA SENHA
-            fullName: "CEO Master",
-            position: "CEO",
-            hierarchyLevel: 1,
-            isActive: true,
-            needsApproval: false,
-            approvedModules: { hr: ['FULL'], documentation: ['FULL'] },
-            createdAt: new Date().toISOString(),
-            storeIds: [initialStoreId],
-            canApproveUpToLevel: 10,
-            canDeleteUsers: true,
-            canUseChat: true,
-            canManageModules: true, // GARANTIDO
-            canManageUsers: true, // GARANTIDO
-        };
-        
-        saveAllUsersToStorage([ceoUser]);
-        saveAllStoresToStorage([initialStore]);
-        savePositionsToStorage(POSITIONS);
-        
-        return { initialUser: ceoUser, initialStores: [initialStore] };
-    }
-    return { initialUser: null, initialStores: getAllStoresFromStorage() };
-};
-
-// --- Auth Provider Component ---
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -182,331 +70,323 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
   const [requestsToConfirm, setRequestsToConfirm] = useState<DeletionRequest[]>([]);
 
-  // --- Loaders ---
+  const loadStores = useCallback(() => {
+    let storesData = getAllStoresFromStorage();
+    if (storesData.length === 0) {
+      storesData = INITIAL_STORES.map(store => ({
+        ...initializeStore(store), // Inicializa com operatingHours
+        id: Math.random().toString(36).substr(2, 9),
+      })) as Store[];
+      localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
+    }
+    setStores(storesData);
+  }, []);
 
-  const loadAllData = useCallback(() => {
-    const { initialUser, initialStores } = initialSetup();
-    
-    let storedUsers = getAllUsersFromStorage();
-    const storedRequests = getAllRequestsFromStorage();
-    const storedDeletionRequests = getAllDeletionRequestsFromStorage();
-    const storedPositions = getPositionsFromStorage();
-    
-    // CORREÇÃO DE SEGURANÇA: Garante que o CEO sempre tenha permissões de gerenciamento
-    storedUsers = storedUsers.map(u => {
-        if (u.position === 'CEO') {
-            return {
-                ...u,
-                canManageModules: true,
-                canManageUsers: true,
-                canDeleteUsers: true,
-                canApproveUpToLevel: 10,
-            };
-        }
-        return u;
-    });
-    saveAllUsersToStorage(storedUsers); // Salva a correção
+  const loadPositions = useCallback(() => {
+    const defaultPositions = HIERARCHY_LEVELS.map(h => h.position);
+    const customPositions = getPositionsFromStorage();
+    const all = [...new Set([...defaultPositions, ...customPositions])];
+    setPositions(all);
+  }, []);
 
-    setAllUsers(storedUsers);
-    setAllRequests(storedRequests);
-    setAllDeletionRequests(storedDeletionRequests);
-    setStores(initialStores);
-    setPositions(storedPositions);
+  const addPosition = async (position: Position) => {
+    const customPositions = getPositionsFromStorage();
+    if (!customPositions.includes(position)) {
+      const updatedPositions = [...customPositions, position];
+      savePositionsToStorage(updatedPositions);
+      loadPositions(); // Recarrega a lista de cargos
+      sonnerToast.success(`Cargo "${position}" criado com sucesso.`);
+    }
+  };
 
-    // Tenta carregar o usuário logado da sessão
-    const currentUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-    if (currentUserJson) {
-        const currentUser = JSON.parse(currentUserJson);
-        // Garante que o usuário da sessão ainda existe na lista de usuários
-        const activeUser = storedUsers.find(u => u.id === currentUser.id);
-        if (activeUser) {
-            setUser(activeUser);
-        } else {
-            localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-            setUser(null);
-        }
-    } else if (initialUser) {
-        // Se for a primeira execução, o CEO é o usuário inicial
-        setUser(initialUser);
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(initialUser));
+  const loadUsers = useCallback(() => setAllUsers(getAllUsersFromStorage()), []);
+  const loadRequests = useCallback(() => {
+    const requests: AccessRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
+    setAllRequests(requests);
+    setPendingRequests(requests.filter((r) => r.status === "pending"));
+  }, []);
+  const loadDeletionRequests = useCallback(() => {
+    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
+    setAllDeletionRequests(requests);
+    setDeletionRequests(requests.filter(r => r.status === 'pending_ceo_approval'));
+    const currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
+    if (currentUser) {
+      setRequestsToConfirm(requests.filter(r => r.status === 'pending_final_confirmation' && r.requesterId === currentUser.id));
     }
   }, []);
 
   useEffect(() => {
-    loadAllData();
-  }, [loadAllData]);
+    const savedUserJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    if (savedUserJson) setUser(JSON.parse(savedUserJson));
 
-  // --- Request Filtering (Recalculated on dependency change) ---
-  useEffect(() => {
-    if (!user || allUsers.length === 0) {
-        setPendingRequests([]);
-        return;
+    let storesData = getAllStoresFromStorage();
+    if (storesData.length === 0) {
+      storesData = INITIAL_STORES.map(store => ({
+        ...initializeStore(store),
+        id: Math.random().toString(36).substr(2, 9),
+      })) as Store[];
+      localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(storesData));
     }
-    
-    const userHierarchy = getHierarchyByPosition(user.position);
-    const approvalLevel = user.canApproveUpToLevel ?? userHierarchy.canApproveUpToLevel;
 
-    const pending = allRequests.filter(request => {
-        if (request.status !== 'pending') return false;
-        
-        const requester = allUsers.find(u => u.id === request.userId);
-        
-        // Se o solicitante for o próprio usuário logado, ele não pode aprovar a própria requisição.
-        if (request.userId === user.id) return false;
-        
-        // Regra 1: O CEO (Nível 1) vê todas as solicitações pendentes.
-        if (user.hierarchyLevel === 1) {
-            return true;
-        }
-        
-        // Se o perfil do solicitante não foi carregado (requester é null), 
-        // e o usuário logado não é CEO, não podemos determinar a hierarquia, então filtramos.
-        if (!requester) return false; 
-        
-        const requesterHierarchy = getHierarchyByPosition(requester.position);
-        
-        // Regra 2: Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
-        if (requesterHierarchy.level > user.hierarchyLevel) {
-            // E verifica se o nível de aprovação do aprovador cobre o nível do solicitante.
-            return requesterHierarchy.level <= approvalLevel;
-        }
-        
-        return false;
-    });
-
-    setPendingRequests(pending);
-    
-    // Filtra requisições de exclusão (Mock)
-    const pendingCEO = allDeletionRequests.filter(req => req.status === 'pending_ceo_approval');
-    const pendingConfirm = allDeletionRequests.filter(req => req.status === 'pending_final_confirmation' && req.requesterId === user.id);
-
-    setDeletionRequests(pendingCEO);
-    setRequestsToConfirm(pendingConfirm);
-    
-  }, [user, allUsers, allRequests, allDeletionRequests]);
-
-
-  // --- Auth Actions ---
-
-  const login = async (email: string, password: string) => {
-    const storedUsers = getAllUsersFromStorage();
-    const loggedInUser = storedUsers.find(u => u.email === email && u.password === password);
-
-    if (!loggedInUser) {
-      toast({
-        title: "Erro no Login",
-        description: "Email ou senha inválidos.",
-        variant: "destructive",
+    let usersData = getAllUsersFromStorage();
+    if (usersData.length === 0) {
+      const hierarchy = getHierarchyByPosition("CEO");
+      const ceoUser: StoredUser = {
+        id: 'ceo-default-user',
+        email: 'ceo@ceo',
+        fullName: 'Admin CEO',
+        position: 'CEO',
+        hierarchyLevel: hierarchy.level,
+        isActive: true,
+        needsApproval: false,
+        approvedModules: {
+          hr: ['FULL'], // Garantindo FULL
+          documentation: ['FULL'], // Garantindo FULL
+          audit_log: ['VIEW'],
+        },
+        createdAt: new Date().toISOString(),
+        storeIds: storesData.map(s => s.id),
+        canDeleteUsers: true,
+        canUseChat: true,
+        canManageModules: true,
+        canManageUsers: true, // Garantindo que o CEO tenha essa permissão
+        password: '123',
+      };
+      usersData.push(ceoUser);
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersData));
+      sonnerToast.info("Usuário Administrador Criado", {
+        description: "Use o email 'ceo@ceo' e a senha '123' para o primeiro login.",
       });
-      throw new Error("Invalid credentials");
     }
 
-    if (!loggedInUser.isActive) {
-      toast({
-        title: "Acesso Bloqueado",
-        description: "Sua conta está inativa. Entre em contato com o administrador.",
-        variant: "destructive",
-      });
-      throw new Error("User inactive");
-    }
-    
-    // Remove a senha antes de salvar no estado do contexto
-    const userWithoutPassword: User = loggedInUser; 
-    delete (userWithoutPassword as StoredUser).password;
+    loadStores();
+    loadPositions();
+    loadRequests();
+    loadUsers();
+    loadDeletionRequests();
+  }, [loadRequests, loadUsers, loadDeletionRequests, loadStores, loadPositions]);
 
-    setUser(userWithoutPassword);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
-    logAction(userWithoutPassword, "LOGIN", { email: userWithoutPassword.email });
-    
-    sonnerToast.success(`Bem-vindo(a), ${userWithoutPassword.fullName}!`);
-    loadAllData(); // Recarrega todos os dados para garantir consistência
+  const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
+    if (!user || user.position !== 'CEO') return;
+    const currentStores = getAllStoresFromStorage();
+    const newStore: Store = {
+      id: Math.random().toString(36).substr(2, 9),
+      ...initializeStore(storeData),
+      operatingHours: storeData.operatingHours || initializeStore(storeData).operatingHours,
+    } as Store;
+    const updatedStores = [...currentStores, newStore];
+    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
+    setStores(updatedStores);
+    logAction(user, "ADD_STORE", { storeName: newStore.name });
+    sonnerToast.success("Loja adicionada com sucesso!");
   };
 
-  const logout = async () => {
-    if (user) {
-      logAction(user, "LOGOUT", { email: user.email });
-    }
-    setUser(null);
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-    sonnerToast.info("Você foi desconectado(a).");
-    loadAllData(); // Recarrega para limpar estados
+  const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
+    if (!user || user.position !== 'CEO') return;
+    const currentStores = getAllStoresFromStorage();
+    const storeIndex = currentStores.findIndex(s => s.id === storeId);
+    if (storeIndex === -1) return;
+    const updatedStore = { ...currentStores[storeIndex], ...storeData };
+    currentStores[storeIndex] = updatedStore;
+    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(currentStores));
+    setStores(currentStores);
+    logAction(user, "UPDATE_STORE", { storeId, storeName: updatedStore.name });
+    sonnerToast.success("Loja atualizada com sucesso!");
+  };
+
+  const deleteStore = async (storeId: string) => {
+    if (!user || user.position !== 'CEO') return;
+    const currentStores = getAllStoresFromStorage();
+    const updatedStores = currentStores.filter(s => s.id !== storeId);
+    localStorage.setItem(STORAGE_KEYS.STORES, JSON.stringify(updatedStores));
+    setStores(updatedStores);
+    logAction(user, "DELETE_STORE", { storeId });
+    sonnerToast.warning("Loja removida do sistema.");
   };
 
   const register = async (email: string, password: string, fullName: string, position: Position, storeIds: string[]) => {
-    const storedUsers = getAllUsersFromStorage();
-    if (storedUsers.some(u => u.email === email)) {
-        sonnerToast.error("Erro no cadastro", { description: "Este email já está em uso." });
-        throw new Error("Email already in use");
+    const users = getAllUsersFromStorage();
+    
+    if (users.find((u: User) => u.email === email)) {
+      toast({
+        title: "Erro no cadastro",
+        description: "Email já cadastrado no sistema",
+        variant: "destructive",
+      });
+      throw new Error("Email já cadastrado");
     }
-    
+
     const hierarchy = getHierarchyByPosition(position);
-    
     const newUser: StoredUser = {
-        id: uuidv4(),
-        email,
-        password,
-        fullName,
-        position,
-        hierarchyLevel: hierarchy.level,
-        isActive: true,
-        needsApproval: true, // Novo usuário sempre precisa de aprovação inicial
-        approvedModules: {},
-        createdAt: new Date().toISOString(),
-        storeIds,
-        canApproveUpToLevel: hierarchy.canApproveUpToLevel,
-        canDeleteUsers: false,
-        canUseChat: true,
-        canManageModules: false,
-        canManageUsers: false,
+      id: Math.random().toString(36).substr(2, 9),
+      email,
+      fullName,
+      position,
+      hierarchyLevel: hierarchy.level,
+      isActive: true,
+      needsApproval: true,
+      approvedModules: {},
+      createdAt: new Date().toISOString(),
+      storeIds,
+      canUseChat: true,
+      canManageModules: false,
+      canManageUsers: false,
+      password, // Armazena a senha
     };
-    
-    saveAllUsersToStorage([...storedUsers, newUser]);
+
+    if (position === "CEO") {
+      newUser.needsApproval = false;
+      newUser.canDeleteUsers = true;
+      newUser.canManageModules = true;
+      newUser.canManageUsers = true;
+      // CEO gets all default permissions immediately
+      newUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+        acc[key as ModuleKey] = ['FULL'];
+        return acc;
+      }, {} as ApprovedModules);
+    }
+
+    users.push(newUser);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     logAction(newUser, "REGISTER", { email, position, storeIds });
-    loadAllData();
+    loadUsers();
     
     sonnerToast.success("Cadastro realizado!", {
       description: "Faça login para solicitar acesso aos módulos.",
     });
   };
-  
+
   const createEmployee = async (data: Omit<User, 'id' | 'createdAt' | 'isActive' | 'needsApproval' | 'approvedModules' | 'hierarchyLevel'> & { password: string }) => {
     if (!user) throw new Error("Apenas usuários autenticados podem criar colaboradores.");
 
-    const storedUsers = getAllUsersFromStorage();
-    if (storedUsers.some(u => u.email === data.email)) {
-        sonnerToast.error("Erro ao criar colaborador", { description: "Este email já está em uso." });
-        throw new Error("Email already in use");
+    const users = getAllUsersFromStorage();
+    if (users.some(u => u.email === data.email)) {
+      sonnerToast.error("Erro ao criar colaborador", { description: "Este email já está em uso." });
+      throw new Error("Email já cadastrado");
+    }
+
+    const hierarchy = getHierarchyByPosition(data.position as Position);
+    const newEmployee: StoredUser = {
+      ...data,
+      id: Math.random().toString(36).substr(2, 9),
+      createdAt: new Date().toISOString(),
+      isActive: true,
+      needsApproval: false, // Usuário criado pelo RH não precisa de aprovação inicial de módulos
+      approvedModules: {},
+      hierarchyLevel: hierarchy.level,
+      canUseChat: true,
+      canManageModules: false,
+      canManageUsers: false,
+      position: data.position as Position,
+      password: data.password, // Armazena a senha
+      
+      // Inicializando todos os campos da ficha de admissão para evitar erros de tipo
+      cpf: data.cpf || "", 
+      rg: data.rg || "", 
+      birthDate: data.birthDate || "", 
+      nationality: data.nationality || "", 
+      maritalStatus: data.maritalStatus || "", 
+      phone: data.phone || "", 
+      department: data.department || "", 
+      hireDate: data.hireDate || "", 
+      salary: data.salary || 0, 
+      workload: data.workload || "",
+      storeIds: data.storeIds || [],
+      address: data.address || { cep: "", street: "", number: "", complement: "", neighborhood: "", city: "", state: "" },
+      bankDetails: data.bankDetails || { bank: "", agency: "", account: "" },
+      digitalSignature: data.digitalSignature || "",
+      lgpdAccepted: data.lgpdAccepted || false,
+    };
+
+    users.push(newEmployee);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    logAction(user, "CREATE_EMPLOYEE", { newEmployeeEmail: newEmployee.email, newEmployeePosition: newEmployee.position });
+    loadUsers();
+    sonnerToast.success("Colaborador criado com sucesso!", {
+      description: `${newEmployee.fullName} agora pode acessar o sistema com a senha inicial.`,
+    });
+  };
+  
+  const login = async (email: string, password: string) => {
+    const users = getAllUsersFromStorage();
+    const foundUser = users.find((u: StoredUser) => u.email === email);
+
+    if (!foundUser) {
+      toast({
+        title: "Erro no login",
+        description: "Usuário não encontrado",
+        variant: "destructive",
+      });
+      throw new Error("Usuário não encontrado");
     }
     
-    const hierarchy = getHierarchyByPosition(data.position as Position);
+    if (foundUser.password !== password) {
+        toast({
+            title: "Erro no login",
+            description: "Senha incorreta",
+            variant: "destructive",
+        });
+        throw new Error("Senha incorreta");
+    }
+
+    if (!foundUser.isActive) {
+      toast({
+        title: "Acesso negado",
+        description: "Usuário inativo no sistema",
+        variant: "destructive",
+      });
+      throw new Error("Usuário inativo");
+    }
     
-    const newEmployee: StoredUser = {
-        id: uuidv4(),
-        email: data.email,
-        password: data.password,
-        fullName: data.fullName,
-        position: data.position,
-        hierarchyLevel: hierarchy.level,
-        isActive: true,
-        needsApproval: true,
-        approvedModules: {},
-        createdAt: new Date().toISOString(),
-        storeIds: data.storeIds,
-        canApproveUpToLevel: hierarchy.canApproveUpToLevel,
-        canDeleteUsers: false,
-        canUseChat: true,
-        canManageModules: false,
-        canManageUsers: false,
+    // Se o usuário for o CEO, garantimos que ele tenha FULL em TODOS os módulos e todas as permissões especiais
+    if (foundUser.position === 'CEO') {
+        foundUser.approvedModules = Object.keys(MODULES).reduce((acc, key) => {
+            acc[key as ModuleKey] = ['FULL'];
+            return acc;
+        }, {} as ApprovedModules);
         
-        // Dados Adicionais
-        cpf: data.cpf,
-        rg: data.rg,
-        birthDate: data.birthDate,
-        nationality: data.nationality,
-        maritalStatus: data.maritalStatus,
-        phone: data.phone,
-        department: data.department,
-        hireDate: data.hireDate,
-        salary: data.salary,
-        workload: data.workload,
-        address: data.address,
-        bankDetails: data.bankDetails,
-        digitalSignature: data.digitalSignature,
-        lgpdAccepted: data.lgpdAccepted,
-    };
-    
-    saveAllUsersToStorage([...storedUsers, newEmployee]);
-    logAction(user, "CREATE_EMPLOYEE", { email: data.email, position: data.position });
-    loadAllData();
-    
-    sonnerToast.success("Colaborador criado com sucesso!", {
-        description: "O colaborador deverá solicitar acesso aos módulos no Dashboard.",
-    });
-  };
-
-  const updateProfile = async (userId: string, data: Partial<Pick<User, 'fullName'>>) => {
-    if (!user) return;
-
-    const storedUsers = getAllUsersFromStorage();
-    const updatedUsers = storedUsers.map(u => u.id === userId ? { ...u, ...data } : u);
-    
-    saveAllUsersToStorage(updatedUsers);
-    logAction(user, "UPDATE_PROFILE", { userId, data });
-    loadAllData();
-    
-    sonnerToast.success("Perfil atualizado com sucesso!");
-  };
-
-  const updateUser = async (userId: string, data: Partial<User>) => {
-    if (!user) return;
-
-    const storedUsers = getAllUsersFromStorage();
-    const updatedUsers = storedUsers.map(u => {
-        if (u.id === userId) {
-            const updatedUser = { ...u, ...data };
-            // Recalcula o nível hierárquico se o cargo mudar
-            if (data.position) {
-                updatedUser.hierarchyLevel = getHierarchyByPosition(data.position).level;
-            }
-            return updatedUser;
+        foundUser.canDeleteUsers = true;
+        foundUser.canUseChat = true;
+        foundUser.canManageModules = true;
+        foundUser.canManageUsers = true;
+        
+        // Atualiza o storage para persistir a correção
+        const usersInStorage = getAllUsersFromStorage();
+        const userIndex = usersInStorage.findIndex(u => u.id === foundUser.id);
+        if (userIndex !== -1) {
+            usersInStorage[userIndex] = foundUser;
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersInStorage));
         }
-        return u;
+    }
+
+    const userWithoutPassword: User = (({ password, ...rest }) => rest)(foundUser);
+
+    setUser(userWithoutPassword);
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    logAction(userWithoutPassword, "LOGIN");
+    
+    sonnerToast.success("Login realizado!", {
+      description: `Bem-vindo, ${foundUser.fullName}`,
     });
-    
-    saveAllUsersToStorage(updatedUsers);
-    logAction(user, "UPDATE_USER", { userId, data });
-    loadAllData();
-    
-    sonnerToast.success("Usuário atualizado com sucesso!");
   };
 
-  const revokeModuleAccess = async (userId: string, moduleKey: ModuleKey) => {
-    if (!user) return;
-
-    const storedUsers = getAllUsersFromStorage();
-    const updatedUsers = storedUsers.map(u => {
-        if (u.id === userId) {
-            const newApprovedModules = { ...u.approvedModules };
-            delete newApprovedModules[moduleKey];
-            return { ...u, approvedModules: newApprovedModules };
-        }
-        return u;
+  const logout = () => {
+    if (user) {
+      logAction(user, "LOGOUT");
+    }
+    setUser(null);
+    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    sonnerToast.info("Logout realizado", {
+      description: "Até logo!",
     });
-    
-    saveAllUsersToStorage(updatedUsers);
-    logAction(user, "REVOKE_MODULE_ACCESS", { userId, moduleKey });
-    loadAllData();
-    sonnerToast.success(`Acesso ao módulo ${MODULES[moduleKey].name} revogado.`);
-  };
-
-  const updateModulePermissions = async (userId: string, moduleKey: ModuleKey, permissions: string[]) => {
-    if (!user) return;
-
-    const storedUsers = getAllUsersFromStorage();
-    const updatedUsers = storedUsers.map(u => {
-        if (u.id === userId) {
-            const newApprovedModules = { 
-                ...u.approvedModules, 
-                [moduleKey]: permissions as PermissionLevel[]
-            };
-            return { ...u, approvedModules: newApprovedModules };
-        }
-        return u;
-    });
-    
-    saveAllUsersToStorage(updatedUsers);
-    logAction(user, "UPDATE_MODULE_PERMISSIONS", { userId, moduleKey, permissions });
-    loadAllData();
-    sonnerToast.success(`Permissões do módulo ${MODULES[moduleKey].name} atualizadas.`);
   };
 
   const requestAccess = async (modules: RequestedModule[], justification: string) => {
     if (!user) return;
 
-    const storedRequests = getAllRequestsFromStorage();
-    
+    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
     const newRequest: AccessRequest = {
-      id: uuidv4(),
+      id: Math.random().toString(36).substr(2, 9),
       userId: user.id,
       requestedModules: modules,
       justification,
@@ -515,223 +395,292 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatedAt: new Date().toISOString(),
     };
 
-    saveAllRequestsToStorage([...storedRequests, newRequest]);
-    logAction(user, "REQUEST_ACCESS", { modules, justification });
-    loadAllData();
-    sonnerToast.success("Solicitação de acesso enviada para aprovação.");
-  };
+    requests.push(newRequest);
+    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    loadRequests();
+    logAction(user, "ACCESS_REQUEST", { modules, justification });
 
-  const approveRequest = async (requestId: string, approvedModules: ApprovedModules) => {
-    if (!user) return;
+    if (user.needsApproval) {
+      const updatedUser = { ...user, needsApproval: false };
+      const users = getAllUsersFromStorage();
+      const userIndex = users.findIndex((u: User) => u.id === user.id);
+      users[userIndex] = updatedUser;
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      setUser(updatedUser);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(updatedUser));
+      loadUsers();
+    }
 
-    const storedRequests = getAllRequestsFromStorage();
-    const requestIndex = storedRequests.findIndex(r => r.id === requestId);
-    if (requestIndex === -1) return;
-    
-    const targetUserId = storedRequests[requestIndex].userId;
-    
-    // 1. Atualiza o status da requisição
-    storedRequests[requestIndex] = {
-        ...storedRequests[requestIndex],
-        status: "approved",
-        approvedBy: user.id,
-        updatedAt: new Date().toISOString(),
-    };
-    saveAllRequestsToStorage(storedRequests);
-
-    // 2. Atualiza o perfil do usuário com os novos módulos e remove a flag needs_approval
-    const storedUsers = getAllUsersFromStorage();
-    const updatedUsers = storedUsers.map(u => {
-        if (u.id === targetUserId) {
-            const finalApprovedModules = { ...u.approvedModules, ...approvedModules };
-            return { ...u, needsApproval: false, approvedModules: finalApprovedModules };
-        }
-        return u;
+    sonnerToast.info("Solicitação enviada!", {
+      description: "Sua solicitação está aguardando aprovação.",
     });
-    saveAllUsersToStorage(updatedUsers);
-
-    logAction(user, "APPROVE_ACCESS_REQUEST", { requestId, approvedModules });
-    loadAllData();
-    sonnerToast.success("Solicitação de acesso aprovada e módulos liberados.");
   };
 
-  const rejectRequest = async (requestId: string) => {
+  const approveRequest = (requestId: string, approvedModules: ApprovedModules) => {
     if (!user) return;
-
-    const storedRequests = getAllRequestsFromStorage();
-    const requestIndex = storedRequests.findIndex(r => r.id === requestId);
+    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
+    const requestIndex = requests.findIndex((r: AccessRequest) => r.id === requestId);
+    
     if (requestIndex === -1) return;
-    
-    // 1. Atualiza o status da requisição
-    storedRequests[requestIndex] = {
-        ...storedRequests[requestIndex],
-        status: "rejected",
-        approvedBy: user.id,
-        updatedAt: new Date().toISOString(),
+
+    const request = requests[requestIndex];
+    requests[requestIndex] = {
+      ...request,
+      status: "approved",
+      approvedBy: user.id,
+      updatedAt: new Date().toISOString(),
     };
-    saveAllRequestsToStorage(storedRequests);
 
-    logAction(user, "REJECT_ACCESS_REQUEST", { requestId });
-    loadAllData();
-    sonnerToast.warning("Solicitação de acesso rejeitada.");
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u: User) => u.id === request.userId);
+    
+    if (userIndex !== -1) {
+      const userToUpdate = users[userIndex];
+      
+      const newApprovedModules = { ...userToUpdate.approvedModules };
+      for (const moduleKey in approvedModules) {
+        const permissions = approvedModules[moduleKey as keyof ApprovedModules];
+        if (permissions && permissions.length > 0) {
+          newApprovedModules[moduleKey as keyof ApprovedModules] = permissions;
+        } else {
+          delete newApprovedModules[moduleKey as keyof ApprovedModules];
+        }
+      }
+      
+      userToUpdate.approvedModules = newApprovedModules;
+
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      logAction(user, "APPROVE_REQUEST", { requestId, targetUserId: userToUpdate.id, modules: approvedModules });
+      loadUsers();
+    }
+
+    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    loadRequests();
+    
+    sonnerToast.success("Solicitação aprovada", {
+      description: "As permissões foram liberadas para o usuário.",
+    });
   };
 
-  // --- Store Actions ---
+  const rejectRequest = (requestId: string) => {
+    if (!user) return;
+    const requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || "[]");
+    const requestIndex = requests.findIndex((r: AccessRequest) => r.id === requestId);
+    
+    if (requestIndex === -1) return;
 
-  const addStore = async (storeData: Omit<Store, "id" | "operatingHours"> & { operatingHours?: Store['operatingHours'] }) => {
-    if (!user || user.position !== 'CEO') return;
-
-    const storedStores = getAllStoresFromStorage();
-    const newStore: Store = {
-        id: uuidv4(),
-        ...storeData,
-        operatingHours: storeData.operatingHours || initializeStore(storeData as any).operatingHours,
+    const request = requests[requestIndex];
+    requests[requestIndex] = {
+      ...request,
+      status: "rejected",
+      approvedBy: user.id,
+      updatedAt: new Date().toISOString(),
     };
+
+    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+    loadRequests();
+    logAction(user, "REJECT_REQUEST", { requestId, targetUserId: request.userId });
     
-    saveAllStoresToStorage([...storedStores, newStore]);
-    logAction(user, "ADD_STORE", { storeName: storeData.name });
-    loadAllData();
-    sonnerToast.success("Loja adicionada com sucesso!");
+    sonnerToast.warning("Solicitação rejeitada", {
+      description: "A solicitação foi recusada.",
+    });
   };
 
-  const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
-    if (!user || user.position !== 'CEO') return;
+  const updateProfile = async (userId: string, data: Partial<Pick<User, 'fullName'>>) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
 
-    const storedStores = getAllStoresFromStorage();
-    const updatedStores = storedStores.map(s => s.id === storeId ? { ...s, ...storeData } : s);
-    
-    saveAllStoresToStorage(updatedStores);
-    logAction(user, "UPDATE_STORE", { storeId, storeName: storeData.name });
-    loadAllData();
-    sonnerToast.success("Loja atualizada com sucesso!");
-  };
+    if (userIndex === -1) throw new Error("User not found");
 
-  const deleteStore = async (storeId: string) => {
-    if (!user || user.position !== 'CEO') return;
+    const updatedUser = { ...users[userIndex], ...data };
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 
-    const storedStores = getAllStoresFromStorage();
-    const filteredStores = storedStores.filter(s => s.id !== storeId);
-    
-    saveAllStoresToStorage(filteredStores);
-    logAction(user, "DELETE_STORE", { storeId });
-    loadAllData();
-    sonnerToast.success("Loja deletada com sucesso!");
-  };
-  
-  // --- Position Actions ---
-  
-  const addPosition = async (position: Position) => {
-    if (!user || user.position !== 'CEO') return;
-    
-    const storedPositions = getPositionsFromStorage();
-    if (storedPositions.includes(position)) {
-        sonnerToast.error("Erro", { description: "Este cargo já existe." });
-        return;
+    if (user.id === userId) {
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
     }
     
-    const newPositions = [...storedPositions, position];
-    savePositionsToStorage(newPositions);
-    logAction(user, "ADD_POSITION", { position });
-    loadAllData();
-    sonnerToast.success(`Cargo "${position}" criado com sucesso.`);
+    logAction(user, "UPDATE_PROFILE", { targetUserId: userId, changes: data });
+    sonnerToast.success("Perfil atualizado com sucesso!");
+    loadUsers();
   };
 
-  // --- Deletion Actions (Mocked) ---
+  const updateUser = async (userId: string, data: Partial<User>) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
+
+    if (userIndex === -1) throw new Error("User not found");
+
+    const originalUser = users[userIndex];
+    
+    const updatedUser: StoredUser = { 
+        ...originalUser, 
+        ...data,
+        address: data.address ? { ...(originalUser.address || {}), ...data.address } : originalUser.address,
+        bankDetails: data.bankDetails ? { ...(originalUser.bankDetails || {}), ...data.bankDetails } : originalUser.bankDetails,
+    };
+
+    if (data.position && data.position !== originalUser.position) {
+      const hierarchy = getHierarchyByPosition(data.position);
+      updatedUser.hierarchyLevel = hierarchy.level;
+    }
+
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+    if (user.id === userId) {
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    
+    logAction(user, "UPDATE_USER", { targetUserId: userId, changes: data });
+    loadUsers();
+  };
+
+  const revokeModuleAccess = async (userId: string, moduleKey: ModuleKey) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
+
+    if (userIndex === -1) throw new Error("User not found");
+
+    const userToUpdate = users[userIndex];
+    const newApprovedModules = { ...userToUpdate.approvedModules };
+    
+    delete newApprovedModules[moduleKey];
+
+    const updatedUser = { ...userToUpdate, approvedModules: newApprovedModules };
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+    if (user.id === userId) {
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    
+    logAction(user, "REVOKE_MODULE_ACCESS", { targetUserId: userId, moduleKey });
+    sonnerToast.warning(`Acesso ao módulo ${MODULES[moduleKey]?.name || moduleKey} revogado.`);
+    loadUsers();
+  };
+
+  const updateModulePermissions = async (userId: string, moduleKey: ModuleKey, permissions: string[]) => {
+    if (!user) return;
+    const users = getAllUsersFromStorage();
+    const userIndex = users.findIndex((u) => u.id === userId);
+
+    if (userIndex === -1) throw new Error("User not found");
+
+    const userToUpdate = users[userIndex];
+    const newApprovedModules = { ...userToUpdate.approvedModules };
+    
+    if (permissions.length > 0) {
+        newApprovedModules[moduleKey] = permissions as any;
+    } else {
+        delete newApprovedModules[moduleKey];
+    }
+
+    const updatedUser = { ...userToUpdate, approvedModules: newApprovedModules };
+    users[userIndex] = updatedUser;
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+    if (user.id === userId) {
+      const userWithoutPassword: User = (({ password, ...rest }) => rest)(updatedUser);
+      setUser(userWithoutPassword);
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(userWithoutPassword));
+    }
+    
+    logAction(user, "UPDATE_MODULE_PERMISSIONS", { targetUserId: userId, moduleKey, permissions });
+    loadUsers();
+  };
 
   const initiateUserDeletion = async (targetUserId: string) => {
-    if (!user || !user.canDeleteUsers) return;
-    
-    const storedDeletionRequests = getAllDeletionRequestsFromStorage();
-    
+    if (!user) return;
+    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
     const newRequest: DeletionRequest = {
-        id: uuidv4(),
-        targetUserId,
-        requesterId: user.id,
-        status: "pending_ceo_approval",
-        createdAt: new Date().toISOString(),
+      id: Math.random().toString(36).substr(2, 9),
+      targetUserId,
+      requesterId: user.id,
+      status: "pending_ceo_approval",
+      createdAt: new Date().toISOString(),
     };
-    
-    saveAllDeletionRequestsToStorage([...storedDeletionRequests, newRequest]);
-    logAction(user, "INITIATE_DELETION", { targetUserId });
-    loadAllData();
-    sonnerToast.info("Solicitação de exclusão enviada para aprovação do CEO.");
+    requests.push(newRequest);
+    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
+    logAction(user, "INITIATE_USER_DELETION", { targetUserId });
+    loadDeletionRequests();
+    sonnerToast.info("Solicitação de exclusão enviada", {
+      description: "A exclusão do usuário aguarda aprovação do CEO.",
+    });
   };
 
   const approveUserDeletion = async (requestId: string) => {
     if (!user || user.position !== 'CEO') return;
-    
-    const storedDeletionRequests = getAllDeletionRequestsFromStorage();
-    const requestIndex = storedDeletionRequests.findIndex(r => r.id === requestId);
+    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
+    const requestIndex = requests.findIndex(r => r.id === requestId);
     if (requestIndex === -1) return;
-    
-    // Move para a próxima etapa de confirmação
-    storedDeletionRequests[requestIndex] = {
-        ...storedDeletionRequests[requestIndex],
-        status: "pending_final_confirmation",
-    };
-    
-    saveAllDeletionRequestsToStorage(storedDeletionRequests);
-    logAction(user, "APPROVE_DELETION_CEO", { requestId });
-    loadAllData();
-    sonnerToast.success("Exclusão aprovada pelo CEO. Aguardando confirmação final.");
+
+    requests[requestIndex].status = 'pending_final_confirmation';
+    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
+    logAction(user, "APPROVE_DELETION_REQUEST", { requestId, targetUserId: requests[requestIndex].targetUserId });
+    loadDeletionRequests();
+    sonnerToast.success("Solicitação de exclusão aprovada", {
+      description: "Aguardando confirmação final do solicitante.",
+    });
   };
 
   const rejectUserDeletion = async (requestId: string) => {
-    if (!user || (user.position !== 'CEO' && !user.canDeleteUsers)) return;
-    
-    const storedDeletionRequests = getAllDeletionRequestsFromStorage();
-    const requestIndex = storedDeletionRequests.findIndex(r => r.id === requestId);
+    if (!user || user.position !== 'CEO') return;
+    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
+    const requestIndex = requests.findIndex(r => r.id === requestId);
     if (requestIndex === -1) return;
-    
-    storedDeletionRequests[requestIndex] = {
-        ...storedDeletionRequests[requestIndex],
-        status: "rejected",
-    };
-    
-    saveAllDeletionRequestsToStorage(storedDeletionRequests);
-    logAction(user, "REJECT_DELETION", { requestId });
-    loadAllData();
-    sonnerToast.warning("Solicitação de exclusão rejeitada.");
+
+    requests[requestIndex].status = 'rejected';
+    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
+    logAction(user, "REJECT_USER_DELETION", { requestId, targetUserId: requests[requestIndex].targetUserId });
+    loadDeletionRequests();
+    sonnerToast.warning("Exclusão rejeitada");
   };
 
   const confirmFinalDeletion = async (requestId: string) => {
-    if (!user || !user.canDeleteUsers || user.position === 'CEO') return;
-    
-    const storedDeletionRequests = getAllDeletionRequestsFromStorage();
-    const requestIndex = storedDeletionRequests.findIndex(r => r.id === requestId);
+    if (!user) return;
+    const requests: DeletionRequest[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETION_REQUESTS) || "[]");
+    const requestIndex = requests.findIndex(r => r.id === requestId);
     if (requestIndex === -1) return;
-    
-    const targetUserId = storedDeletionRequests[requestIndex].targetUserId;
-    
-    // 1. Deleta o usuário
-    const storedUsers = getAllUsersFromStorage();
-    const filteredUsers = storedUsers.filter(u => u.id !== targetUserId);
-    saveAllUsersToStorage(filteredUsers);
-    
-    // 2. Marca a requisição como completa
-    storedDeletionRequests[requestIndex] = {
-        ...storedDeletionRequests[requestIndex],
-        status: "completed",
-    };
-    saveAllDeletionRequestsToStorage(storedDeletionRequests);
-    
-    logAction(user, "CONFIRM_FINAL_DELETION", { targetUserId });
-    loadAllData();
-    sonnerToast.success("Usuário excluído permanentemente.");
+
+    const request = requests[requestIndex];
+    if (request.requesterId !== user.id || request.status !== 'pending_final_confirmation') {
+      sonnerToast.error("Ação não permitida.");
+      return;
+    }
+
+    await deleteUserImmediately(request.targetUserId);
+
+    requests[requestIndex].status = 'completed';
+    localStorage.setItem(STORAGE_KEYS.DELETION_REQUESTS, JSON.stringify(requests));
+    logAction(user, "CONFIRM_FINAL_DELETION", { requestId, targetUserId: request.targetUserId });
+    loadDeletionRequests();
   };
 
   const deleteUserImmediately = async (targetUserId: string) => {
-    if (!user || user.position !== 'CEO') return;
+    if (!user) return;
+    let users = getAllUsersFromStorage();
+    const targetUser = users.find(u => u.id === targetUserId);
+    if (!targetUser) return;
 
-    const storedUsers = getAllUsersFromStorage();
-    const filteredUsers = storedUsers.filter(u => u.id !== targetUserId);
-    saveAllUsersToStorage(filteredUsers);
-    
-    logAction(user, "DELETE_USER_IMMEDIATELY", { targetUserId });
-    loadAllData();
-    sonnerToast.success(`Usuário excluído imediatamente.`);
+    users = users.filter(u => u.id !== targetUserId);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    logAction(user, "DELETE_USER_IMMEDIATELY", { targetUserId, targetUserEmail: targetUser.email });
+    loadUsers();
+    sonnerToast.success("Usuário excluído com sucesso!");
   };
-
+  
+  // Removendo funções de convite
+  // generateInviteCode, validateAndUseInviteCode, markInviteCodeAsUsed
 
   return (
     <AuthContext.Provider
@@ -741,6 +690,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         createEmployee,
+        logout,
         requestAccess,
         updateProfile,
         pendingRequests,
@@ -765,7 +715,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deleteStore,
         positions,
         addPosition,
-        logout,
       }}
     >
       {children}

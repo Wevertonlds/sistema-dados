@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,7 +38,6 @@ export default function ModuleManagement() {
   const [contextModule, setContextModule] = useState<Module | null>(null);
 
   const isCEO = user?.position === 'CEO';
-  const canManageModules = isCEO || user?.canManageModules; // Permissão para gerenciar módulos
 
   if (!isCEO) {
     return (
@@ -55,7 +54,8 @@ export default function ModuleManagement() {
 
   const allModules = Object.values(MODULES);
 
-  const handleManagePermissionsClick = (module: Module) => {
+  const handleManagePermissionsClick = (e: React.MouseEvent, module: Module) => {
+    e.stopPropagation();
     setContextModule(module);
     setIsSelectUserModalOpen(true);
   };
@@ -70,11 +70,6 @@ export default function ModuleManagement() {
     setContextModule(null);
   };
   
-  // Ação de clique no nome do módulo (mantida para navegação)
-  const handleModuleClick = (moduleKey: string) => {
-      navigate(`/${moduleKey}`);
-  };
-
   const renderModuleCatalog = () => (
     <Card className="border-0 shadow-none">
         <CardHeader>
@@ -84,13 +79,13 @@ export default function ModuleManagement() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border overflow-x-auto">
+          <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Módulo</TableHead>
                   <TableHead>Descrição</TableHead>
-                  <TableHead className="min-w-[300px]">Permissões Disponíveis</TableHead>
+                  <TableHead>Permissões Disponíveis</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -102,26 +97,17 @@ export default function ModuleManagement() {
                   return (
                     <TableRow
                       key={module.key}
-                      className="hover:bg-muted/50"
+                      onClick={() => navigate(`/${module.key}`)}
+                      className="cursor-pointer"
                     >
-                      <TableCell className="font-medium">
-                        <Link 
-                            to={`/${module.key}`} 
-                            className="text-primary hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            {module.name}
-                        </Link>
-                      </TableCell>
+                      <TableCell className="font-medium">{module.name}</TableCell>
                       <TableCell className="text-muted-foreground">{module.description}</TableCell>
                       <TableCell>
                         {permissionDetails ? (
                           <div className="flex flex-wrap gap-2 items-center">
-                              <Key className="w-4 h-4 text-muted-foreground shrink-0" />
+                              <Key className="w-4 h-4 text-muted-foreground" />
                               {permissionDetails.levels.map(level => (
-                                  <Badge key={level} variant="outline" className="cursor-default">
-                                      {PERMISSION_LABELS[level] || level}
-                                  </Badge>
+                                  <Badge key={level} variant="outline">{PERMISSION_LABELS[level] || level}</Badge>
                               ))}
                           </div>
                         ) : (
@@ -129,26 +115,22 @@ export default function ModuleManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        {canManageModules && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <MoreVertical className="w-4 h-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent>
-                                <DropdownMenuItem 
-                                    onSelect={() => handleManagePermissionsClick(module)}
-                                >
-                                  Gerenciar Permissões
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onClick={(e) => handleManagePermissionsClick(e, module)}>
+                              Gerenciar Permissões
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   );

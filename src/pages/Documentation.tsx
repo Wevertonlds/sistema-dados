@@ -4,6 +4,7 @@ import { useDocumentation } from "@/contexts/DocumentationContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -42,7 +43,6 @@ import {
 import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox"; // Importando Checkbox
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"; // IMPORTAÇÕES FALTANTES
 
 function formatBytes(bytes: number, decimals = 2) {
   if (bytes === 0) return '0 Bytes';
@@ -55,7 +55,7 @@ function formatBytes(bytes: number, decimals = 2) {
 
 export default function Documentation() {
   const [searchParams] = useSearchParams();
-  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems, trackAccess } = useDocumentation();
+  const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems, restoreItem } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
   
@@ -71,7 +71,7 @@ export default function Documentation() {
   const [isDragOverFolder, setIsDragOverFolder] = useState(false); 
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
   
-  // NOVO ESTADO: Seleção Múltpla
+  // NOVO ESTADO: Seleção Múltipla
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
 
   const currentFolderId = searchParams.get("folderId") || null;
@@ -124,13 +124,19 @@ export default function Documentation() {
   };
   
   const performUpload = async (file: File, existingItem?: DocItem) => {
+    const extension = getFileExtension(file.name);
     
     if (existingItem) {
-        // Se for substituição, o contexto cuida do hard delete do registro antigo
-        await uploadFile(file, currentFolderId, existingItem);
-    } else {
-        await uploadFile(file, currentFolderId);
+        // Se for substituição, excluímos o antigo e fazemos o upload do novo
+        sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
+        await deleteItem(existingItem.id, true); // Exclusão permanente para substituição
     }
+    
+    uploadFile({
+      name: file.name,
+      size: file.size,
+      fileType: extension,
+    }, currentFolderId);
     
     setDuplicateFile(null);
     
@@ -157,52 +163,9 @@ export default function Documentation() {
     }
   };
   
-  const handleDownload = async (item: DocItem) => {
+  const handleDownload = (item: DocItem) => {
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
-    
-    // 1. Rastreia o acesso
-    await trackAccess(item.id);
-    
-    // 2. Usa o storagePath (que agora é o Base64) para download
-    if (item.storagePath) {
-        const base64Data = item.storagePath;
-        
-        // Função para converter Base64 para Blob
-        const base64ToBlob = (base64: string, mimeType: string) => {
-            const parts = base64.split(';base64,');
-            const contentType = parts[0].split(':')[1] || mimeType;
-            const raw = window.atob(parts[1]);
-            const rawLength = raw.length;
-            const uInt8Array = new Uint8Array(rawLength);
-            
-            for (let i = 0; i < rawLength; ++i) {
-                uInt8Array[i] = raw.charCodeAt(i);
-            }
-            return new Blob([uInt8Array], { type: contentType });
-        };
-        
-        try {
-            const mimeType = `application/${item.fileType || 'octet-stream'}`;
-            const blob = base64ToBlob(base64Data, mimeType);
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = item.name;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            sonnerToast.info(`Download iniciado para: ${item.name}`);
-            return;
-        } catch (e) {
-            console.error("Erro ao converter Base64 para Blob:", e);
-            sonnerToast.error("Erro no download", { description: "Não foi possível processar o arquivo." });
-        }
-    }
 
-    // Fallback para download simulado (se não houver storagePath ou falha)
     const content = `Este é um arquivo simulado: ${item.name}\nTipo: ${item.fileType}\nTamanho: ${formatBytes(item.size || 0)}\nProprietário: ${findOwnerName(item.ownerId)}`;
     
     const blob = new Blob([content], { type: 'application/octet-stream' });
@@ -216,7 +179,7 @@ export default function Documentation() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     
-    sonnerToast.info(`Download simulado iniciado para: ${item.name}`);
+    sonnerToast.info(`Download iniciado para: ${item.name}`);
   };
 
   const handleDropOnCurrentFolder = (e: React.DragEvent<HTMLDivElement>) => {
@@ -261,7 +224,7 @@ export default function Documentation() {
       }
   };
   
-  // --- Seleção Múltpla Handlers ---
+  // --- Seleção Múltipla Handlers ---
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const allIds = new Set(items.map(item => item.id));

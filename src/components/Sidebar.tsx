@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useSidebar } from "@/contexts/SidebarContext";
@@ -54,7 +54,6 @@ export function Sidebar() {
   const { user, logout } = useAuth();
   const { settings } = useSettings();
   const { isCollapsed, toggleCollapse } = useSidebar();
-  const navigate = useNavigate(); // Adicionando useNavigate
 
   if (!user) return null;
 
@@ -64,11 +63,6 @@ export function Sidebar() {
   // Módulos de Conteúdo
   const canAccessDocumentation = user.approvedModules.documentation;
   const canAccessHR = user.approvedModules.hr;
-  
-  const handleLogout = async () => {
-      await logout();
-      navigate("/"); // Redireciona explicitamente após o logout
-  };
 
   const MascoteOrAvatar = (
     settings.mascotUrl ? (
@@ -193,7 +187,7 @@ export function Sidebar() {
             <Button 
               variant="outline" 
               className={cn("w-full gap-2", isCollapsed && "w-10 h-10 p-0")}
-              onClick={handleLogout} // Chamando a nova função
+              onClick={logout}
             >
               {isCollapsed ? (
                 <LogOut className="w-4 h-4" />

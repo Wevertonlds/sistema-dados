@@ -45,19 +45,9 @@ interface DocumentationItemRowProps {
   onOpenMoveModal: (item: DocItem) => void; 
   onOpenShareLinkModal: (item: DocItem) => void;
   isTrashView: boolean;
-  isSelected: boolean;
-  onSelectChange: (itemId: string, checked: boolean) => void;
+  isSelected: boolean; // NOVO
+  onSelectChange: (itemId: string, checked: boolean) => void; // NOVO
 }
-
-const PERMISSION_LABELS: Record<PermissionLevel, string> = {
-    VIEW: "Ler",
-    INSERT: "Inserir",
-    EDIT: "Editar",
-    DELETE: "Excluir",
-    UPLOAD: "Upload",
-    DOWNLOAD: "Download",
-    FULL: "Completo",
-};
 
 export function DocumentationItemRow({
   item,
@@ -174,18 +164,6 @@ export function DocumentationItemRow({
   const handleDeletePermanently = () => {
       deleteItem(item.id, true); // Hard delete
   };
-  
-  // Removendo handleRowClick e deixando o clique na linha sem efeito, exceto para navegação de pasta
-  const handleRowClick = (e: React.MouseEvent) => {
-      // Previne o clique se estiver renomeando ou se o clique for no menu de ações
-      if (isRenaming || (e.target as HTMLElement).closest('button, a, input, .dropdown-menu')) {
-          return;
-      }
-      
-      if (item.type === 'file') {
-          e.preventDefault(); // Garante que o clique em arquivo não faça nada
-      }
-  };
 
   return (
     <TableRow
@@ -195,11 +173,9 @@ export function DocumentationItemRow({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      onClick={handleRowClick} // Mantendo o manipulador de clique na linha para prevenir ações indesejadas em arquivos
       className={cn(
         "group transition-colors",
         item.type === 'folder' && isDragOver && "bg-primary/10 border-primary border-2",
-        // Removendo o cursor pointer para arquivos
         isTrashView && "opacity-70"
       )}
     >
@@ -225,12 +201,7 @@ export function DocumentationItemRow({
               />
             </form>
           ) : item.type === 'folder' && !isTrashView ? (
-            <RouterLink 
-                to={`/documentation?folderId=${item.id}`} 
-                className="hover:underline"
-                // Previne que o clique na linha acione a navegação se for pasta
-                onClick={(e) => e.stopPropagation()} 
-            >
+            <RouterLink to={`/documentation?folderId=${item.id}`} className="hover:underline">
               {item.name}
             </RouterLink>
           ) : (
@@ -246,7 +217,7 @@ export function DocumentationItemRow({
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon">
               <MoreVertical className="w-4 h-4" />
             </Button>
           </DropdownMenuTrigger>

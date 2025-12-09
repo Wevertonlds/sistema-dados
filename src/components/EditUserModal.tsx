@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn, formatPosition } from "@/lib/utils";
 import { HIERARCHY_LEVELS, POSITIONS, getHierarchyByPosition, MODULES } from "@/lib/hierarchy";
 import { PERMISSIONS } from "@/lib/permissions";
-import { ModuleSelector } from "./ModuleSelector"; // Importação corrigida
+import { ModuleAdder } from "./ModuleAdder";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,13 +31,13 @@ import { toast as sonnerToast } from "sonner";
 
 // Mapeamento de níveis de permissão para rótulos em Português
 const PERMISSION_LABELS: Record<PermissionLevel, string> = {
-  VIEW: "Ler",
-  INSERT: "Inserir",
-  EDIT: "Editar",
-  DELETE: "Excluir",
-  UPLOAD: "Upload",
-  DOWNLOAD: "Download",
-  FULL: "Completo",
+    VIEW: "Ler",
+    INSERT: "Inserir",
+    EDIT: "Editar",
+    DELETE: "Excluir",
+    UPLOAD: "Upload",
+    DOWNLOAD: "Download",
+    FULL: "Completo",
 };
 
 interface EditUserModalProps {
@@ -48,76 +48,21 @@ interface EditUserModalProps {
 
 // Componente auxiliar para clonar permissões
 function PermissionCloner({ onClone }: { onClone: (sourceUser: User) => void }) {
-  const { allUsers, user: currentUser } = useAuth();
-  const [open, setOpen] = useState(false);
-
-  const usersToCloneFrom = useMemo(() => {
-    return allUsers.filter(u => u.id !== currentUser?.id);
-  }, [allUsers, currentUser]);
-
-  const handleSelect = (userId: string) => {
-    const sourceUser = usersToCloneFrom.find(u => u.id === userId);
-    if (sourceUser) {
-      onClone(sourceUser);
-      setOpen(false);
-    }
-  };
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between gap-2 text-foreground border-primary/50 hover:bg-primary/5"
-        >
-          <Copy className="w-4 h-4 text-primary" />
-          Clonar Permissões de...
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command>
-          <CommandInput placeholder="Buscar usuário..." />
-          <CommandList>
-            <CommandGroup>
-              {usersToCloneFrom.map((u) => (
-                <CommandItem
-                  key={u.id}
-                  value={`${u.fullName}-${u.id}`}
-                  keywords={[u.fullName, u.email || ""]}
-                  onSelect={() => handleSelect(u.id)}
-                  className="cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      "opacity-0" 
-                    )}
-                  />
-                  {u.fullName} ({formatPosition(u.position)})
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-// Componente auxiliar para seleção de lojas (usando Checkbox simples)
-function StoreSelector({ selectedStoreIds, onStoreIdsChange }: { selectedStoreIds: string[], onStoreIdsChange: (ids: string[]) => void }) {
-    const { stores } = useAuth();
+    const { allUsers, user: currentUser } = useAuth();
     const [open, setOpen] = useState(false);
+    const [value, setValue] = useState("");
 
-    const handleToggleStore = (storeId: string, checked: boolean) => {
-        const newStoreIds = checked
-            ? [...selectedStoreIds, storeId]
-            : selectedStoreIds.filter((id) => id !== storeId);
-        onStoreIdsChange(newStoreIds);
+    const usersToCloneFrom = useMemo(() => {
+        return allUsers.filter(u => u.id !== currentUser?.id);
+    }, [allUsers, currentUser]);
+
+    const handleSelect = (userId: string) => {
+        const sourceUser = usersToCloneFrom.find(u => u.id === userId);
+        if (sourceUser) {
+            onClone(sourceUser);
+            setValue("");
+            setOpen(false);
+        }
     };
 
     return (
@@ -127,37 +72,37 @@ function StoreSelector({ selectedStoreIds, onStoreIdsChange }: { selectedStoreId
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="w-full justify-between h-auto bg-background focus:ring-1 focus:ring-primary focus:ring-offset-0"
+                    className="w-full justify-between gap-2 text-primary border-primary/50 hover:bg-primary/5"
                 >
-                    <div className="flex gap-1 flex-wrap">
-                        {selectedStoreIds.length > 0
-                            ? selectedStoreIds.map(storeId => (
-                                <Badge variant="secondary" key={storeId} className="text-foreground">
-                                    {stores.find(s => s.id === storeId)?.name || 'Loja Desconhecida'}
-                                </Badge>
-                            ))
-                            : "Selecione a(s) loja(s)"}
-                    </div>
+                    <Copy className="w-4 h-4" />
+                    Clonar Permissões de...
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-2" style={{ maxHeight: '200px' }}>
-                <ScrollArea className="h-full">
-                    <div className="space-y-2">
-                        {stores.map((store) => (
-                            <div key={store.id} className="flex items-center space-x-2 p-1 hover:bg-muted rounded-md">
-                                <Checkbox
-                                    id={`store-${store.id}`}
-                                    checked={selectedStoreIds.includes(store.id)}
-                                    onCheckedChange={(checked) => handleToggleStore(store.id, checked as boolean)}
-                                />
-                                <Label htmlFor={`store-${store.id}`} className="text-sm font-normal cursor-pointer">
-                                    {store.name}
-                                </Label>
-                            </div>
-                        ))}
-                    </div>
-                </ScrollArea>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                <Command>
+                    <CommandInput placeholder="Buscar usuário..." />
+                    <CommandList>
+                        <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
+                        <CommandGroup>
+                            {usersToCloneFrom.map((u) => (
+                                <CommandItem
+                                    key={u.id}
+                                    value={u.fullName}
+                                    onSelect={() => handleSelect(u.id)}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            value === u.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {u.fullName} ({formatPosition(u.position)})
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
             </PopoverContent>
         </Popover>
     );
@@ -165,7 +110,7 @@ function StoreSelector({ selectedStoreIds, onStoreIdsChange }: { selectedStoreId
 
 
 export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
-  const { updateUser, user: currentUser, stores, revokeModuleAccess, updateModulePermissions, allUsers } = useAuth();
+  const { updateUser, user: currentUser, stores, revokeModuleAccess, updateModulePermissions } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [position, setPosition] = useState<Position>(user.position);
@@ -176,7 +121,8 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const [canManageModules, setCanManageModules] = useState(!!user.canManageModules);
   const [canManageUsers, setCanManageUsers] = useState(!!user.canManageUsers);
   const [storeIds, setStoreIds] = useState<string[]>(user.storeIds || []);
-
+  const [openStoreSelector, setOpenStoreSelector] = useState(false);
+  
   // Estado para gerenciar as permissões editáveis
   const [editablePermissions, setEditablePermissions] = useState<ApprovedModules>({});
 
@@ -195,16 +141,20 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
   const defaultHierarchy = getHierarchyByPosition(position);
   const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
-
+  
   // Filtra os níveis de aprovação disponíveis com base no nível do usuário logado
   const availableApprovalLevels = useMemo(() => {
-    if (!currentUser) return [];
-
-    const maxDelegableLevel = currentUser.canApproveUpToLevel ?? getHierarchyByPosition(currentUser.position).canApproveUpToLevel;
-
-    return HIERARCHY_LEVELS
-      .filter(levelInfo => levelInfo.level >= maxDelegableLevel)
-      .sort((a, b) => a.level - b.level);
+      if (!currentUser) return [];
+      
+      // O nível de aprovação que o usuário logado pode delegar é o seu próprio nível máximo de aprovação.
+      // Se o usuário logado é CEO (Nível 1), ele pode delegar até o Nível 10 (o mais baixo).
+      // Se o usuário logado é Diretor (Nível 2), ele pode delegar até o Nível 9.
+      const maxDelegableLevel = currentUser.canApproveUpToLevel ?? getHierarchyByPosition(currentUser.position).canApproveUpToLevel;
+      
+      // Filtra os níveis hierárquicos que são iguais ou inferiores (maior número) ao nível máximo que o currentUser pode aprovar.
+      return HIERARCHY_LEVELS
+          .filter(levelInfo => levelInfo.level >= maxDelegableLevel)
+          .sort((a, b) => a.level - b.level);
   }, [currentUser]);
 
 
@@ -238,9 +188,9 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     await revokeModuleAccess(user.id, moduleKey);
     // Atualiza o estado local para refletir a mudança imediatamente
     setEditablePermissions(prev => {
-      const newPermissions = { ...prev };
-      delete newPermissions[moduleKey];
-      return newPermissions;
+        const newPermissions = { ...prev };
+        delete newPermissions[moduleKey];
+        return newPermissions;
     });
   };
 
@@ -248,38 +198,34 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
     const moduleDetails = MODULES[moduleKey];
     if (!moduleDetails) return;
 
-    const permissionKey = moduleDetails.permissions[0]?.key;
-    const permissionDetails = PERMISSIONS.find(p => p.key === permissionKey);
-    
-    // Adiciona o módulo com o nível de permissão padrão (VIEW)
-    const defaultLevel = permissionDetails?.levels.includes('VIEW') ? 'VIEW' : permissionDetails?.levels[0] || 'FULL';
+    const defaultLevel = moduleDetails.permissions[0]?.defaultLevel || 'VIEW';
 
     setEditablePermissions(prev => ({
-      ...prev,
-      [moduleKey]: [defaultLevel] as PermissionLevel[], 
+        ...prev,
+        [moduleKey]: [defaultLevel], // Adiciona o módulo com o nível de permissão padrão
     }));
   };
-
+  
   const handleClonePermissions = (sourceUser: User) => {
-    // Copia permissões de módulo
-    setEditablePermissions(sourceUser.approvedModules);
-
-    // Copia permissões especiais
-    setCanDeleteUsers(!!sourceUser.canDeleteUsers);
-    setCanUseChat(!!sourceUser.canUseChat);
-    setCanManageModules(!!sourceUser.canManageModules);
-    setCanManageUsers(!!sourceUser.canManageUsers);
-    setApprovalLevel(sourceUser.canApproveUpToLevel);
-
-    // Copia lojas
-    setStoreIds(sourceUser.storeIds || []);
-
-    // Copia cargo (opcional, mas útil para substituição)
-    setPosition(sourceUser.position);
-
-    sonnerToast.success(`Permissões de ${sourceUser.fullName} copiadas com sucesso!`, {
-      description: "Lembre-se de salvar as alterações para aplicá-las.",
-    });
+      // Copia permissões de módulo
+      setEditablePermissions(sourceUser.approvedModules);
+      
+      // Copia permissões especiais
+      setCanDeleteUsers(!!sourceUser.canDeleteUsers);
+      setCanUseChat(!!sourceUser.canUseChat);
+      setCanManageModules(!!sourceUser.canManageModules);
+      setCanManageUsers(!!sourceUser.canManageUsers);
+      setApprovalLevel(sourceUser.canApproveUpToLevel);
+      
+      // Copia lojas
+      setStoreIds(sourceUser.storeIds || []);
+      
+      // Copia cargo (opcional, mas útil para substituição)
+      setPosition(sourceUser.position);
+      
+      sonnerToast.success(`Permissões de ${sourceUser.fullName} copiadas com sucesso!`, {
+          description: "Lembre-se de salvar as alterações para aplicá-las.",
+      });
   };
 
   const handleSubmit = async () => {
@@ -315,7 +261,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
       setIsSubmitting(false);
     }
   };
-
+  
   const canEditSpecialPermissions = currentUser?.position === 'CEO' || currentUser?.canManageUsers;
   const isCurrentUserCEO = currentUser?.position === 'CEO';
 
@@ -336,10 +282,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
               <div className="space-y-2">
                 <Label htmlFor="position">Cargo (Delegação)</Label>
                 <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
-                  <SelectTrigger
-                    id="position"
-                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background"
-                  >
+                  <SelectTrigger id="position">
                     <SelectValue placeholder="Selecione o cargo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -352,9 +295,59 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
               <div className="space-y-2">
                 <Label>Loja(s)</Label>
-                <StoreSelector selectedStoreIds={storeIds} onStoreIdsChange={setStoreIds} />
+                <Popover open={openStoreSelector} onOpenChange={setOpenStoreSelector}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={openStoreSelector}
+                      className="w-full justify-between h-auto"
+                    >
+                      <div className="flex gap-1 flex-wrap">
+                        {storeIds.length > 0
+                          ? storeIds.map(storeId => (
+                              <Badge variant="secondary" key={storeId}>
+                                {stores.find(s => s.id === storeId)?.name}
+                              </Badge>
+                            ))
+                          : "Selecione a(s) loja(s)"}
+                      </div>
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                    <Command>
+                      <CommandInput placeholder="Buscar loja..." />
+                      <CommandList>
+                        <CommandEmpty>Nenhuma loja encontrada.</CommandEmpty>
+                        <CommandGroup>
+                          {stores.map((store) => (
+                            <CommandItem
+                              key={store.id}
+                              onSelect={() => {
+                                setStoreIds(prev => 
+                                  prev.includes(store.id)
+                                    ? prev.filter(id => id !== store.id)
+                                    : [...prev, store.id]
+                                );
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  storeIds.includes(store.id) ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {store.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
-
+              
               <div className="space-y-2">
                 <Label htmlFor="status">Status (Revogação Total)</Label>
                 <div className="flex items-center space-x-2 pt-2">
@@ -375,10 +368,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     setApprovalLevel(v === "default" ? undefined : Number(v));
                   }}
                 >
-                  <SelectTrigger
-                    id="approval-level"
-                    className="focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background"
-                  >
+                  <SelectTrigger id="approval-level">
                     <SelectValue placeholder="Definir nível de aprovação" />
                   </SelectTrigger>
                   <SelectContent>
@@ -403,45 +393,45 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 <div className="space-y-4 border-t pt-6">
                   <Label>Permissões Especiais</Label>
                   <div className="flex items-center space-x-2 pt-2">
-                    <Switch
-                      id="can-manage-users"
-                      checked={canManageUsers}
-                      onCheckedChange={setCanManageUsers}
-                      disabled={!isCurrentUserCEO && !currentUser?.canManageUsers}
-                    />
-                    <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
+                      <Switch 
+                          id="can-manage-users" 
+                          checked={canManageUsers} 
+                          onCheckedChange={setCanManageUsers} 
+                          disabled={!isCurrentUserCEO && !currentUser?.canManageUsers} // AQUI: Permite se o editor tiver a permissão
+                      />
+                      <Label htmlFor="can-manage-users">Pode gerenciar usuários</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
-                    <Switch
-                      id="can-delete"
-                      checked={canDeleteUsers}
-                      onCheckedChange={setCanDeleteUsers}
-                      disabled={!isCurrentUserCEO && !currentUser?.canDeleteUsers}
-                    />
-                    <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
+                      <Switch 
+                          id="can-delete" 
+                          checked={canDeleteUsers} 
+                          onCheckedChange={setCanDeleteUsers} 
+                          disabled={!isCurrentUserCEO && !currentUser?.canDeleteUsers} 
+                      />
+                      <Label htmlFor="can-delete">Pode iniciar exclusão de usuários</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
-                    <Switch
-                      id="can-use-chat"
-                      checked={canUseChat}
-                      onCheckedChange={setCanUseChat}
-                      disabled={!isCurrentUserCEO && !currentUser?.canUseChat}
-                    />
-                    <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
+                      <Switch 
+                          id="can-use-chat" 
+                          checked={canUseChat} 
+                          onCheckedChange={setCanUseChat} 
+                          disabled={!isCurrentUserCEO && !currentUser?.canUseChat} 
+                      />
+                      <Label htmlFor="can-use-chat">Pode usar o Chat</Label>
                   </div>
                   <div className="flex items-center space-x-2 pt-2">
-                    <Switch
-                      id="can-manage-modules"
-                      checked={canManageModules}
-                      onCheckedChange={setCanManageModules}
-                      disabled={!isCurrentUserCEO}
-                    />
-                    <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
+                      <Switch 
+                          id="can-manage-modules" 
+                          checked={canManageModules} 
+                          onCheckedChange={setCanManageModules} 
+                          disabled={!isCurrentUserCEO} // Mantém restrito ao CEO
+                      />
+                      <Label htmlFor="can-manage-modules">Pode gerenciar módulos</Label>
                   </div>
                   {!isCurrentUserCEO && (
-                    <p className="text-xs text-warning-foreground pt-2">
-                      Você só pode editar as permissões que você mesmo possui.
-                    </p>
+                      <p className="text-xs text-warning-foreground pt-2">
+                          Você só pode editar as permissões que você mesmo possui.
+                      </p>
                   )}
                 </div>
               )}
@@ -451,92 +441,92 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             <div className="space-y-4 md:col-span-2 lg:col-span-2">
               <h3 className="text-lg font-semibold">Controle de Acesso por Módulo</h3>
               <p className="text-sm text-muted-foreground">
-                Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
+                  Edite as permissões ativas do usuário. Desmarcar todas as permissões de um módulo o revoga.
               </p>
-
+              
               {/* Clonar Permissões */}
               <PermissionCloner onClone={handleClonePermissions} />
-
+              
               {/* Novo componente para adicionar módulos */}
               {isCurrentUserCEO && (
-                <ModuleSelector
-                  approvedModuleKeys={approvedModuleKeys}
-                  onSelect={handleAddModule}
-                />
+                  <ModuleAdder 
+                      approvedModuleKeys={approvedModuleKeys} 
+                      onModuleAdd={handleAddModule} 
+                  />
               )}
 
               <div className="h-[350px] rounded-md border p-4 space-y-4">
-                <div className="grid grid-cols-1 gap-4">
-                  {approvedModulesList.length > 0 ? (
-                    approvedModulesList.map(([moduleKey, permissions]) => {
-                      const module = MODULES[moduleKey as ModuleKey];
-                      if (!module) return null;
+                  <div className="grid grid-cols-1 gap-4">
+                      {approvedModulesList.length > 0 ? (
+                          approvedModulesList.map(([moduleKey, permissions]) => {
+                              const module = MODULES[moduleKey as ModuleKey];
+                              if (!module) return null;
 
-                      const permissionKey = module.permissions[0]?.key;
-                      const permissionDetails = PERMISSIONS.find(p => p.key === permissionKey);
+                              const permissionKey = module.permissions[0]?.key;
+                              const permissionDetails = PERMISSIONS.find(p => p.key === permissionKey);
+                              
+                              if (!permissionDetails) return null;
 
-                      if (!permissionDetails) return null;
+                              const grantedLevels = editablePermissions[moduleKey as ModuleKey] || [];
 
-                      const grantedLevels = editablePermissions[moduleKey as ModuleKey] || [];
-
-                      return (
-                        <div key={moduleKey} className="p-4 rounded-lg border bg-card space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium text-base">{module.name}</span>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="link" size="sm" className="text-destructive p-0 h-auto gap-1">
-                                  <X className="w-4 h-4" />
-                                  Revogar Módulo
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Revogar Acesso?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Você tem certeza que deseja revogar todas as permissões do módulo "{module.name}" para este usuário?
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleRevokeModule(moduleKey as ModuleKey)}>
-                                    Sim, Revogar
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-
-                          <div className="flex flex-wrap gap-4 pt-2 border-t">
-                            {permissionDetails.levels.map(level => {
-                              const isChecked = grantedLevels.includes(level);
                               return (
-                                <div key={level} className="flex items-center space-x-2 shrink-0">
-                                  <Checkbox
-                                    id={`${moduleKey}-${level}`}
-                                    checked={isChecked}
-                                    onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
-                                  />
-                                  <Label
-                                    htmlFor={`${moduleKey}-${level}`}
-                                    className={cn(
-                                      "text-sm font-medium cursor-pointer whitespace-nowrap",
-                                      isChecked && "font-semibold text-foreground"
-                                    )}
-                                  >
-                                    {PERMISSION_LABELS[level] || level}
-                                  </Label>
-                                </div>
+                                  <div key={moduleKey} className="p-4 rounded-lg border bg-card space-y-3">
+                                      <div className="flex items-center justify-between">
+                                          <span className="font-medium text-base">{module.name}</span>
+                                          <AlertDialog>
+                                              <AlertDialogTrigger asChild>
+                                                  <Button variant="link" size="sm" className="text-destructive p-0 h-auto gap-1">
+                                                      <X className="w-4 h-4" />
+                                                      Revogar Módulo
+                                                  </Button>
+                                              </AlertDialogTrigger>
+                                              <AlertDialogContent>
+                                                  <AlertDialogHeader>
+                                                      <AlertDialogTitle>Revogar Acesso?</AlertDialogTitle>
+                                                      <AlertDialogDescription>
+                                                          Você tem certeza que deseja revogar todas as permissões do módulo "{module.name}" para este usuário?
+                                                      </AlertDialogDescription>
+                                                  </AlertDialogHeader>
+                                                  <AlertDialogFooter>
+                                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                      <AlertDialogAction onClick={() => handleRevokeModule(moduleKey as ModuleKey)}>
+                                                          Sim, Revogar
+                                                      </AlertDialogAction>
+                                                  </AlertDialogFooter>
+                                              </AlertDialogContent>
+                                          </AlertDialog>
+                                      </div>
+                                      
+                                      <div className="flex flex-wrap gap-4 pt-2 border-t">
+                                          {permissionDetails.levels.map(level => {
+                                              const isChecked = grantedLevels.includes(level);
+                                              return (
+                                                  <div key={level} className="flex items-center space-x-2 shrink-0">
+                                                      <Checkbox
+                                                          id={`${moduleKey}-${level}`}
+                                                          checked={isChecked}
+                                                          onCheckedChange={(checked) => handlePermissionToggle(moduleKey as ModuleKey, level, checked as boolean)}
+                                                      />
+                                                      <Label 
+                                                          htmlFor={`${moduleKey}-${level}`} 
+                                                          className={cn(
+                                                              "text-sm font-medium cursor-pointer whitespace-nowrap",
+                                                              isChecked && "font-semibold text-foreground" // Aplica negrito e cor forte
+                                                          )}
+                                                      >
+                                                          {PERMISSION_LABELS[level] || level}
+                                                      </Label>
+                                                  </div>
+                                              );
+                                          })}
+                                      </div>
+                                  </div>
                               );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-4 col-span-full">Nenhum módulo aprovado para edição.</p>
-                  )}
-                </div>
+                          })
+                      ) : (
+                          <p className="text-sm text-muted-foreground text-center py-4 col-span-full">Nenhum módulo aprovado para edição.</p>
+                      )}
+                  </div>
               </div>
             </div>
           </div>

@@ -100,7 +100,6 @@ export function ApprovalRequestRow({ request }: ApprovalRequestRowProps) {
                   <p className="font-semibold text-sm">{module.name}</p>
                   
                   <div className="flex flex-wrap gap-4">
-                    {/* CORREÇÃO: Iterar sobre todos os níveis de permissão disponíveis */}
                     {permission.levels.map(level => {
                         const isChecked = grantedLevels.includes(level);
                         return (

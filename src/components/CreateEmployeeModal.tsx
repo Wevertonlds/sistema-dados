@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getHierarchyByPosition } from "@/lib/hierarchy";
 import { Position } from "@/types/auth";
 import { ScrollArea } from "./ui/scroll-area";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EditableSelect } from "./EditableSelect";
 
 const employeeSchema = z.object({
   fullName: z.string().min(3, "Nome completo é obrigatório."),
@@ -35,7 +35,7 @@ interface CreateEmployeeModalProps {
 }
 
 export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps) {
-  const { createEmployee, stores, positions } = useAuth();
+  const { createEmployee, stores, positions, addPosition } = useAuth();
   
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
@@ -51,28 +51,19 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
   });
 
   const selectedPosition = form.watch('position');
-  const { setValue, reset } = form; // Desestruturando para usar no useEffect
 
   useEffect(() => {
     if (selectedPosition) {
       const hierarchy = getHierarchyByPosition(selectedPosition);
-      
-      // Usamos setTimeout para atrasar a atualização do campo 'department'
-      // Isso permite que o Radix Select finalize seu ciclo de fechamento do Portal
-      const timeoutId = setTimeout(() => {
-        setValue('department', hierarchy.department, { shouldValidate: false, shouldDirty: true });
-      }, 0);
-      
-      return () => clearTimeout(timeoutId);
+      form.setValue('department', hierarchy.department);
     }
-  }, [selectedPosition, setValue]);
+  }, [selectedPosition, form]);
 
   useEffect(() => {
     if (!open) {
-      // Resetar o formulário quando o modal fechar
-      reset();
+      form.reset();
     }
-  }, [open, reset]);
+  }, [open, form]);
 
   const onSubmit = async (data: EmployeeFormValues) => {
     try {
@@ -111,106 +102,100 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
             Preencha os dados para criar um novo perfil de acesso.
           </DialogDescription>
         </DialogHeader>
-        {/* Renderiza o formulário APENAS se o modal estiver aberto para garantir a montagem/desmontagem correta dos Portals */}
-        {open && (
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
-              <ScrollArea className="flex-1 pr-4">
-                <div className="space-y-4 py-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="fullName" render={({ field }) => (
-                      <FormItem className="md:col-span-2">
-                        <FormLabel>Nome Completo</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="email" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl><Input type="email" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <div />
-                    <FormField control={form.control} name="password" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Senha Inicial</FormLabel>
-                        <FormControl><Input type="password" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="confirmPassword" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirmar Senha</FormLabel>
-                        <FormControl><Input type="password" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="position" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cargo</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione um cargo" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {positions.map((position) => (
-                              <SelectItem key={position} value={position}>
-                                {position.replace(/_/g, ' ')}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="department" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Departamento</FormLabel>
-                        <FormControl><Input {...field} disabled /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                  </div>
-                  <FormField control={form.control} name="storeIds" render={() => (
-                    <FormItem className="border-t pt-4">
-                      <FormLabel className="text-base font-medium">Loja(s) de Atuação</FormLabel>
-                      <div className="grid grid-cols-2 gap-4 pt-2">
-                        {stores.map((store) => (
-                          <div key={store.id} className="flex items-center space-x-2">
-                            <FormControl>
-                              <Checkbox
-                                id={`store-${store.id}`}
-                                checked={selectedStoreIds.includes(store.id)}
-                                onCheckedChange={(checked) => {
-                                  const newStoreIds = checked
-                                    ? [...selectedStoreIds, store.id]
-                                    : selectedStoreIds.filter((id) => id !== store.id);
-                                  form.setValue('storeIds', newStoreIds, { shouldValidate: true });
-                                }}
-                              />
-                            </FormControl>
-                            <Label htmlFor={`store-${store.id}`} className="text-sm font-normal cursor-pointer">
-                              {store.name}
-                            </Label>
-                          </div>
-                        ))}
-                      </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+            <ScrollArea className="flex-1 pr-4">
+              <div className="space-y-4 py-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField control={form.control} name="fullName" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel>Nome Completo</FormLabel>
+                      <FormControl><Input {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="email" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl><Input type="email" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <div />
+                  <FormField control={form.control} name="password" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Senha Inicial</FormLabel>
+                      <FormControl><Input type="password" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="confirmPassword" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Confirmar Senha</FormLabel>
+                      <FormControl><Input type="password" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="position" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cargo</FormLabel>
+                      <FormControl>
+                        <EditableSelect
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={positions}
+                          placeholder="Selecione ou crie um cargo"
+                          label="Cargo"
+                          onAdd={addPosition}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="department" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Departamento</FormLabel>
+                      <FormControl><Input {...field} disabled /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                 </div>
-              </ScrollArea>
-              <DialogFooter className="pt-4 border-t">
-                <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? "Criando..." : "Criar Perfil"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        )}
+                <FormField control={form.control} name="storeIds" render={() => (
+                  <FormItem className="border-t pt-4">
+                    <FormLabel className="text-base font-medium">Loja(s) de Atuação</FormLabel>
+                    <div className="grid grid-cols-2 gap-4 pt-2">
+                      {stores.map((store) => (
+                        <div key={store.id} className="flex items-center space-x-2">
+                          <FormControl>
+                            <Checkbox
+                              checked={selectedStoreIds.includes(store.id)}
+                              onCheckedChange={(checked) => {
+                                const newStoreIds = checked
+                                  ? [...selectedStoreIds, store.id]
+                                  : selectedStoreIds.filter((id) => id !== store.id);
+                                form.setValue('storeIds', newStoreIds, { shouldValidate: true });
+                              }}
+                            />
+                          </FormControl>
+                          <Label className="text-sm font-normal cursor-pointer">
+                            {store.name}
+                          </Label>
+                        </div>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </div>
+            </ScrollArea>
+            <DialogFooter className="pt-4 border-t">
+              <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? "Criando..." : "Criar Perfil"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

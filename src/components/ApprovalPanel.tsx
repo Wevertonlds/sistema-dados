@@ -29,12 +29,12 @@ export function ApprovalPanel() {
         if (!request.requester) return false;
         if (request.requester.id === user.id) return false;
         
+        const requesterHierarchy = getHierarchyByPosition(request.requester.position);
+        
         // Regra 1: O CEO (Nível 1) vê todas as solicitações pendentes.
         if (user.hierarchyLevel === 1) {
             return true;
         }
-        
-        const requesterHierarchy = getHierarchyByPosition(request.requester.position);
         
         // Regra 2: Outros aprovadores só veem solicitações de níveis abaixo deles (nível maior).
         // Ex: Gerente (Nível 3) só vê Nível 4, 5, 6...

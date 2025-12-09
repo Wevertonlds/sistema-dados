@@ -5,8 +5,7 @@ import { toast as sonnerToast } from "sonner";
 import { User } from "@/types/auth";
 import { PermissionLevel } from "@/types/auth";
 import { differenceInDays } from "date-fns";
-import { logAction } from "@/lib/logger";
-import { v4 as uuidv4 } from 'uuid';
+import { logAction } from "@/lib/logger"; // Importando o logger
 
 interface DocumentationContextType {
   items: DocItem[];
@@ -14,87 +13,112 @@ interface DocumentationContextType {
   getAccessibleItemsForUserInFolder: (folderId: string | null) => DocItem[];
   getFolderPath: (itemId: string | null) => DocItem[];
   createFolder: (name: string, parentId: string | null) => void;
-  uploadFile: (file: File, parentId: string | null, existingItem?: DocItem) => Promise<void>; // Alterado para receber o objeto File
+  uploadFile: (file: { name: string, size: number, fileType: string }, parentId: string | null) => void;
   renameItem: (itemId: string, newName: string) => void;
-  deleteItem: (itemIds: string | string[], permanent?: boolean) => Promise<void>;
+  deleteItem: (itemIds: string | string[], permanent?: boolean) => Promise<void>; // Atualizado para aceitar string ou string[]
   updateAccess: (itemId: string, newAcl: AccessControl[]) => Promise<void>;
   canUserPerformAction: (item: DocItem, action: PermissionLevel) => boolean;
   moveItem: (itemId: string, newParentId: string | null) => DocItem | null;
-  restoreItem: (itemIds: string | string[]) => void;
-  getRecentItems: () => DocItem[];
-  getTrashItems: () => DocItem[];
-  trackAccess: (itemId: string) => Promise<void>;
+  restoreItem: (itemIds: string | string[]) => void; // Atualizado para aceitar string ou string[]
+  getRecentItems: () => DocItem[]; // NOVO
+  getTrashItems: () => DocItem[]; // NOVO
 }
 
 const DocumentationContext = createContext<DocumentationContextType | undefined>(undefined);
 
-const DOCUMENTATION_STORAGE_KEY = "documentation_items";
+const STORAGE_KEY = "documentation_items";
 const TRASH_RETENTION_DAYS = 30;
 
-// Função auxiliar para carregar itens do localStorage
-function loadItemsFromStorage(): DocItem[] {
-    try {
-        const itemsJson = localStorage.getItem(DOCUMENTATION_STORAGE_KEY);
-        return itemsJson ? JSON.parse(itemsJson) : [];
-    } catch {
-        return [];
+// Função para excluir permanentemente itens (e seus filhos)
+const deleteItemPermanently = (itemIds: string[], currentItems: DocItem[]): DocItem[] => {
+    const itemsToDelete = new Set<string>(itemIds);
+    const queue = [...itemIds];
+    
+    // Encontra todos os filhos recursivamente
+    while (queue.length > 0) {
+      const currentId = queue.shift()!;
+      currentItems.forEach(item => {
+        if (item.parentId === currentId && !itemsToDelete.has(item.id)) {
+          itemsToDelete.add(item.id);
+          if (item.type === 'folder') queue.push(item.id);
+        }
+      });
     }
-}
-
-// Função auxiliar para salvar itens no localStorage
-function saveItemsToStorage(items: DocItem[]) {
-    localStorage.setItem(DOCUMENTATION_STORAGE_KEY, JSON.stringify(items));
-}
-
-// Função auxiliar para converter File para Base64 (simulando Storage)
-const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = error => reject(error);
-        reader.readAsDataURL(file);
-    });
+    return currentItems.filter(item => !itemsToDelete.has(item.id));
 };
 
 export function DocumentationProvider({ children }: { children: ReactNode }) {
   const { user, allUsers, updateUser } = useAuth();
   const [items, setItems] = useState<DocItem[]>([]);
 
-  // --- Loaders ---
-  
-  const loadItems = useCallback(() => {
-    let loadedItems = loadItemsFromStorage();
-    
-    // 1. Limpeza da Lixeira (Exclusão permanente após 30 dias)
-    const itemsToKeep = loadedItems.filter(item => {
-        if (item.isDeleted && item.deletedAt) {
-            const daysInTrash = differenceInDays(new Date(), new Date(item.deletedAt));
-            if (daysInTrash >= TRASH_RETENTION_DAYS) {
-                // Simula a exclusão do storage (remove o item)
-                return false;
-            }
-        }
-        return true;
-    });
-    
-    if (itemsToKeep.length < loadedItems.length) {
-        sonnerToast.info("Lixeira Limpa", { description: "Itens expirados foram excluídos permanentemente." });
-    }
-
-    setItems(itemsToKeep);
-    saveItemsToStorage(itemsToKeep); // Salva a lista limpa
-    
-  }, []);
-
+  // --- Inicialização e Limpeza da Lixeira ---
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    try {
+      const savedItems = localStorage.getItem(STORAGE_KEY);
+      let initialItems: DocItem[] = [];
+      
+      if (savedItems) {
+        initialItems = JSON.parse(savedItems);
+      } else {
+        const initialFolder: DocItem = {
+          id: "root_folder_1",
+          name: "Documentos da Empresa",
+          type: "folder",
+          parentId: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          ownerId: "ceo-default-user",
+          lastModifiedBy: "ceo-default-user",
+          accessControlList: undefined,
+        };
+        initialItems = [initialFolder];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialItems));
+      }
+      
+      // 1. Migração/Garantia de campos
+      let migratedItems = initialItems.map(item => ({
+          ...item,
+          lastModifiedBy: item.lastModifiedBy || item.ownerId,
+          isDeleted: item.isDeleted || false, // Garante que o campo existe
+      })) as DocItem[];
+      
+      // 2. Limpeza da Lixeira (Exclusão permanente após 30 dias)
+      const itemsToKeep = migratedItems.filter(item => {
+          if (item.isDeleted && item.deletedAt) {
+              const daysInTrash = differenceInDays(new Date(), new Date(item.deletedAt));
+              if (daysInTrash >= TRASH_RETENTION_DAYS) {
+                  // Excluir permanentemente
+                  return false;
+              }
+          }
+          return true;
+      });
+      
+      // Se houve exclusões, salva o novo estado
+      if (itemsToKeep.length < migratedItems.length) {
+          sonnerToast.info("Lixeira Limpa", { description: "Itens expirados foram excluídos permanentemente." });
+          saveItems(itemsToKeep);
+      }
+      
+      setItems(itemsToKeep);
+      
+    } catch (error) {
+      console.error("Failed to load documentation items from storage", error);
+      setItems([]);
+    }
+  }, [user]);
+
+  const saveItems = (updatedItems: DocItem[]) => {
+    setItems(updatedItems);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedItems));
+  };
 
   // --- Funções de Acesso e Permissão ---
 
   const canUserPerformAction = useCallback((item: DocItem, action: PermissionLevel): boolean => {
     if (!user) return false;
     
+    // Itens na lixeira não podem ser acessados (exceto pelo próprio módulo da lixeira)
     if (item.isDeleted) return false; 
     
     if (user.position === 'CEO') return true;
@@ -122,26 +146,27 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   const getAccessibleItemsForUserInFolder = useCallback((folderId: string | null): DocItem[] => {
     if (!user) return [];
 
+    // Filtra itens que não estão na lixeira
     const activeItems = items.filter(item => !item.isDeleted);
 
+    // 1. Filtra itens que o usuário tem acesso (pelo menos VIEW)
     const accessibleItems = activeItems.filter(item => canUserPerformAction(item, 'VIEW'));
-    
+    const accessibleItemIds = new Set(accessibleItems.map(i => i.id));
+
     const itemsInFolder = accessibleItems.filter(item => {
+      // Item está diretamente na pasta atual
       if (item.parentId === folderId) return true;
       
-      // Se o item pai não for acessível, ele deve aparecer na raiz (null)
-      if (folderId === null && item.parentId !== null) {
-        const parent = getItem(item.parentId);
-        if (!parent || !canUserPerformAction(parent, 'VIEW')) {
-            return true;
-        }
+      // Condição de "raiz virtual": item está em outra pasta, mas a pasta pai não é acessível
+      if (folderId === null && item.parentId !== null && !accessibleItemIds.has(item.parentId)) {
+        return true;
       }
       
       return false;
     });
 
     return itemsInFolder.sort((a, b) => a.name.localeCompare(b.name));
-  }, [items, user, canUserPerformAction, getItem]);
+  }, [items, user, canUserPerformAction]);
 
   const getFolderPath = useCallback((itemId: string | null): DocItem[] => {
     if (!itemId || !user) return [];
@@ -161,32 +186,26 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   }, [items, user, canUserPerformAction]);
   
   // --- Rastreamento de Acesso ---
-  const trackAccess = useCallback(async (itemId: string) => {
+  const trackAccess = useCallback((itemId: string) => {
       if (!user) return;
-      
-      const now = new Date().toISOString();
-      
-      setItems(prev => {
-          const updatedItems = prev.map(item => 
-              item.id === itemId ? {
-                  ...item,
-                  lastAccessedBy: user.id,
-                  lastAccessedAt: now,
-              } : item
-          );
-          saveItemsToStorage(updatedItems);
-          return updatedItems;
-      });
-      
-  }, [user]);
+      const updatedItems = items.map(item => 
+          item.id === itemId ? {
+              ...item,
+              lastAccessedBy: user.id,
+              lastAccessedAt: new Date().toISOString(),
+          } : item
+      );
+      saveItems(updatedItems);
+  }, [items, user]);
 
   const getRecentItems = useCallback((): DocItem[] => {
       if (!user) return [];
       
+      // Filtra itens que o usuário acessou e que não estão na lixeira
       return items
           .filter(item => !item.isDeleted && item.lastAccessedBy === user.id && item.lastAccessedAt)
           .sort((a, b) => new Date(b.lastAccessedAt!).getTime() - new Date(a.lastAccessedAt!).getTime())
-          .slice(0, 10);
+          .slice(0, 10); // Limita aos 10 mais recentes
   }, [items, user]);
   
   const getTrashItems = useCallback((): DocItem[] => {
@@ -199,204 +218,165 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
 
   const createFolder = (name: string, parentId: string | null) => {
     if (!user) return;
-    
     const newFolder: DocItem = {
-      id: uuidv4(),
-      name, 
-      type: "folder", 
-      parentId,
+      id: Math.random().toString(36).substr(2, 9),
+      name, type: "folder", parentId,
+      createdAt: new Date().toISOString(), 
+      updatedAt: new Date().toISOString(),
       ownerId: user.id, 
       lastModifiedBy: user.id,
-      accessControlList: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      isDeleted: false,
+      accessControlList: undefined,
     };
-    
-    setItems(prev => {
-        const newItems = [...prev, newFolder];
-        saveItemsToStorage(newItems);
-        return newItems;
-    });
+    saveItems([...items, newFolder]);
     logAction(user, "CREATE_FOLDER", { folderName: name, parentId });
     sonnerToast.success(`Pasta "${name}" criada com sucesso.`);
   };
   
-  const uploadFile = async (file: File, parentId: string | null, existingItem?: DocItem) => {
+  const uploadFile = (file: { name: string, size: number, fileType: string }, parentId: string | null) => {
     if (!user) return;
     
-    const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
-    
-    // Simula o upload: converte para Base64 e armazena no storagePath
-    const base64Content = await fileToBase64(file);
-    const storagePath = base64Content; // Usando o conteúdo base64 como "caminho" de armazenamento
-    
-    let newItems = loadItemsFromStorage();
-    
-    // 1. Se for substituição, remove o item antigo
-    if (existingItem) {
-        newItems = newItems.filter(item => item.id !== existingItem.id);
-    }
-
-    // 2. Cria o novo metadado
     const newFile: DocItem = {
-      id: uuidv4(),
+      id: Math.random().toString(36).substr(2, 9),
       name: file.name,
       type: "file",
       parentId,
-      ownerId: user.id,
-      lastModifiedBy: user.id,
-      fileType: fileExtension,
-      size: file.size,
-      storagePath: storagePath,
-      accessControlList: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      isDeleted: false,
+      ownerId: user.id,
+      lastModifiedBy: user.id,
+      fileType: file.fileType,
+      size: file.size,
+      accessControlList: undefined,
     };
     
-    newItems = [...newItems, newFile];
-    saveItemsToStorage(newItems);
-    setItems(newItems);
-    
+    saveItems([...items, newFile]);
     logAction(user, "UPLOAD_FILE", { fileName: file.name, parentId, size: file.size });
     sonnerToast.success(`Arquivo "${file.name}" carregado com sucesso.`);
   };
 
   const renameItem = (itemId: string, newName: string) => {
     if (!user) return;
+    const itemToRename = items.find(item => item.id === itemId);
+    if (!itemToRename) return;
     
-    setItems(prev => {
-        const updatedItems = prev.map(item => {
-            if (item.id === itemId) {
-                const updated = { 
-                    ...item, 
-                    name: newName, 
-                    updatedAt: new Date().toISOString(),
-                    lastModifiedBy: user.id,
-                };
-                logAction(user, "RENAME_ITEM", { itemId, oldName: item.name, newName });
-                return updated;
-            }
-            return item;
-        });
-        saveItemsToStorage(updatedItems);
-        return updatedItems;
-    });
+    const updatedItems = items.map(item =>
+      item.id === itemId ? { 
+          ...item, 
+          name: newName, 
+          updatedAt: new Date().toISOString(),
+          lastModifiedBy: user.id,
+      } : item
+    );
+    saveItems(updatedItems);
+    logAction(user, "RENAME_ITEM", { itemId, oldName: itemToRename.name, newName });
     sonnerToast.success("Item renomeado com sucesso.");
   };
 
-  const deleteItem = async (itemIds: string | string[], permanent: boolean = false): Promise<void> => {
-    if (!user) return;
-    
-    const idsToDelete = Array.isArray(itemIds) ? itemIds : [itemIds];
-    if (idsToDelete.length === 0) return;
-    
-    setItems(prev => {
-        let currentItems = [...prev];
-        const allIdsToDelete = new Set<string>(idsToDelete);
-        
-        // Coleta todos os filhos para exclusão/movimentação em massa
-        const queue = [...idsToDelete];
-        while (queue.length > 0) {
-            const currentId = queue.shift()!;
-            currentItems.forEach(item => {
-                if (item.parentId === currentId && !allIdsToDelete.has(item.id)) {
-                    allIdsToDelete.add(item.id);
-                    queue.push(item.id);
-                }
-            });
+  // Atualizado para suportar exclusão em massa
+  const deleteItem = (itemIds: string | string[], permanent: boolean = false): Promise<void> => {
+    return new Promise((resolve) => {
+        if (!user) {
+            resolve();
+            return;
         }
+        
+        const idsToDelete = Array.isArray(itemIds) ? itemIds : [itemIds];
+        if (idsToDelete.length === 0) {
+            resolve();
+            return;
+        }
+        
+        let updatedItems = [...items];
+        const now = new Date().toISOString();
         
         if (permanent) {
             // Exclusão definitiva (Hard Delete)
-            const filteredItems = currentItems.filter(item => !allIdsToDelete.has(item.id));
-            saveItemsToStorage(filteredItems);
+            updatedItems = deleteItemPermanently(idsToDelete, updatedItems);
+            saveItems(updatedItems);
             logAction(user, "DELETE_PERMANENTLY", { itemIds: idsToDelete });
             sonnerToast.warning(`${idsToDelete.length} item(s) excluído(s) permanentemente.`);
-            return filteredItems;
         } else {
             // Soft Delete (Mover para Lixeira)
-            const now = new Date().toISOString();
-            const updatedItems = currentItems.map(item => {
-                if (allIdsToDelete.has(item.id) && !item.isDeleted) {
+            updatedItems = updatedItems.map(item => {
+                if (idsToDelete.includes(item.id)) {
                     return {
                         ...item,
                         isDeleted: true,
                         deletedAt: now,
                         updatedAt: now,
                         lastModifiedBy: user.id,
-                        originalParentId: item.parentId,
-                        parentId: null, // Move para a lixeira (raiz virtual)
+                        originalParentId: item.parentId, // SALVA O PARENT ID ORIGINAL
+                        // Remove parentId para que não apareça na navegação normal
+                        parentId: null, 
                     };
                 }
                 return item;
             });
-            saveItemsToStorage(updatedItems);
+            saveItems(updatedItems);
             logAction(user, "MOVE_TO_TRASH", { itemIds: idsToDelete });
             sonnerToast.info(`${idsToDelete.length} item(s) movido(s) para a Lixeira.`);
-            return updatedItems;
         }
+        resolve();
     });
   };
   
+  // Atualizado para suportar restauração em massa
   const restoreItem = (itemIds: string | string[]) => {
       if (!user) return;
       
       const idsToRestore = Array.isArray(itemIds) ? itemIds : [itemIds];
       if (idsToRestore.length === 0) return;
       
-      setItems(prev => {
-          const now = new Date().toISOString();
-          const updatedItems = prev.map(item => {
-              if (idsToRestore.includes(item.id) && item.isDeleted) {
-                  // Restaura para o parentId original ou para a raiz se o original não existir
-                  const targetParentId = item.originalParentId || null;
-                  const targetParent = targetParentId ? getItem(targetParentId) : null;
-                  const finalParentId = targetParent && !targetParent.isDeleted ? targetParentId : null;
-                  
-                  return {
-                      ...item,
-                      isDeleted: false,
-                      deletedAt: undefined,
-                      originalParentId: undefined,
-                      updatedAt: now,
-                      lastModifiedBy: user.id,
-                      parentId: finalParentId,
-                  };
-              }
-              return item;
-          });
-          saveItemsToStorage(updatedItems);
-          logAction(user, "RESTORE_ITEM", { itemIds: idsToRestore });
-          sonnerToast.success(`${idsToRestore.length} item(s) restaurado(s) com sucesso.`);
-          return updatedItems;
+      let updatedItems = [...items];
+      let restoredCount = 0;
+      
+      updatedItems = updatedItems.map(item => {
+          if (idsToRestore.includes(item.id) && item.isDeleted) {
+              restoredCount++;
+              
+              // Determina o destino: originalParentId ou null (raiz) se o original não existir
+              const targetParentId = item.originalParentId || null;
+              
+              // Verifica se a pasta de destino ainda existe e não está na lixeira
+              const targetParent = targetParentId ? getItem(targetParentId) : null;
+              const finalParentId = targetParent && !targetParent.isDeleted ? targetParentId : null;
+              
+              return {
+                  ...item,
+                  isDeleted: false,
+                  deletedAt: undefined,
+                  originalParentId: undefined, // Limpa o campo de origem
+                  updatedAt: new Date().toISOString(),
+                  lastModifiedBy: user.id,
+                  parentId: finalParentId, // Restaura para a pasta de origem (ou raiz)
+              };
+          }
+          return item;
       });
+      
+      saveItems(updatedItems);
+      
+      if (restoredCount > 0) {
+          logAction(user, "RESTORE_ITEM", { itemIds: idsToRestore });
+          sonnerToast.success(`${restoredCount} item(s) restaurado(s) com sucesso.`);
+      }
   };
 
   const updateAccess = async (itemId: string, newAcl: AccessControl[]) => {
     if (!user) return;
     const aclToSave = newAcl.length > 0 ? newAcl : [];
     
-    setItems(prev => {
-        const updatedItems = prev.map(item => {
-            if (item.id === itemId) {
-                return {
-                    ...item,
-                    accessControlList: aclToSave,
-                    updatedAt: new Date().toISOString(),
-                    lastModifiedBy: user.id,
-                };
-            }
-            return item;
-        });
-        saveItemsToStorage(updatedItems);
-        return updatedItems;
-    });
-    
+    const updatedItems = items.map(item =>
+      item.id === itemId ? { 
+          ...item, 
+          accessControlList: aclToSave, 
+          updatedAt: new Date().toISOString(),
+          lastModifiedBy: user.id,
+      } : item
+    );
+    saveItems(updatedItems);
     logAction(user, "UPDATE_ACCESS", { itemId, aclCount: aclToSave.length });
 
-    // Lógica de ativação de módulo (mantida)
     for (const entry of newAcl) {
       const targetUser = allUsers.find(u => u.id === entry.userId);
       if (targetUser && entry.permission.includes('VIEW') && !targetUser.approvedModules.documentation) {
@@ -410,21 +390,19 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
   
   const moveItem = useCallback((itemId: string, newParentId: string | null): DocItem | null => {
     if (!user) return null;
-    
-    let itemToMove = getItem(itemId);
+    const itemToMove = items.find(i => i.id === itemId);
+    const newParent = newParentId ? items.find(i => i.id === newParentId) : null;
+
     if (!itemToMove || itemToMove.isDeleted) {
         sonnerToast.error("Erro", { description: "Item de origem não encontrado ou está na lixeira." });
         return null;
     }
     
-    const newParent = newParentId ? getItem(newParentId) : null;
-
     if (newParent && newParent.type !== 'folder') {
         sonnerToast.error("Erro", { description: "O destino deve ser uma pasta." });
         return null;
     }
     
-    // Verifica ciclo de dependência
     if (itemToMove.type === 'folder' && newParentId) {
         let currentParentId: string | null = newParentId;
         while (currentParentId) {
@@ -432,17 +410,16 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
                 sonnerToast.error("Erro", { description: "Não é possível mover uma pasta para dentro de si mesma ou de seus subdiretórios." });
                 return null;
             }
-            const parent = getItem(currentParentId);
+            const parent = items.find(i => i.id === currentParentId);
             currentParentId = parent?.parentId || null;
         }
     }
     
-    // Verifica nome duplicado
     const isDuplicateName = items.some(i => 
         i.parentId === newParentId && 
-        i.name === itemToMove!.name && 
+        i.name === itemToMove.name && 
         i.id !== itemId &&
-        !i.isDeleted
+        !i.isDeleted // Verifica apenas itens ativos
     );
     
     if (isDuplicateName) {
@@ -450,30 +427,22 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         return null;
     }
 
-    let movedItem: DocItem | null = null;
-    
-    setItems(prev => {
-        const updatedItems = prev.map(item => {
-            if (item.id === itemId) {
-                movedItem = {
-                    ...item,
-                    parentId: newParentId,
-                    updatedAt: new Date().toISOString(),
-                    lastModifiedBy: user.id,
-                };
-                return movedItem;
-            }
-            return item;
-        });
-        saveItemsToStorage(updatedItems);
-        return updatedItems;
+    const updatedItems = items.map(item => {
+        if (item.id === itemId) {
+            return { 
+                ...item, 
+                parentId: newParentId, 
+                updatedAt: new Date().toISOString(),
+                lastModifiedBy: user.id,
+            };
+        }
+        return item;
     });
-    
-    if (movedItem) {
-        logAction(user, "MOVE_ITEM", { itemId, oldParentId: itemToMove.parentId, newParentId });
-    }
-    return movedItem;
-  }, [items, user, getItem, canUserPerformAction]);
+
+    saveItems(updatedItems);
+    logAction(user, "MOVE_ITEM", { itemId, oldParentId: itemToMove.parentId, newParentId });
+    return { ...itemToMove, parentId: newParentId };
+  }, [items, saveItems, user]);
 
 
   return (
@@ -493,7 +462,6 @@ export function DocumentationProvider({ children }: { children: ReactNode }) {
         restoreItem,
         getRecentItems,
         getTrashItems,
-        trackAccess,
       }}
     >
       {children}
