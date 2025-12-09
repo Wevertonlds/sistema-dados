@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { UserSelector } from "./UserSelector";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -182,35 +183,11 @@ export function ManageAccessModal({ item, open, onClose }: ManageAccessModalProp
           </div>
           <div>
             <h4 className="font-medium mb-2">Adicionar pessoas</h4>
-            <Popover open={isUserSelectorOpen} onOpenChange={setIsUserSelectorOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" role="combobox" className="w-full justify-between">
-                  <span className="flex items-center gap-2"><UserPlus className="w-4 h-4" /> Adicionar usuário</span>
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                <Command>
-                  <CommandInput placeholder="Buscar usuário..." />
-                  <CommandList>
-                    <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
-                    <CommandGroup>
-                      {availableUsersToAdd.map(user => (
-                        <CommandItem
-                          key={user.id}
-                          value={`${user.fullName.toLowerCase()}-${user.id}`}
-                          keywords={[user.email, user.fullName]}
-                          onSelect={() => handleAddUser(user.id)}
-                        >
-                          <Check className={cn("mr-2 h-4 w-4 opacity-0")} />
-                          {user.fullName}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            <UserSelector
+              users={availableUsersToAdd}
+              onSelect={handleAddUser}
+              placeholder="Adicionar usuário"
+            />
           </div>
         </div>
         <DialogFooter>
