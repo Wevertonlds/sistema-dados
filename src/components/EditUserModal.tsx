@@ -126,20 +126,33 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   // Estado para gerenciar as permissões editáveis
   const [editablePermissions, setEditablePermissions] = useState<ApprovedModules>({});
 
+  // Função para resetar todos os estados internos para os valores do usuário
+  const resetState = useCallback(() => {
+    setPosition(user.position);
+    setIsActive(user.isActive);
+    setApprovalLevel(user.canApproveUpToLevel);
+    setCanDeleteUsers(!!user.canDeleteUsers);
+    setCanUseChat(!!user.canUseChat);
+    setCanManageModules(!!user.canManageModules);
+    setCanManageUsers(!!user.canManageUsers);
+    setStoreIds(user.storeIds || []);
+    setEditablePermissions(user.approvedModules);
+  }, [user]);
+
+  // 1. Inicializa o estado ao abrir
   useEffect(() => {
     if (open) {
-        setPosition(user.position);
-        setIsActive(user.isActive);
-        setApprovalLevel(user.canApproveUpToLevel);
-        setCanDeleteUsers(!!user.canDeleteUsers);
-        setCanUseChat(!!user.canUseChat);
-        setCanManageModules(!!user.canManageModules);
-        setCanManageUsers(!!user.canManageUsers);
-        setStoreIds(user.storeIds || []);
-        // Inicializa o estado de permissões editáveis com as permissões atuais do usuário
-        setEditablePermissions(user.approvedModules);
+        resetState();
     }
-  }, [user, open]); // Adicionando 'open' como dependência para resetar ao abrir
+  }, [open, resetState]);
+
+  // 2. Limpa o estado ao fechar (para evitar re-renderizações tardias)
+  const handleClose = () => {
+    // Chamamos o resetState para limpar os valores internos
+    // Isso garante que, se houver um setState pendente, ele use valores limpos
+    resetState(); 
+    onClose();
+  };
 
   const defaultHierarchy = getHierarchyByPosition(position);
   const defaultApprovalLevel = defaultHierarchy.canApproveUpToLevel;
@@ -258,7 +271,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
 
       await Promise.all([...permissionUpdates, ...revocationUpdates]);
 
-      onClose();
+      handleClose(); // Usa o novo handler de fechamento
     } finally {
       setIsSubmitting(false);
     }
@@ -268,7 +281,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   const isCurrentUserCEO = currentUser?.position === 'CEO';
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-lg lg:max-w-4xl xl:max-w-7xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Editar Usuário: {user.fullName}</DialogTitle>
@@ -538,7 +551,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 </div>
                 </ScrollArea>
                 <DialogFooter className="pt-4 border-t">
-                    <Button variant="outline" onClick={onClose} disabled={isSubmitting}>Cancelar</Button>
+                    <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>Cancelar</Button>
                     <Button onClick={handleSubmit} disabled={isSubmitting}>
                         {isSubmitting ? "Salvando..." : "Salvar Alterações"}
                     </Button>
