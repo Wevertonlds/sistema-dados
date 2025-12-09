@@ -112,14 +112,15 @@ export default function SystemSettings() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="appearance">
-            <TabsList className="grid w-full grid-cols-3 mb-6">
-              <TabsTrigger value="appearance" className="gap-2">
+            {/* CORREÇÃO AQUI: Usando flex-wrap para permitir que as abas quebrem em várias linhas em telas pequenas */}
+            <TabsList className="flex flex-wrap w-full mb-6 h-auto justify-start">
+              <TabsTrigger value="appearance" className="gap-2 flex-1 sm:flex-none">
                 <Layout className="w-4 h-4" /> Aparência
               </TabsTrigger>
-              <TabsTrigger value="branding" className="gap-2">
+              <TabsTrigger value="branding" className="gap-2 flex-1 sm:flex-none">
                 <Image className="w-4 h-4" /> Identidade Visual
               </TabsTrigger>
-              <TabsTrigger value="content" className="gap-2">
+              <TabsTrigger value="content" className="gap-2 flex-1 sm:flex-none">
                 <FileText className="w-4 h-4" /> Conteúdo e Contato
               </TabsTrigger>
             </TabsList>
