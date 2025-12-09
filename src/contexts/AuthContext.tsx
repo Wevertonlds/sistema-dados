@@ -113,9 +113,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (loadedStores.length === 0 && INITIAL_STORES.length > 0) {
         sonnerToast.info("Inicializando lojas padrão...");
         const initialStores = INITIAL_STORES.map(s => {
-            const newStore = { ...initializeStore(s), id: Math.random().toString(36).substr(2, 9) } as Store;
+            // Mapeia para o formato snake_case esperado pelo DB, incluindo os novos campos
+            const newStore = { 
+                id: Math.random().toString(36).substr(2, 9),
+                name: s.name,
+                cnpj: s.cnpj,
+                phone: s.phone,
+                email: s.email,
+                address: s.address,
+                employee_count: s.employeeCount,
+                operating_hours: initializeStore(s).operatingHours,
+                is_active: true,
+            };
             syncEngine.addToQueue('stores', 'CREATE', newStore);
-            return newStore;
+            return { ...initializeStore(s), id: newStore.id } as Store;
         });
         loadedStores = initialStores;
       }
@@ -256,6 +267,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Logic from original code: if users array is empty, create CEO.
       // We can do this check via the `allUsers` state.
       if (allUsers.length === 0 && email === 'ceo@ceo.com.br' && password === '123') {
+        // Limpa a fila de sincronização antes de tentar criar o CEO novamente
+        syncEngine.clearQueue(); 
         // Create CEO locally and sync
         await register('ceo@ceo.com.br', '123', 'Admin CEO', 'CEO', []);
         return login('ceo@ceo.com.br', '123'); // Recursive call to login after creation
@@ -572,15 +585,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...initializeStore(storeData),
       operatingHours: storeData.operatingHours || initializeStore(storeData).operatingHours,
     } as Store;
+    
+    // Mapeia para snake_case para o DB
+    const dbStore = {
+        id: newStore.id,
+        name: newStore.name,
+        cnpj: newStore.cnpj,
+        phone: newStore.phone,
+        email: newStore.email,
+        address: newStore.address,
+        employee_count: newStore.employeeCount,
+        operating_hours: newStore.operatingHours,
+        is_active: true,
+    };
 
     setStores([...stores, newStore]);
-    await syncEngine.addToQueue('stores', 'CREATE', newStore);
+    await syncEngine.addToQueue('stores', 'CREATE', dbStore);
     sonnerToast.success("Loja adicionada com sucesso!");
   };
 
   const updateStore = async (storeId: string, storeData: Partial<Omit<Store, "id">>) => {
     setStores(prev => prev.map(s => s.id === storeId ? { ...s, ...storeData } : s));
-    await syncEngine.addToQueue('stores', 'UPDATE', { id: storeId, ...storeData });
+    
+    // Mapeia para snake_case para o DB
+    const dbData: any = { id: storeId };
+    if (storeData.name) dbData.name = storeData.name;
+    if (storeData.cnpj) dbData.cnpj = storeData.cnpj;
+    if (storeData.phone) dbData.phone = storeData.phone;
+    if (storeData.email) dbData.email = storeData.email;
+    if (storeData.address) dbData.address = storeData.address;
+    if (storeData.employeeCount !== undefined) dbData.employee_count = storeData.employeeCount;
+    if (storeData.operatingHours) dbData.operating_hours = storeData.operatingHours;
+    
+    await syncEngine.addToQueue('stores', 'UPDATE', dbData);
     sonnerToast.success("Loja atualizada com sucesso!");
   };
 

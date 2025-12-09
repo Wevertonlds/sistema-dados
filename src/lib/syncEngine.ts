@@ -37,6 +37,13 @@ export class SyncEngine {
     private saveQueue() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.queue));
     }
+    
+    public clearQueue() {
+        this.queue = [];
+        this.saveQueue();
+        console.log("[SyncEngine] Queue cleared manually.");
+        toast.info("Fila de sincronização limpa.");
+    }
 
     private setupListeners() {
         window.addEventListener('online', () => {
