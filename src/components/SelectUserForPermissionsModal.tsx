@@ -48,7 +48,7 @@ export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, mod
               {usersToList.map((user) => (
                 <CommandItem
                   key={user.id}
-                  value={user.fullName} // Usando fullName para busca
+                  value={user.fullName.toLowerCase()} // Usando fullName para busca
                   onSelect={() => handleSelect(user)} // Chamando a função de seleção
                   className="cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                 >
