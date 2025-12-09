@@ -290,7 +290,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
           </DialogDescription>
         </DialogHeader>
         
-        {/* Conteúdo do Modal (Removida a renderização condicional {open && (...)}) */}
+        {/* Conteúdo do Modal (Montado incondicionalmente) */}
         <ScrollArea className="flex-1 pr-4">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 py-4">
             {/* Coluna 1: Configurações Básicas */}
@@ -546,6 +546,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                 </div>
             </div>
             </div>
+        </div>
         </ScrollArea>
         <DialogFooter className="pt-4 border-t">
             <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>Cancelar</Button>
