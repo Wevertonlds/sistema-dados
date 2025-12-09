@@ -6,39 +6,35 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast as sonnerToast } from "sonner";
 
 export function ChatButton() {
-  const { unreadCount, isChatOpen, openChat } = useChat();
+  const { unreadCount, isChatOpen, openChat, activeChatSession } = useChat();
   const { user, allUsers } = useAuth();
 
-  // Function to open the chat with the user who sent the latest unread message
   const handleOpenChat = () => {
     if (isChatOpen) {
-      // If chat is already open, do nothing or close it (we'll keep it open)
+      // Se o chat já estiver aberto, não faz nada.
       return;
     }
 
     if (!user) return;
 
-    // Find the session with the latest unread message
-    const sessionsJson = localStorage.getItem("chat_sessions");
-    const sessions = sessionsJson ? JSON.parse(sessionsJson) : [];
-
-    const latestUnreadSession = sessions
-      .filter((session: any) => 
-        session.messages.some((msg: any) => msg.senderId !== user.id && !msg.read)
-      )
-      .sort((a: any, b: any) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime())[0];
-
-    if (latestUnreadSession) {
-      const targetUserId = latestUnreadSession.userId1 === user.id ? latestUnreadSession.userId2 : latestUnreadSession.userId1;
-      const targetUser = allUsers.find(u => u.id === targetUserId);
-      
-      if (targetUser) {
-        openChat(targetUser.id, targetUser.fullName);
-      } else {
-        sonnerToast.info("Nenhuma conversa ativa para abrir.");
-      }
+    // 1. Se houver uma sessão ativa (mesmo que fechada), reabre ela.
+    if (activeChatSession) {
+        const targetUserId = activeChatSession.userId1 === user.id ? activeChatSession.userId2 : activeChatSession.userId1;
+        const targetUser = allUsers.find(u => u.id === targetUserId);
+        if (targetUser) {
+            openChat(targetUser.id, targetUser.fullName);
+            return;
+        }
+    }
+    
+    // 2. Se houver mensagens não lidas, mas não há sessão ativa (ou a sessão ativa falhou),
+    // o usuário deve ser direcionado a usar o modal de seleção de usuário.
+    if (unreadCount > 0) {
+        sonnerToast.info("Mensagens não lidas detectadas. Por favor, use o botão 'Iniciar Chat' para selecionar o contato e abrir a conversa.");
     } else {
-      sonnerToast.info("Nenhuma mensagem não lida.");
+        // Se não houver mensagens não lidas e nenhuma sessão ativa, o botão não deve fazer nada
+        // ou abrir o modal de seleção (o que é feito pelo StartChatModal).
+        sonnerToast.info("Nenhuma conversa ativa para reabrir.");
     }
   };
 

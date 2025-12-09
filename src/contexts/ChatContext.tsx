@@ -26,22 +26,31 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   // --- Realtime Subscriptions & Data Loading ---
 
-  // Load messages from DB on startup
+  // Helper para mapear mensagens do DB para o formato do App
+  const mapDbMessageToAppMessage = (msg: any, currentUserId: string): ChatMessage => ({
+    id: msg.id,
+    senderId: msg.sender_id,
+    senderName: allUsers.find(u => u.id === msg.sender_id)?.fullName || "Usuário",
+    text: msg.text,
+    timestamp: msg.timestamp,
+    read: msg.read,
+  });
+
   const loadMessages = useCallback(async () => {
     if (!user) return;
     try {
       const { data, error } = await supabase.from('chat_messages')
         .select('*')
-        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`);
+        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .order('timestamp', { ascending: true });
 
       if (error) throw error;
 
-      // Group by user pair to form "sessions"
       const grouped: Record<string, ChatSession> = {};
 
       data.forEach((msg: any) => {
         const otherId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
-        const sessionId = [user.id, otherId].sort().join('_'); // Unique session ID for pair
+        const sessionId = [user.id, otherId].sort().join('_');
 
         if (!grouped[sessionId]) {
           grouped[sessionId] = {
@@ -49,29 +58,29 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             userId1: user.id,
             userId2: otherId,
             messages: [],
-            lastUpdated: new Date().toISOString()
+            lastUpdated: msg.timestamp
           };
         }
 
-        grouped[sessionId].messages.push({
-          id: msg.id,
-          senderId: msg.sender_id,
-          senderName: allUsers.find(u => u.id === msg.sender_id)?.fullName || "User",
-          text: msg.text,
-          timestamp: msg.timestamp,
-          read: msg.read
-        });
+        grouped[sessionId].messages.push(mapDbMessageToAppMessage(msg, user.id));
+        grouped[sessionId].lastUpdated = msg.timestamp;
       });
 
-      // Sort messages
-      Object.values(grouped).forEach(s => s.messages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
+      const newSessions = Object.values(grouped);
+      setSessions(newSessions);
+      
+      // Se a sessão ativa mudou (ex: nova mensagem chegou), atualiza o activeChatSession
+      if (activeChatSession) {
+          const updatedActiveSession = newSessions.find(s => s.id === activeChatSession.id);
+          if (updatedActiveSession) {
+              setActiveChatSession(updatedActiveSession);
+          }
+      }
 
-      setSessions(Object.values(grouped));
     } catch (e) {
       console.warn("Error loading chat messages (offline?)", e);
-      // Load from local sync queue or optimistic?
     }
-  }, [user, allUsers]);
+  }, [user, allUsers, activeChatSession]);
 
   useEffect(() => {
     loadMessages();
@@ -84,7 +93,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         (payload) => {
           const newMsg = payload.new;
           if (newMsg.sender_id === user.id || newMsg.recipient_id === user.id) {
-            // Refresh messages
+            // Recarrega mensagens para atualizar o estado
+            loadMessages();
+          }
+        })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages' },
+        (payload) => {
+          const updatedMsg = payload.new;
+          if (updatedMsg.sender_id === user.id || updatedMsg.recipient_id === user.id) {
+            // Recarrega mensagens para atualizar o estado (principalmente para marcar como lida)
             loadMessages();
           }
         })
@@ -97,13 +114,44 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   // --- Actions ---
 
+  const markMessagesAsRead = useCallback((sessionId: string) => {
+    if (!user) return;
+    
+    const session = sessions.find(s => s.id === sessionId);
+    if (!session) return;
+
+    const unreadMsgs = session.messages.filter(m => m.senderId !== user.id && !m.read);
+    
+    if (unreadMsgs.length > 0) {
+        // Atualiza o DB para marcar como lida
+        const unreadIds = unreadMsgs.map(m => m.id);
+        supabase.from('chat_messages')
+            .update({ read: true })
+            .in('id', unreadIds)
+            .then(({ error }) => {
+                if (error) console.error("Failed to mark messages as read:", error);
+            });
+            
+        // Otimisticamente atualiza o estado local (opcional, mas ajuda na UX)
+        setSessions(prevSessions => prevSessions.map(s => {
+            if (s.id === sessionId) {
+                return {
+                    ...s,
+                    messages: s.messages.map(m => unreadIds.includes(m.id) ? { ...m, read: true } : m)
+                };
+            }
+            return s;
+        }));
+    }
+  }, [user, sessions]);
+
+
   const openChat = useCallback((targetUserId: string, targetUserName: string) => {
     if (!user) {
       sonnerToast.error("Você precisa estar logado para iniciar um chat.");
       return;
     }
 
-    // Find existing session or create empty
     const sessionId = [user.id, targetUserId].sort().join('_');
     let session = sessions.find(s => s.id === sessionId);
 
@@ -115,68 +163,70 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         messages: [],
         lastUpdated: new Date().toISOString()
       };
+      // Adiciona a nova sessão ao estado local
+      setSessions(prev => [...prev, session!]);
     }
 
     setActiveChatSession(session);
     setIsChatOpen(true);
 
-    // Mark as read (update DB)
-    const unreadMsgs = session.messages.filter(m => m.senderId !== user.id && !m.read);
-    unreadMsgs.forEach(m => {
-      // syncEngine.addToQueue('chat_messages', 'UPDATE', { id: m.id, read: true }); 
-      // Better to use a batch update or loop
-      supabase.from('chat_messages').update({ read: true }).eq('id', m.id).then();
-    });
+    // Marca as mensagens como lidas
+    markMessagesAsRead(sessionId);
 
-  }, [user, sessions]);
+  }, [user, sessions, markMessagesAsRead]);
 
   const closeChat = useCallback(() => {
     setIsChatOpen(false);
-    setActiveChatSession(null);
+    // Não limpamos activeChatSession imediatamente para que o ChatButton possa reabri-lo
+    // setActiveChatSession(null); 
   }, []);
 
   const sendMessage = useCallback(async (text: string) => {
     if (!user || !activeChatSession || text.trim() === "") return;
 
+    const recipientId = activeChatSession.userId2 === user.id ? activeChatSession.userId1 : activeChatSession.userId2;
+    
     const newMessage = {
       id: Math.random().toString(36).substr(2, 9),
       sender_id: user.id,
-      recipient_id: activeChatSession.userId2 === user.id ? activeChatSession.userId1 : activeChatSession.userId2,
+      recipient_id: recipientId,
       text: text.trim(),
       timestamp: new Date().toISOString(),
       read: false,
     };
 
     // Optimistic Update
-    const sessionIndex = sessions.findIndex(s => s.id === activeChatSession.id);
-    const updatedSession = {
-      ...activeChatSession, messages: [
-        ...activeChatSession.messages,
-        {
-          id: newMessage.id,
-          senderId: user.id,
-          senderName: user.fullName,
-          text: newMessage.text,
-          timestamp: newMessage.timestamp,
-          read: false
-        }
-      ]
+    const optimisticMessage: ChatMessage = {
+        id: newMessage.id,
+        senderId: user.id,
+        senderName: user.fullName,
+        text: newMessage.text,
+        timestamp: newMessage.timestamp,
+        read: false
     };
 
-    setActiveChatSession(updatedSession);
-    if (sessionIndex >= 0) {
-      const newSessions = [...sessions];
-      newSessions[sessionIndex] = updatedSession;
-      setSessions(newSessions);
-    } else {
-      setSessions([...sessions, updatedSession]);
-    }
+    setActiveChatSession(prev => prev ? {
+        ...prev, 
+        messages: [...prev.messages, optimisticMessage],
+        lastUpdated: newMessage.timestamp
+    } : null);
+
+    setSessions(prevSessions => prevSessions.map(s => {
+        if (s.id === activeChatSession.id) {
+            return {
+                ...s,
+                messages: [...s.messages, optimisticMessage],
+                lastUpdated: newMessage.timestamp
+            };
+        }
+        return s;
+    }));
 
     await syncEngine.addToQueue('chat_messages', 'CREATE', newMessage);
 
-    logAction(user, "SEND_CHAT_MESSAGE", { recipientId: newMessage.recipient_id });
+    logAction(user, "SEND_CHAT_MESSAGE", { recipientId: recipientId });
 
-  }, [user, activeChatSession, sessions, allUsers]);
+  }, [user, activeChatSession]);
 
   const unreadCount = useMemo(() => {
     if (!user) return 0;
