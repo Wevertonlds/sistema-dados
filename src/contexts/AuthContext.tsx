@@ -106,14 +106,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data, error } = await supabase.from('stores').select('*');
       if (error) throw error;
-      setStores(data as Store[]);
-      localStorage.setItem(CACHE_KEYS.STORES, JSON.stringify(data));
+      
+      let loadedStores = data as Store[];
+
+      // If no stores are loaded, initialize default ones and sync them
+      if (loadedStores.length === 0 && INITIAL_STORES.length > 0) {
+        sonnerToast.info("Inicializando lojas padrão...");
+        const initialStores = INITIAL_STORES.map(s => {
+            const newStore = { ...initializeStore(s), id: Math.random().toString(36).substr(2, 9) } as Store;
+            syncEngine.addToQueue('stores', 'CREATE', newStore);
+            return newStore;
+        });
+        loadedStores = initialStores;
+      }
+
+      setStores(loadedStores);
+      localStorage.setItem(CACHE_KEYS.STORES, JSON.stringify(loadedStores));
     } catch (e) {
       console.warn("Offline/Error loading stores, using cache", e);
       const cached = localStorage.getItem(CACHE_KEYS.STORES);
       if (cached) setStores(JSON.parse(cached));
       else if (INITIAL_STORES.length > 0) {
-        // First run offline seed?
+        // Fallback to local seed if cache is empty and online failed
         const initialStores = INITIAL_STORES.map(s => ({ ...initializeStore(s), id: Math.random().toString(36).substr(2, 9) })) as Store[];
         setStores(initialStores);
       }
