@@ -218,6 +218,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
   };
   
   const canEditSpecialPermissions = currentUser?.position === 'CEO';
+  // Variável que controla se o usuário logado pode editar as permissões de módulo
   const canManageModulesPermission = currentUser?.canManageModules; 
 
   return (
@@ -428,7 +429,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     <Select 
                         value={userToCloneFrom} 
                         onValueChange={setUserToCloneFrom}
-                        disabled={usersToCloneFromList.length === 0}
+                        disabled={usersToCloneFromList.length === 0 || !canManageModulesPermission} // DESABILITADO
                     >
                         <SelectTrigger id="clone-user" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
                             <SelectValue placeholder="Selecione um usuário" />
@@ -443,7 +444,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                     </Select>
                     <Button 
                         onClick={handleClonePermissions} 
-                        disabled={!userToCloneFrom}
+                        disabled={!userToCloneFrom || !canManageModulesPermission} // DESABILITADO
                         variant="outline"
                         size="icon"
                         title="Clonar"
@@ -454,37 +455,35 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
             </div>
             
             {/* Adicionar Módulo (Refatorado para Select + Button) */}
-            {canManageModulesPermission && ( 
-                <div className="space-y-2">
-                    <Label htmlFor="add-module">Adicionar Módulo de Acesso</Label>
-                    <div className="flex gap-2">
-                        <Select 
-                            value={moduleToAdd} 
-                            onValueChange={(v) => setModuleToAdd(v as ModuleKey)}
-                            disabled={availableModulesToAdd.length === 0}
-                        >
-                            <SelectTrigger id="add-module" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
-                                <SelectValue placeholder="Selecione um módulo" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[99999]">
-                                {availableModulesToAdd.map((module) => (
-                                    <SelectItem key={module.key} value={module.key}>
-                                        {module.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <Button 
-                            onClick={handleAddModule} 
-                            disabled={!moduleToAdd}
-                            size="icon"
-                            title="Adicionar"
-                        >
-                            <Plus className="w-4 h-4" />
-                        </Button>
-                    </div>
+            <div className="space-y-2">
+                <Label htmlFor="add-module">Adicionar Módulo de Acesso</Label>
+                <div className="flex gap-2">
+                    <Select 
+                        value={moduleToAdd} 
+                        onValueChange={(v) => setModuleToAdd(v as ModuleKey)}
+                        disabled={availableModulesToAdd.length === 0 || !canManageModulesPermission} // DESABILITADO
+                    >
+                        <SelectTrigger id="add-module" className="flex-1 focus:ring-1 focus:ring-primary focus:ring-offset-0 bg-background">
+                            <SelectValue placeholder="Selecione um módulo" />
+                        </SelectTrigger>
+                        <SelectContent className="z-[99999]">
+                            {availableModulesToAdd.map((module) => (
+                                <SelectItem key={module.key} value={module.key}>
+                                    {module.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Button 
+                        onClick={handleAddModule} 
+                        disabled={!moduleToAdd || !canManageModulesPermission} // DESABILITADO
+                        size="icon"
+                        title="Adicionar"
+                    >
+                        <Plus className="w-4 h-4" />
+                    </Button>
                 </div>
-            )}
+            </div>
 
             {/* Lista de Módulos Aprovados (Sem ScrollArea) */}
             <div className="rounded-md border p-4 space-y-4">
@@ -509,7 +508,12 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                         <span className="font-medium text-base">{module.name}</span>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
-                                                <Button variant="link" size="sm" className="text-destructive p-0 h-auto gap-1">
+                                                <Button 
+                                                    variant="link" 
+                                                    size="sm" 
+                                                    className="text-destructive p-0 h-auto gap-1"
+                                                    disabled={!canManageModulesPermission} // DESABILITADO
+                                                >
                                                     <X className="w-4 h-4" />
                                                     Revogar Módulo
                                                 </Button>
@@ -540,6 +544,7 @@ export function EditUserModal({ user, open, onClose }: EditUserModalProps) {
                                                         id={`${moduleKey}-${level}`}
                                                         checked={isChecked}
                                                         onCheckedChange={(checked) => handlePermissionToggle(moduleKey, level, checked as boolean)}
+                                                        disabled={!canManageModulesPermission} // DESABILITADO
                                                     />
                                                     <Label 
                                                         htmlFor={`${moduleKey}-${level}`} 
