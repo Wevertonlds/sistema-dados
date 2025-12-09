@@ -10,7 +10,7 @@ import { MyRequestsPanel } from "@/components/MyRequestsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, UserPlus } from "lucide-react";
+import { Plus, Shield, CheckCircle2, Clock, Search, Users, Store, UserPlus, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
@@ -113,7 +113,15 @@ export default function Dashboard() {
             <p className="text-muted-foreground truncate">Bem-vindo, {user.fullName}.</p>
         </div>
         <div className="flex items-center gap-2">
-            {/* Botão Nova Admissão removido daqui */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowEditProfileModal(true)}
+              className="gap-2"
+            >
+              <User className="w-4 h-4" />
+              <span className="hidden md:inline">Editar Perfil</span>
+            </Button>
             {user.position !== 'CEO' && (
                 <Button
                   variant="outline"
