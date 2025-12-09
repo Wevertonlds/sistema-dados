@@ -56,11 +56,16 @@ export function CreateEmployeeModal({ open, onClose }: CreateEmployeeModalProps)
   useEffect(() => {
     if (selectedPosition) {
       const hierarchy = getHierarchyByPosition(selectedPosition);
-      // Usamos setValue diretamente para evitar que o objeto 'form' seja uma dependência
-      // e para garantir que a atualização do campo derivado seja rápida.
-      setValue('department', hierarchy.department, { shouldValidate: false, shouldDirty: true });
+      
+      // Usamos setTimeout para atrasar a atualização do campo 'department'
+      // Isso permite que o Radix Select finalize seu ciclo de fechamento do Portal
+      const timeoutId = setTimeout(() => {
+        setValue('department', hierarchy.department, { shouldValidate: false, shouldDirty: true });
+      }, 0);
+      
+      return () => clearTimeout(timeoutId);
     }
-  }, [selectedPosition, setValue]); // Dependência 'setValue' é estável
+  }, [selectedPosition, setValue]);
 
   useEffect(() => {
     if (!open) {
