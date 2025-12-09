@@ -152,6 +152,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const users = data.map(mapDbUserToAppUser);
       setAllUsers(users);
       localStorage.setItem(CACHE_KEYS.USERS, JSON.stringify(users));
+
+      // Sync current user if data changed
+      if (user) {
+        const updatedCurrentUser = users.find(u => u.id === user.id);
+        if (updatedCurrentUser) {
+           // Compare critical fields to avoid unnecessary re-renders loop if we were using useEffect dependencies poorly,
+           // but here we are inside loadData which is called periodically.
+           // We'll update the user state to match DB
+           if (JSON.stringify(updatedCurrentUser.approvedModules) !== JSON.stringify(user.approvedModules) || 
+               updatedCurrentUser.isActive !== user.isActive ||
+               updatedCurrentUser.position !== user.position) {
+             console.log("Syncing current user data from DB...");
+             setUser(updatedCurrentUser);
+             localStorage.setItem(CACHE_KEYS.CURRENT_USER, JSON.stringify(updatedCurrentUser));
+           }
+        }
+      }
     } catch (e) {
       console.warn("Offline/Error loading users", e);
       const cached = localStorage.getItem(CACHE_KEYS.USERS);

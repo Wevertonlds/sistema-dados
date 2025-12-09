@@ -14,7 +14,7 @@ interface SelectUserForPermissionsModalProps {
 export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, moduleName }: SelectUserForPermissionsModalProps) {
   const { allUsers, user: currentUser } = useAuth();
 
-  const usersToList = allUsers.filter(u => u.id !== currentUser?.id);
+  const usersToList = currentUser?.position === 'CEO' ? allUsers : allUsers.filter(u => u.id !== currentUser?.id);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>

@@ -23,13 +23,13 @@ import { formatPosition } from "@/lib/utils";
 
 export function UserManagementPanel() {
   const { allUsers, user: currentUser, deleteUserImmediately, initiateUserDeletion, deletionRequests, requestsToConfirm, stores } = useAuth();
-  
+
   // Refatoração do estado: usar um estado booleano para controlar a abertura do Dialog
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  const usersToList = allUsers.filter(u => u.id !== currentUser?.id && u.position !== 'CEO');
+  const usersToList = allUsers.filter(u => u.id !== currentUser?.id && (currentUser?.position === 'CEO' || u.position !== 'CEO'));
 
   const allPendingDeletionRequests = [...deletionRequests, ...requestsToConfirm];
 
@@ -42,23 +42,23 @@ export function UserManagementPanel() {
       initiateUserDeletion(targetUser.id);
     }
   };
-  
+
   const handleOpenEdit = (user: User) => {
     setEditingUser(user);
     setIsEditModalOpen(true);
   };
-  
+
   const handleCloseEdit = () => {
     setIsEditModalOpen(false);
     // Adiciona um pequeno atraso para limpar o usuário, garantindo que o Dialog Radix tenha tempo para fechar o Portal
     // 300ms é um valor seguro para a maioria das animações de fechamento do Radix.
-    setTimeout(() => setEditingUser(null), 300); 
+    setTimeout(() => setEditingUser(null), 300);
   };
 
   return (
     <>
       {/* O botão de criação foi removido daqui */}
-      
+
       {/* Desktop View */}
       <div className="rounded-md border overflow-x-auto hidden md:block">
         <Table>
@@ -218,7 +218,7 @@ export function UserManagementPanel() {
           onClose={handleCloseEdit}
         />
       )}
-      
+
       {/* O modal CreateEmployeeModal foi removido daqui */}
     </>
   );
