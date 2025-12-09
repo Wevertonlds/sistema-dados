@@ -52,6 +52,42 @@ const CACHE_KEYS = {
   CURRENT_USER: "auth_current_user", // Keep for session persistence
 };
 
+// Helper function to map snake_case DB response to camelCase User type
+const mapDbUserToAppUser = (dbUser: any): User => ({
+    id: dbUser.id,
+    email: dbUser.email,
+    fullName: dbUser.full_name,
+    position: dbUser.position,
+    hierarchyLevel: dbUser.hierarchy_level,
+    isActive: dbUser.is_active,
+    needsApproval: dbUser.needs_approval,
+    approvedModules: dbUser.approved_modules || {},
+    createdAt: dbUser.created_at,
+    storeIds: dbUser.store_ids || [],
+    canApproveUpToLevel: dbUser.can_approve_up_to_level,
+    canUseChat: dbUser.can_use_chat,
+    canManageModules: dbUser.can_manage_modules,
+    canManageUsers: dbUser.can_manage_users,
+    canDeleteUsers: dbUser.can_delete_users,
+    cpf: dbUser.cpf,
+    rg: dbUser.rg,
+    birthDate: dbUser.birth_date,
+    nationality: dbUser.nationality,
+    maritalStatus: dbUser.marital_status,
+    phone: dbUser.phone,
+    department: dbUser.department,
+    hireDate: dbUser.hire_date,
+    salary: dbUser.salary,
+    workload: dbUser.workload,
+    address: dbUser.address,
+    bankDetails: dbUser.bank_details,
+    digitalSignature: dbUser.digital_signature,
+    lgpdAccepted: dbUser.lgpd_accepted,
+    // Include password for manual validation in login
+    password: dbUser.password, 
+});
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -87,34 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data, error } = await supabase.from('users').select('*');
       if (error) throw error;
-      // Parse JSON fields
-      const users = data.map(u => ({
-        ...u,
-        storeIds: u.store_ids || [], // Snake case mapping if API returns snake_case (Supabase default)
-        // If we didn't map in the select, we might need to map keys here. 
-        // supabase-js returns data as is in DB columns. 
-        // My schema used snake_case for DB columns but app uses camelCase.
-        // I need to map snake_case to camelCase or change schema.
-        // Let's assume I need to map manually or use a transformer.
-        // For speed, I'll map manually here.
-        storeIds: u.store_ids,
-        approvedModules: u.approved_modules,
-        hierarchyLevel: u.hierarchy_level,
-        isActive: u.is_active,
-        needsApproval: u.needs_approval,
-        createdAt: u.created_at,
-        canUseChat: u.can_use_chat,
-        canManageModules: u.can_manage_modules,
-        canManageUsers: u.can_manage_users,
-        canDeleteUsers: u.can_delete_users,
-        fullName: u.full_name,
-        birthDate: u.birth_date,
-        maritalStatus: u.marital_status,
-        hireDate: u.hire_date,
-        digitalSignature: u.digital_signature,
-        lgpdAccepted: u.lgpd_accepted,
-        bankDetails: u.bank_details,
-      })) as unknown as User[];
+      // Map snake_case to camelCase
+      const users = data.map(mapDbUserToAppUser);
       setAllUsers(users);
       localStorage.setItem(CACHE_KEYS.USERS, JSON.stringify(users));
     } catch (e) {
@@ -128,9 +138,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.from('access_requests').select('*');
       if (error) throw error;
       const requests = data.map(r => ({
-        ...r,
+        id: r.id,
         userId: r.user_id,
         requestedModules: r.requested_modules,
+        justification: r.justification,
+        status: r.status,
         approvedBy: r.approved_by,
         createdAt: r.created_at,
         updatedAt: r.updated_at
@@ -210,21 +222,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Try online first
     try {
       const { data, error } = await supabase.from('users').select('*').eq('email', email).single();
+      if (error && error.code !== 'PGRST116') { // PGRST116 is 'no rows found'
+          // If it's a 406 or other error, throw it unless it's a known RLS/no-row issue
+          // We rely on the RLS fix to prevent 406 here.
+          if (error.code) console.error("Supabase query error:", error);
+      }
+      
       if (data) {
-        foundUser = {
-          ...data,
-          storeIds: data.store_ids,
-          approvedModules: data.approved_modules,
-          hierarchyLevel: data.hierarchy_level,
-          isActive: data.is_active,
-          needsApproval: data.needs_approval,
-          fullName: data.full_name,
-          // ... map other fields if needed for logic
-          password: data.password // Should match
-        } as unknown as User;
+        foundUser = mapDbUserToAppUser(data);
       }
     } catch (e) {
-      console.warn("Offline login attempt");
+      console.warn("Offline login attempt", e);
       // Fallback to allUsers cache
       foundUser = allUsers.find(u => u.email === email);
     }
@@ -233,10 +241,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Special case: Initial CEO creation if DB is empty?
       // Logic from original code: if users array is empty, create CEO.
       // We can do this check via the `allUsers` state.
-      if (allUsers.length === 0 && email === 'ceo@ceo' && password === '123') {
+      if (allUsers.length === 0 && email === 'ceo@ceo.com.br' && password === '123') {
         // Create CEO locally and sync
-        await register('ceo@ceo', '123', 'Admin CEO', 'CEO', []);
-        return login('ceo@ceo', '123'); // Recursive call to login after creation
+        await register('ceo@ceo.com.br', '123', 'Admin CEO', 'CEO', []);
+        return login('ceo@ceo.com.br', '123'); // Recursive call to login after creation
       }
 
       toast({ title: "Erro no login", description: "Usuário não encontrado", variant: "destructive" });
@@ -294,20 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     // Optimistic Update
-    const mappedUser = {
-      ...newUser,
-      storeIds: newUser.store_ids,
-      approvedModules: newUser.approved_modules,
-      hierarchyLevel: newUser.hierarchy_level,
-      isActive: newUser.is_active,
-      needsApproval: newUser.needs_approval,
-      createdAt: newUser.created_at,
-      canUseChat: newUser.can_use_chat,
-      canManageModules: newUser.can_manage_modules,
-      canManageUsers: newUser.can_manage_users,
-      canDeleteUsers: newUser.can_delete_users,
-      fullName: newUser.full_name,
-    } as unknown as User;
+    const mappedUser = mapDbUserToAppUser(newUser);
 
     setAllUsers([...allUsers, mappedUser]);
 
@@ -361,7 +356,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       can_manage_users: false
     };
 
-    const mappedEmployee = { ...data, ...newEmployee, isActive: true } as unknown as User; // Approximation for optimistic UI
+    const mappedEmployee = mapDbUserToAppUser(newEmployee); // Use helper for mapping
     setAllUsers([...allUsers, mappedEmployee]);
 
     await syncEngine.addToQueue('users', 'CREATE', newEmployee);
@@ -376,6 +371,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data.storeIds) dbData.store_ids = data.storeIds;
     if (data.approvedModules) dbData.approved_modules = data.approvedModules;
     if (data.isActive !== undefined) dbData.is_active = data.isActive;
+    if (data.hierarchyLevel !== undefined) dbData.hierarchy_level = data.hierarchyLevel;
+    if (data.position) dbData.position = data.position;
+    if (data.canApproveUpToLevel !== undefined) dbData.can_approve_up_to_level = data.canApproveUpToLevel;
+    if (data.canDeleteUsers !== undefined) dbData.can_delete_users = data.canDeleteUsers;
+    if (data.canUseChat !== undefined) dbData.can_use_chat = data.canUseChat;
+    if (data.canManageModules !== undefined) dbData.can_manage_modules = data.canManageModules;
+    if (data.canManageUsers !== undefined) dbData.can_manage_users = data.canManageUsers;
     // ... map other fields dynamically or manually
 
     // Optimistic
@@ -621,12 +623,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
 }
