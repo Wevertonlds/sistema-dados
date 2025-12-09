@@ -2,30 +2,39 @@ import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Upload, Trash2 } from "lucide-react";
+import { Upload, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { uploadFileToBucket } from "@/lib/storage";
 
 interface ImageUploadProps {
   label: string;
   currentImageUrl: string | null;
-  onImageChange: (base64: string | null) => void;
+  onImageChange: (url: string | null) => void;
 }
 
 export function ImageUpload({ label, currentImageUrl, onImageChange }: ImageUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) { // 2MB limit
         toast.error("A imagem é muito grande. O limite é de 2MB.");
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        onImageChange(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+
+      setIsUploading(true);
+      try {
+        const { publicUrl } = await uploadFileToBucket(file, 'images');
+        onImageChange(publicUrl);
+        toast.success("Imagem carregada com sucesso!");
+      } catch (error) {
+        console.error("Upload failed", error);
+        toast.error("Erro ao carregar imagem. Verifique sua conexão.");
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
@@ -49,12 +58,17 @@ export function ImageUpload({ label, currentImageUrl, onImageChange }: ImageUplo
               accept="image/png, image/jpeg, image/svg+xml"
               className="hidden"
             />
-            <Button type="button" onClick={() => fileInputRef.current?.click()} className="w-full gap-2">
-              <Upload className="w-4 h-4" />
-              Escolher Imagem
+            <Button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full gap-2"
+              disabled={isUploading}
+            >
+              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {isUploading ? "Enviando..." : "Escolher Imagem"}
             </Button>
             {currentImageUrl && (
-              <Button type="button" variant="destructive" onClick={() => onImageChange(null)} className="w-full gap-2">
+              <Button type="button" variant="destructive" onClick={() => onImageChange(null)} className="w-full gap-2" disabled={isUploading}>
                 <Trash2 className="w-4 h-4" />
                 Remover
               </Button>

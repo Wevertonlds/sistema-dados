@@ -21,7 +21,7 @@ import {
 import { FolderPlus, Upload, Menu, Download, Clock, Trash2, RotateCcw, CheckSquare } from "lucide-react";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { ManageAccessModal } from "@/components/ManageAccessModal";
-import { MoveItemModal } from "@/components/MoveItemModal"; 
+import { MoveItemModal } from "@/components/MoveItemModal";
 import { ShareLinkModal } from "@/components/ShareLinkModal";
 import { DocItem } from "@/types/documentation";
 import { FolderTree } from "@/components/FolderTree";
@@ -40,7 +40,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger, // IMPORTAÇÃO FALTANTE
 } from "@/components/ui/alert-dialog";
-import { DocumentationItemRow } from "@/components/DocumentationItemRow"; 
+import { DocumentationItemRow } from "@/components/DocumentationItemRow";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox"; // Importando Checkbox
 
@@ -58,24 +58,24 @@ export default function Documentation() {
   const { getAccessibleItemsForUserInFolder, getFolderPath, renameItem, canUserPerformAction, uploadFile, moveItem, getItem, deleteItem, getRecentItems, getTrashItems, restoreItem } = useDocumentation();
   const { user, allUsers } = useAuth();
   const isMobile = useIsMobile();
-  
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCreateFolderModalOpen, setCreateFolderModalOpen] = useState(false);
   const [isManageAccessModalOpen, setIsManageAccessModalOpen] = useState(false);
-  const [isMoveItemModalOpen, setIsMoveItemModalOpen] = useState(false); 
+  const [isMoveItemModalOpen, setIsMoveItemModalOpen] = useState(false);
   const [isShareLinkModalOpen, setIsShareLinkModalOpen] = useState(false);
   const [isFolderSheetOpen, setIsFolderSheetOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [isRenaming, setIsRenaming] = useState<DocItem | null>(null);
   const [newName, setNewName] = useState("");
-  const [isDragOverFolder, setIsDragOverFolder] = useState(false); 
+  const [isDragOverFolder, setIsDragOverFolder] = useState(false);
   const [duplicateFile, setDuplicateFile] = useState<{ file: File, existingItem: DocItem } | null>(null);
-  
+
   // NOVO ESTADO: Seleção Múltipla
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
 
   const currentFolderId = searchParams.get("folderId") || null;
-  
+
   const isRecentView = currentFolderId === 'recent';
   const isTrashView = currentFolderId === 'trash';
 
@@ -88,12 +88,12 @@ export default function Documentation() {
   // -----------------------------
 
   const items = useMemo(() => {
-      if (!canViewModule) return [];
-      if (isRecentView) return getRecentItems();
-      if (isTrashView) return getTrashItems();
-      return getAccessibleItemsForUserInFolder(currentFolderId);
+    if (!canViewModule) return [];
+    if (isRecentView) return getRecentItems();
+    if (isTrashView) return getTrashItems();
+    return getAccessibleItemsForUserInFolder(currentFolderId);
   }, [canViewModule, isRecentView, isTrashView, getRecentItems, getTrashItems, getAccessibleItemsForUserInFolder, currentFolderId]);
-  
+
   const folderPath = canViewModule && !isRecentView && !isTrashView ? getFolderPath(currentFolderId) : [];
 
   const findOwnerName = (ownerId: string) => {
@@ -104,17 +104,17 @@ export default function Documentation() {
     setSelectedItem(item);
     setIsManageAccessModalOpen(true);
   };
-  
+
   const handleOpenMoveModal = (item: DocItem) => {
     setSelectedItem(item);
     setIsMoveItemModalOpen(true);
   };
-  
+
   const handleOpenShareLinkModal = (item: DocItem) => {
     setSelectedItem(item);
     setIsShareLinkModalOpen(true);
   };
-  
+
   const handleRenameSubmit = (itemId: string) => {
     if (newName.trim() && newName !== isRenaming?.name) {
       renameItem(itemId, newName.trim());
@@ -122,24 +122,18 @@ export default function Documentation() {
     setIsRenaming(null);
     setNewName("");
   };
-  
+
   const performUpload = async (file: File, existingItem?: DocItem) => {
-    const extension = getFileExtension(file.name);
-    
     if (existingItem) {
-        // Se for substituição, excluímos o antigo e fazemos o upload do novo
-        sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
-        await deleteItem(existingItem.id, true); // Exclusão permanente para substituição
+      // Se for substituição, excluímos o antigo e fazemos o upload do novo
+      sonnerToast.info(`Substituindo arquivo: ${existingItem.name}`);
+      await deleteItem(existingItem.id, true); // Exclusão permanente para substituição
     }
-    
-    uploadFile({
-      name: file.name,
-      size: file.size,
-      fileType: extension,
-    }, currentFolderId);
-    
+
+    await uploadFile(file, currentFolderId);
+
     setDuplicateFile(null);
-    
+
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -153,24 +147,24 @@ export default function Documentation() {
       sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para carregar arquivos." });
       return;
     }
-    
+
     const existingItem = items.find(item => item.name === file.name && item.type === 'file');
-    
+
     if (existingItem) {
       setDuplicateFile({ file, existingItem });
     } else {
       performUpload(file);
     }
   };
-  
+
   const handleDownload = (item: DocItem) => {
     if (item.type !== 'file' || !canUserPerformAction(item, 'DOWNLOAD')) return;
 
     const content = `Este é um arquivo simulado: ${item.name}\nTipo: ${item.fileType}\nTamanho: ${formatBytes(item.size || 0)}\nProprietário: ${findOwnerName(item.ownerId)}`;
-    
+
     const blob = new Blob([content], { type: 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
-    
+
     const a = document.createElement('a');
     a.href = url;
     a.download = item.name;
@@ -178,52 +172,52 @@ export default function Documentation() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    
+
     sonnerToast.info(`Download iniciado para: ${item.name}`);
   };
 
   const handleDropOnCurrentFolder = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragOverFolder(false);
-    
+
     const draggedItemId = e.dataTransfer.getData("itemId");
     if (!draggedItemId) return;
 
     const draggedItem = getItem(draggedItemId);
     if (!draggedItem) return;
-    
+
     if (!canUserPerformAction(draggedItem, 'EDIT')) {
-        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${draggedItem.name}".` });
-        return;
+      sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para mover o item "${draggedItem.name}".` });
+      return;
     }
 
     const currentFolder = currentFolderId ? getItem(currentFolderId) : null;
-    
+
     if (currentFolder) {
-        if (!canUserPerformAction(currentFolder, 'INSERT')) {
-            sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para inserir itens na pasta "${currentFolder.name}".` });
-            return;
-        }
-    } else if (currentFolderId === null && !canInsertModule) {
-        sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para inserir itens na raiz da documentação." });
+      if (!canUserPerformAction(currentFolder, 'INSERT')) {
+        sonnerToast.error("Acesso Negado", { description: `Você não tem permissão para inserir itens na pasta "${currentFolder.name}".` });
         return;
-    }
-    
-    const movedItem = moveItem(draggedItemId, currentFolderId);
-    
-    if (movedItem) {
-        const targetName = currentFolder?.name || "a raiz";
-        sonnerToast.success(`Item "${movedItem.name}" movido para ${targetName} com sucesso.`);
-    }
-  };
-  
-  const handleTrashDrop = (itemId: string) => {
-      const item = getItem(itemId);
-      if (item && canUserPerformAction(item, 'DELETE')) {
-          deleteItem(itemId, false); // Soft delete
       }
+    } else if (currentFolderId === null && !canInsertModule) {
+      sonnerToast.error("Acesso Negado", { description: "Você não tem permissão para inserir itens na raiz da documentação." });
+      return;
+    }
+
+    const movedItem = moveItem(draggedItemId, currentFolderId);
+
+    if (movedItem) {
+      const targetName = currentFolder?.name || "a raiz";
+      sonnerToast.success(`Item "${movedItem.name}" movido para ${targetName} com sucesso.`);
+    }
   };
-  
+
+  const handleTrashDrop = (itemId: string) => {
+    const item = getItem(itemId);
+    if (item && canUserPerformAction(item, 'DELETE')) {
+      deleteItem(itemId, false); // Soft delete
+    }
+  };
+
   // --- Seleção Múltipla Handlers ---
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -245,211 +239,211 @@ export default function Documentation() {
       return newSet;
     });
   };
-  
+
   const selectedItems = useMemo(() => {
-      return items.filter(item => selectedItemIds.has(item.id));
+    return items.filter(item => selectedItemIds.has(item.id));
   }, [items, selectedItemIds]);
-  
+
   const handleBulkRestore = () => {
-      const idsToRestore = Array.from(selectedItemIds);
-      restoreItem(idsToRestore);
-      setSelectedItemIds(new Set());
+    const idsToRestore = Array.from(selectedItemIds);
+    restoreItem(idsToRestore);
+    setSelectedItemIds(new Set());
   };
-  
+
   const handleBulkDeletePermanently = () => {
-      const idsToDelete = Array.from(selectedItemIds);
-      deleteItem(idsToDelete, true);
-      setSelectedItemIds(new Set());
+    const idsToDelete = Array.from(selectedItemIds);
+    deleteItem(idsToDelete, true);
+    setSelectedItemIds(new Set());
   };
   // ---------------------------------
-  
+
   const renderBreadcrumb = () => {
-      if (isRecentView) {
-          return <CardTitle className="mt-2 flex items-center gap-2"><Clock className="w-5 h-5" /> Recentes</CardTitle>;
-      }
-      if (isTrashView) {
-          return <CardTitle className="mt-2 flex items-center gap-2"><Trash2 className="w-5 h-5" /> Lixeira</CardTitle>;
-      }
-      
-      const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
-      
-      return (
-        <>
-            <Breadcrumb>
-              <BreadcrumbList>
+    if (isRecentView) {
+      return <CardTitle className="mt-2 flex items-center gap-2"><Clock className="w-5 h-5" /> Recentes</CardTitle>;
+    }
+    if (isTrashView) {
+      return <CardTitle className="mt-2 flex items-center gap-2"><Trash2 className="w-5 h-5" /> Lixeira</CardTitle>;
+    }
+
+    const currentFolderForTitle = folderPath.length > 0 ? folderPath[folderPath.length - 1] : null;
+
+    return (
+      <>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/documentation">Início</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            {folderPath.map((folder, index) => (
+              <React.Fragment key={folder.id}>
+                <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbLink asChild>
-                    <Link to="/documentation">Início</Link>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                {folderPath.map((folder, index) => (
-                  <React.Fragment key={folder.id}>
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem>
-                      {index === folderPath.length - 1 ? (
-                        <BreadcrumbPage>{folder.name}</BreadcrumbPage>
-                      ) : (
-                        <BreadcrumbLink asChild>
-                          <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
-                        </BreadcrumbLink>
-                      )}
-                    </BreadcrumbItem>
-                  </React.Fragment>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
-            <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
-        </>
-      );
-  };
-  
-  const renderTrashContent = () => (
-      <div className="space-y-4">
-          {selectedItemIds.size > 0 && (
-              <div className="flex items-center justify-between p-3 border rounded-md bg-accent/50">
-                  <p className="text-sm font-medium">
-                      {selectedItemIds.size} item(s) selecionado(s)
-                  </p>
-                  <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={handleBulkRestore} className="gap-2">
-                          <RotateCcw className="w-4 h-4" /> Restaurar
-                      </Button>
-                      <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                              <Button variant="destructive" size="sm" className="gap-2">
-                                  <Trash2 className="w-4 h-4" /> Excluir Definitivamente
-                              </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                              <AlertDialogHeader>
-                                  <AlertDialogTitle>Excluir {selectedItemIds.size} Itens Definitivamente?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                      Esta ação é irreversível e excluirá permanentemente os itens selecionados.
-                                  </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={handleBulkDeletePermanently}>
-                                      Sim, Excluir Permanentemente
-                                  </AlertDialogAction>
-                              </AlertDialogFooter>
-                          </AlertDialogContent>
-                      </AlertDialog>
-                  </div>
-              </div>
-          )}
-          <div className="rounded-md border">
-              <Table>
-                  <TableHeader>
-                      <TableRow>
-                          <TableHead className="w-[40px]">
-                              <Checkbox
-                                  checked={selectedItemIds.size === items.length && items.length > 0}
-                                  onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
-                                  disabled={items.length === 0}
-                              />
-                          </TableHead>
-                          <TableHead>Nome</TableHead>
-                          <TableHead className="hidden sm:table-cell">Proprietário</TableHead>
-                          <TableHead className="hidden lg:table-cell">Excluído em</TableHead>
-                          <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
-                          <TableHead className="w-[50px]"></TableHead>
-                      </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                      {items.map(item => (
-                          <DocumentationItemRow
-                              key={item.id}
-                              item={item}
-                              findOwnerName={findOwnerName}
-                              formatBytes={formatBytes}
-                              isRenaming={isRenaming}
-                              newName={newName}
-                              setNewName={setNewName}
-                              setIsRenaming={setIsRenaming}
-                              handleRenameSubmit={handleRenameSubmit}
-                              handleOpenAccessModal={handleOpenAccessModal}
-                              handleDownload={handleDownload}
-                              onOpenMoveModal={handleOpenMoveModal}
-                              onOpenShareLinkModal={handleOpenShareLinkModal}
-                              isTrashView={true}
-                              isSelected={selectedItemIds.has(item.id)}
-                              onSelectChange={handleSelectItem}
-                          />
-                      ))}
-                      {items.length === 0 && (
-                          <TableRow>
-                              <TableCell colSpan={6} className="h-24 text-center">
-                                  A lixeira está vazia.
-                              </TableCell>
-                          </TableRow>
-                      )}
-                  </TableBody>
-              </Table>
-          </div>
-      </div>
-  );
-  
-  const renderRecentContent = () => (
-      <div className="rounded-md border">
-          <Table>
-              <TableHeader>
-                  <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead className="hidden sm:table-cell">Tipo</TableHead>
-                      <TableHead className="hidden lg:table-cell">Último Acesso</TableHead>
-                      <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
-                      <TableHead className="w-[50px]"></TableHead>
-                  </TableRow>
-              </TableHeader>
-              <TableBody>
-                  {items.map(item => (
-                      <TableRow key={item.id}>
-                          <TableCell className="font-medium">
-                              <div className="flex items-center gap-3">
-                                  <FileIcon item={item} />
-                                  <Link to={`/documentation?folderId=${item.parentId || ''}`} className="hover:underline">
-                                      {item.name}
-                                  </Link>
-                              </div>
-                          </TableCell>
-                          <TableCell className="hidden sm:table-cell">{item.type === 'folder' ? 'Pasta' : item.fileType?.toUpperCase() || 'Arquivo'}</TableCell>
-                          <TableCell className="hidden lg:table-cell">{item.lastAccessedAt ? format(new Date(item.lastAccessedAt), "dd/MM/yyyy HH:mm") : '--'}</TableCell>
-                          <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
-                          <TableCell>
-                              <Button variant="ghost" size="icon" asChild>
-                                  <Link to={`/documentation?folderId=${item.parentId || ''}`}>
-                                      <RotateCcw className="w-4 h-4" />
-                                  </Link>
-                              </Button>
-                          </TableCell>
-                      </TableRow>
-                  ))}
-                  {items.length === 0 && (
-                      <TableRow>
-                          <TableCell colSpan={5} className="h-24 text-center">
-                              Nenhum item acessado recentemente.
-                          </TableCell>
-                      </TableRow>
+                  {index === folderPath.length - 1 ? (
+                    <BreadcrumbPage>{folder.name}</BreadcrumbPage>
+                  ) : (
+                    <BreadcrumbLink asChild>
+                      <Link to={`/documentation?folderId=${folder.id}`}>{folder.name}</Link>
+                    </BreadcrumbLink>
                   )}
-              </TableBody>
-          </Table>
+                </BreadcrumbItem>
+              </React.Fragment>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
+        <CardTitle className="mt-2">{currentFolderForTitle?.name || "Meus Documentos"}</CardTitle>
+      </>
+    );
+  };
+
+  const renderTrashContent = () => (
+    <div className="space-y-4">
+      {selectedItemIds.size > 0 && (
+        <div className="flex items-center justify-between p-3 border rounded-md bg-accent/50">
+          <p className="text-sm font-medium">
+            {selectedItemIds.size} item(s) selecionado(s)
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleBulkRestore} className="gap-2">
+              <RotateCcw className="w-4 h-4" /> Restaurar
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm" className="gap-2">
+                  <Trash2 className="w-4 h-4" /> Excluir Definitivamente
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir {selectedItemIds.size} Itens Definitivamente?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação é irreversível e excluirá permanentemente os itens selecionados.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleBulkDeletePermanently}>
+                    Sim, Excluir Permanentemente
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      )}
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[40px]">
+                <Checkbox
+                  checked={selectedItemIds.size === items.length && items.length > 0}
+                  onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
+                  disabled={items.length === 0}
+                />
+              </TableHead>
+              <TableHead>Nome</TableHead>
+              <TableHead className="hidden sm:table-cell">Proprietário</TableHead>
+              <TableHead className="hidden lg:table-cell">Excluído em</TableHead>
+              <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
+              <TableHead className="w-[50px]"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map(item => (
+              <DocumentationItemRow
+                key={item.id}
+                item={item}
+                findOwnerName={findOwnerName}
+                formatBytes={formatBytes}
+                isRenaming={isRenaming}
+                newName={newName}
+                setNewName={setNewName}
+                setIsRenaming={setIsRenaming}
+                handleRenameSubmit={handleRenameSubmit}
+                handleOpenAccessModal={handleOpenAccessModal}
+                handleDownload={handleDownload}
+                onOpenMoveModal={handleOpenMoveModal}
+                onOpenShareLinkModal={handleOpenShareLinkModal}
+                isTrashView={true}
+                isSelected={selectedItemIds.has(item.id)}
+                onSelectChange={handleSelectItem}
+              />
+            ))}
+            {items.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center">
+                  A lixeira está vazia.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
+    </div>
+  );
+
+  const renderRecentContent = () => (
+    <div className="rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Nome</TableHead>
+            <TableHead className="hidden sm:table-cell">Tipo</TableHead>
+            <TableHead className="hidden lg:table-cell">Último Acesso</TableHead>
+            <TableHead className="hidden sm:table-cell">Tamanho</TableHead>
+            <TableHead className="w-[50px]"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map(item => (
+            <TableRow key={item.id}>
+              <TableCell className="font-medium">
+                <div className="flex items-center gap-3">
+                  <FileIcon item={item} />
+                  <Link to={`/documentation?folderId=${item.parentId || ''}`} className="hover:underline">
+                    {item.name}
+                  </Link>
+                </div>
+              </TableCell>
+              <TableCell className="hidden sm:table-cell">{item.type === 'folder' ? 'Pasta' : item.fileType?.toUpperCase() || 'Arquivo'}</TableCell>
+              <TableCell className="hidden lg:table-cell">{item.lastAccessedAt ? format(new Date(item.lastAccessedAt), "dd/MM/yyyy HH:mm") : '--'}</TableCell>
+              <TableCell className="hidden sm:table-cell">{item.type === 'file' ? formatBytes(item.size || 0) : '--'}</TableCell>
+              <TableCell>
+                <Button variant="ghost" size="icon" asChild>
+                  <Link to={`/documentation?folderId=${item.parentId || ''}`}>
+                    <RotateCcw className="w-4 h-4" />
+                  </Link>
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+          {items.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5} className="h-24 text-center">
+                Nenhum item acessado recentemente.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
   );
 
   const renderFolderContent = () => (
-    <div 
-        className={cn(
-            "rounded-md border",
-            isDragOverFolder && "border-4 border-dashed border-primary/50 bg-primary/5"
-        )}
-        onDragOver={(e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "move";
-            setIsDragOverFolder(true);
-        }}
-        onDragLeave={() => setIsDragOverFolder(false)}
-        onDrop={handleDropOnCurrentFolder}
+    <div
+      className={cn(
+        "rounded-md border",
+        isDragOverFolder && "border-4 border-dashed border-primary/50 bg-primary/5"
+      )}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        setIsDragOverFolder(true);
+      }}
+      onDragLeave={() => setIsDragOverFolder(false)}
+      onDrop={handleDropOnCurrentFolder}
     >
       <Table>
         <TableHeader>
@@ -464,30 +458,30 @@ export default function Documentation() {
         <TableBody>
           {items.map(item => (
             <DocumentationItemRow
-                key={item.id}
-                item={item}
-                findOwnerName={findOwnerName}
-                formatBytes={formatBytes}
-                isRenaming={isRenaming}
-                newName={newName}
-                setNewName={setNewName}
-                setIsRenaming={setIsRenaming}
-                handleRenameSubmit={handleRenameSubmit}
-                handleOpenAccessModal={handleOpenAccessModal}
-                handleDownload={handleDownload}
-                onOpenMoveModal={handleOpenMoveModal}
-                onOpenShareLinkModal={handleOpenShareLinkModal}
-                isTrashView={false}
-                isSelected={false} // Não usamos seleção na visualização normal por enquanto
-                onSelectChange={() => {}}
+              key={item.id}
+              item={item}
+              findOwnerName={findOwnerName}
+              formatBytes={formatBytes}
+              isRenaming={isRenaming}
+              newName={newName}
+              setNewName={setNewName}
+              setIsRenaming={setIsRenaming}
+              handleRenameSubmit={handleRenameSubmit}
+              handleOpenAccessModal={handleOpenAccessModal}
+              handleDownload={handleDownload}
+              onOpenMoveModal={handleOpenMoveModal}
+              onOpenShareLinkModal={handleOpenShareLinkModal}
+              isTrashView={false}
+              isSelected={false} // Não usamos seleção na visualização normal por enquanto
+              onSelectChange={() => { }}
             />
           ))}
           {items.length === 0 && (
-              <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
-                      Esta pasta está vazia.
-                  </TableCell>
-              </TableRow>
+            <TableRow>
+              <TableCell colSpan={5} className="h-24 text-center">
+                Esta pasta está vazia.
+              </TableCell>
+            </TableRow>
           )}
         </TableBody>
       </Table>
@@ -495,9 +489,9 @@ export default function Documentation() {
   );
 
   const renderMainContent = () => {
-      if (isTrashView) return renderTrashContent();
-      if (isRecentView) return renderRecentContent();
-      return renderFolderContent();
+    if (isTrashView) return renderTrashContent();
+    if (isRecentView) return renderRecentContent();
+    return renderFolderContent();
   };
 
   return (
@@ -549,28 +543,28 @@ export default function Documentation() {
             </>
           )}
           {isTrashView && items.length > 0 && (
-              <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                      <Button variant="destructive" size={isMobile ? "icon" : "default"}>
-                          <Trash2 className="w-4 h-4" />
-                          {!isMobile && <span className="ml-2">Esvaziar Lixeira</span>}
-                      </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                      <AlertDialogHeader>
-                          <AlertDialogTitle>Esvaziar Lixeira?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                              Esta ação excluirá permanentemente todos os {items.length} itens na lixeira. Esta ação é irreversível.
-                          </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => deleteItem(items.map(item => item.id), true)}>
-                              Sim, Excluir Todos
-                          </AlertDialogAction>
-                      </AlertDialogFooter>
-                  </AlertDialogContent>
-              </AlertDialog>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size={isMobile ? "icon" : "default"}>
+                  <Trash2 className="w-4 h-4" />
+                  {!isMobile && <span className="ml-2">Esvaziar Lixeira</span>}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Esvaziar Lixeira?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação excluirá permanentemente todos os {items.length} itens na lixeira. Esta ação é irreversível.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => deleteItem(items.map(item => item.id), true)}>
+                    Sim, Excluir Todos
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
         </div>
       </div>
@@ -579,10 +573,10 @@ export default function Documentation() {
         <div className="flex-1">
           <Card className="h-full border-0 shadow-none rounded-none">
             <CardHeader>
-                {renderBreadcrumb()}
+              {renderBreadcrumb()}
             </CardHeader>
             <CardContent>
-                {renderMainContent()}
+              {renderMainContent()}
             </CardContent>
           </Card>
         </div>
@@ -597,8 +591,8 @@ export default function Documentation() {
               <CardHeader>
                 {renderBreadcrumb()}
                 <CardDescription>
-                    {isTrashView && "Itens excluídos são mantidos por 30 dias antes da exclusão permanente."}
-                    {isRecentView && "Seus 10 itens mais recentemente acessados."}
+                  {isTrashView && "Itens excluídos são mantidos por 30 dias antes da exclusão permanente."}
+                  {isRecentView && "Seus 10 itens mais recentemente acessados."}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -624,13 +618,13 @@ export default function Documentation() {
         open={isMoveItemModalOpen}
         onClose={() => setIsMoveItemModalOpen(false)}
       />
-      
+
       <ShareLinkModal
         item={selectedItem}
         open={isShareLinkModalOpen}
         onClose={() => setIsShareLinkModalOpen(false)}
       />
-      
+
       {/* Modal de Confirmação de Substituição de Arquivo */}
       <AlertDialog open={!!duplicateFile} onOpenChange={() => setDuplicateFile(null)}>
         <AlertDialogContent>
@@ -645,10 +639,10 @@ export default function Documentation() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => {
-                setDuplicateFile(null);
-                if (fileInputRef.current) fileInputRef.current.value = "";
+              setDuplicateFile(null);
+              if (fileInputRef.current) fileInputRef.current.value = "";
             }}>
-                Cancelar
+              Cancelar
             </AlertDialogCancel>
             <AlertDialogAction onClick={() => performUpload(duplicateFile!.file, duplicateFile!.existingItem)}>
               Sim, Substituir

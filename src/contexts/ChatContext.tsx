@@ -2,7 +2,9 @@ import { createContext, useContext, useState, ReactNode, useCallback, useEffect,
 import { useAuth } from "./AuthContext";
 import { ChatSession, ChatMessage, PresenceStatus } from "@/types/chat";
 import { toast as sonnerToast } from "sonner";
-import { logAction } from "@/lib/logger"; // Importando o logger
+import { logAction } from "@/lib/logger";
+import { supabase } from "@/lib/supabase";
+import { syncEngine } from "@/lib/syncEngine";
 
 interface ChatContextType {
   isChatOpen: boolean;
@@ -16,70 +18,84 @@ interface ChatContextType {
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
-const CHAT_STORAGE_KEY = "chat_sessions";
-
-function getChatSessionsFromStorage(): ChatSession[] {
-  const sessionsJson = localStorage.getItem(CHAT_STORAGE_KEY);
-  return sessionsJson ? JSON.parse(sessionsJson) : [];
-}
-
-function saveChatSessionsToStorage(sessions: ChatSession[]) {
-  localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(sessions));
-}
-
-// --- Presence Simulation ---
-const PRESENCE_KEY = "user_presence";
-
-function getPresenceStatus(userId: string): PresenceStatus {
-  const presenceMap = JSON.parse(localStorage.getItem(PRESENCE_KEY) || "{}");
-  // Simulate presence based on user ID for consistency
-  if (userId.endsWith('1')) return "online";
-  if (userId.endsWith('2')) return "away";
-  return presenceMap[userId] || "offline";
-}
-
-// ---------------------------
-
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const { user, allUsers } = useAuth(); // Chamada useAuth aqui
+  const { user, allUsers } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeChatSession, setActiveChatSession] = useState<ChatSession | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0); // Force refresh for unread count
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
 
-  const loadSession = useCallback((userId1: string, userId2: string): ChatSession | null => {
-    const sessions = getChatSessionsFromStorage();
-    const session = sessions.find(s => 
-      (s.userId1 === userId1 && s.userId2 === userId2) || 
-      (s.userId1 === userId2 && s.userId2 === userId1)
-    );
-    return session || null;
-  }, []);
+  // --- Realtime Subscriptions & Data Loading ---
 
-  const markMessagesAsRead = useCallback((session: ChatSession) => {
-    if (!user) return session;
+  // Load messages from DB on startup
+  const loadMessages = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase.from('chat_messages')
+        .select('*')
+        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`);
 
-    let hasUnread = false;
-    const updatedMessages = session.messages.map(msg => {
-      if (msg.senderId !== user.id && !msg.read) {
-        hasUnread = true;
-        return { ...msg, read: true };
-      }
-      return msg;
-    });
+      if (error) throw error;
 
-    if (hasUnread) {
-      const sessions = getChatSessionsFromStorage();
-      const sessionIndex = sessions.findIndex(s => s.id === session.id);
-      if (sessionIndex !== -1) {
-        const updatedSession = { ...session, messages: updatedMessages };
-        sessions[sessionIndex] = updatedSession;
-        saveChatSessionsToStorage(sessions);
-        setRefreshKey(prev => prev + 1); // Trigger global refresh
-        return updatedSession;
-      }
+      // Group by user pair to form "sessions"
+      const grouped: Record<string, ChatSession> = {};
+
+      data.forEach((msg: any) => {
+        const otherId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
+        const sessionId = [user.id, otherId].sort().join('_'); // Unique session ID for pair
+
+        if (!grouped[sessionId]) {
+          grouped[sessionId] = {
+            id: sessionId,
+            userId1: user.id,
+            userId2: otherId,
+            messages: [],
+            lastUpdated: new Date().toISOString()
+          };
+        }
+
+        grouped[sessionId].messages.push({
+          id: msg.id,
+          senderId: msg.sender_id,
+          senderName: allUsers.find(u => u.id === msg.sender_id)?.fullName || "User",
+          text: msg.text,
+          timestamp: msg.timestamp,
+          read: msg.read
+        });
+      });
+
+      // Sort messages
+      Object.values(grouped).forEach(s => s.messages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
+
+      setSessions(Object.values(grouped));
+    } catch (e) {
+      console.warn("Error loading chat messages (offline?)", e);
+      // Load from local sync queue or optimistic?
     }
-    return session;
-  }, [user]);
+  }, [user, allUsers]);
+
+  useEffect(() => {
+    loadMessages();
+
+    if (!user) return;
+
+    // Realtime Subscription
+    const channel = supabase.channel('chat_updates')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' },
+        (payload) => {
+          const newMsg = payload.new;
+          if (newMsg.sender_id === user.id || newMsg.recipient_id === user.id) {
+            // Refresh messages
+            loadMessages();
+          }
+        })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+
+  }, [user, loadMessages]);
+
+
+  // --- Actions ---
 
   const openChat = useCallback((targetUserId: string, targetUserName: string) => {
     if (!user) {
@@ -87,129 +103,92 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const currentUserId = user.id;
-    let session = loadSession(currentUserId, targetUserId);
+    // Find existing session or create empty
+    const sessionId = [user.id, targetUserId].sort().join('_');
+    let session = sessions.find(s => s.id === sessionId);
 
     if (!session) {
       session = {
-        id: Math.random().toString(36).substr(2, 9),
-        userId1: currentUserId,
+        id: sessionId,
+        userId1: user.id,
         userId2: targetUserId,
         messages: [],
-        lastUpdated: new Date().toISOString(),
+        lastUpdated: new Date().toISOString()
       };
-      const sessions = getChatSessionsFromStorage();
-      saveChatSessionsToStorage([...sessions, session]);
     }
 
-    // Mark messages as read when opening the chat
-    const updatedSession = markMessagesAsRead(session);
-    setActiveChatSession(updatedSession);
+    setActiveChatSession(session);
     setIsChatOpen(true);
-  }, [user, loadSession, markMessagesAsRead]);
+
+    // Mark as read (update DB)
+    const unreadMsgs = session.messages.filter(m => m.senderId !== user.id && !m.read);
+    unreadMsgs.forEach(m => {
+      // syncEngine.addToQueue('chat_messages', 'UPDATE', { id: m.id, read: true }); 
+      // Better to use a batch update or loop
+      supabase.from('chat_messages').update({ read: true }).eq('id', m.id).then();
+    });
+
+  }, [user, sessions]);
 
   const closeChat = useCallback(() => {
     setIsChatOpen(false);
     setActiveChatSession(null);
   }, []);
 
-  const sendMessage = useCallback((text: string) => {
+  const sendMessage = useCallback(async (text: string) => {
     if (!user || !activeChatSession || text.trim() === "") return;
 
-    const newMessage: ChatMessage = {
+    const newMessage = {
       id: Math.random().toString(36).substr(2, 9),
-      senderId: user.id,
-      senderName: user.fullName,
+      sender_id: user.id,
+      recipient_id: activeChatSession.userId2 === user.id ? activeChatSession.userId1 : activeChatSession.userId2,
       text: text.trim(),
       timestamp: new Date().toISOString(),
-      read: false, // A mensagem é não lida para o destinatário
+      read: false,
     };
 
-    const sessions = getChatSessionsFromStorage();
+    // Optimistic Update
     const sessionIndex = sessions.findIndex(s => s.id === activeChatSession.id);
+    const updatedSession = {
+      ...activeChatSession, messages: [
+        ...activeChatSession.messages,
+        {
+          id: newMessage.id,
+          senderId: user.id,
+          senderName: user.fullName,
+          text: newMessage.text,
+          timestamp: newMessage.timestamp,
+          read: false
+        }
+      ]
+    };
 
-    if (sessionIndex !== -1) {
-      const updatedSession = {
-        ...sessions[sessionIndex],
-        messages: [...sessions[sessionIndex].messages, newMessage],
-        lastUpdated: new Date().toISOString(),
-      };
-      sessions[sessionIndex] = updatedSession;
-      saveChatSessionsToStorage(sessions);
-      setActiveChatSession(updatedSession);
-      setRefreshKey(prev => prev + 1); // Trigger global refresh
-      
-      // LOG DA AÇÃO DE CHAT
-      const targetUserId = activeChatSession.userId1 === user.id ? activeChatSession.userId2 : activeChatSession.userId1;
-      const targetUser = allUsers.find(u => u.id === targetUserId);
-      logAction(user, "SEND_CHAT_MESSAGE", { recipient: targetUser?.fullName, messagePreview: text.substring(0, 50) });
+    setActiveChatSession(updatedSession);
+    if (sessionIndex >= 0) {
+      const newSessions = [...sessions];
+      newSessions[sessionIndex] = updatedSession;
+      setSessions(newSessions);
+    } else {
+      setSessions([...sessions, updatedSession]);
     }
-  }, [user, activeChatSession, allUsers]);
 
-  // Calculate total unread messages for the current user
+    await syncEngine.addToQueue('chat_messages', 'CREATE', newMessage);
+
+    logAction(user, "SEND_CHAT_MESSAGE", { recipientId: newMessage.recipient_id });
+
+  }, [user, activeChatSession, sessions, allUsers]);
+
   const unreadCount = useMemo(() => {
     if (!user) return 0;
-    const sessions = getChatSessionsFromStorage();
     return sessions.reduce((total, session) => {
-      // Considera apenas sessões onde o usuário atual é um dos participantes
-      if (session.userId1 === user.id || session.userId2 === user.id) {
-        const unreadInSession = session.messages.filter(
-          msg => msg.senderId !== user.id && !msg.read
-        ).length;
-        return total + unreadInSession;
-      }
-      return total;
+      return total + session.messages.filter(m => m.senderId !== user.id && !m.read).length;
     }, 0);
-  // A dependência `refreshKey` força o recálculo quando necessário
-  }, [user, refreshKey]);
+  }, [sessions, user]);
 
-  // Periodically refresh active session from storage to simulate real-time updates
-  useEffect(() => {
-    if (!activeChatSession || !user) return;
-
-    const interval = setInterval(() => {
-      const updatedSession = loadSession(activeChatSession.userId1, activeChatSession.userId2);
-      if (updatedSession) {
-        const currentMessages = activeChatSession.messages.length;
-        const newMessages = updatedSession.messages.length;
-
-        if (newMessages > currentMessages) {
-            const sessionWithRead = markMessagesAsRead(updatedSession);
-            setActiveChatSession(sessionWithRead);
-        } else {
-            setActiveChatSession(updatedSession);
-        }
-      }
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, [activeChatSession, user, loadSession, markMessagesAsRead]);
-
-  // --- NOVO: Verificação global de notificações ---
-  useEffect(() => {
-    if (!user) return;
-
-    const notificationInterval = setInterval(() => {
-      const sessions = getChatSessionsFromStorage();
-      const currentUnread = sessions.reduce((total, session) => {
-        if (session.userId1 === user.id || session.userId2 === user.id) {
-          const unreadInSession = session.messages.filter(
-            msg => msg.senderId !== user.id && !msg.read
-          ).length;
-          return total + unreadInSession;
-        }
-        return total;
-      }, 0);
-
-      // Se a contagem de não lidos no storage for diferente da contagem em tela, força a atualização
-      if (currentUnread !== unreadCount) {
-        setRefreshKey(prev => prev + 1);
-      }
-    }, 3000); // Verifica a cada 3 segundos
-
-    return () => clearInterval(notificationInterval);
-  }, [user, unreadCount]);
-
+  const getPresenceStatus = useCallback((userId: string): PresenceStatus => {
+    // Stub for now, could be implemented with Supabase Presence
+    return "offline";
+  }, []);
 
   return (
     <ChatContext.Provider
