@@ -91,7 +91,7 @@ export default function ModuleManagement() {
                   <TableHead>Módulo</TableHead>
                   <TableHead>Descrição</TableHead>
                   <TableHead className="min-w-[300px]">Permissões Disponíveis</TableHead>
-                  <TableHead className="w-[50px]"></TableHead> {/* Coluna de Ações */}
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -129,7 +129,7 @@ export default function ModuleManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        {canManageModules && ( // Exibe o menu de ações apenas se puder gerenciar módulos
+                        {canManageModules && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
