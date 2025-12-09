@@ -48,7 +48,7 @@ export function ModuleAdder({ approvedModuleKeys, onModuleAdd }: ModuleAdderProp
               {availableModules.map((module) => (
                 <CommandItem
                   key={module.key}
-                  value={module.name}
+                  value={module.name.toLowerCase()}
                   onSelect={() => handleSelect(module.key)}
                   className="data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                 >
