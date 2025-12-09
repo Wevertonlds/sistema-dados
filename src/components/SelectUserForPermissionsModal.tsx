@@ -26,6 +26,11 @@ export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, mod
 
   const usersToList = allUsers.filter(u => u.id !== currentUser?.id);
 
+  const handleSelect = (user: User) => {
+    onSelectUser(user);
+    onClose(); // Fecha o modal após a seleção
+  };
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
@@ -43,10 +48,8 @@ export function SelectUserForPermissionsModal({ open, onClose, onSelectUser, mod
               {usersToList.map((user) => (
                 <CommandItem
                   key={user.id}
-                  value={user.fullName}
-                  onSelect={() => {
-                    onSelectUser(user);
-                  }}
+                  value={user.fullName} // Usando fullName para busca
+                  onSelect={() => handleSelect(user)} // Chamando a função de seleção
                   className="cursor-pointer data-[selected=true]:bg-primary data-[selected=true]:text-foreground"
                 >
                   {user.fullName} ({formatPosition(user.position)})
